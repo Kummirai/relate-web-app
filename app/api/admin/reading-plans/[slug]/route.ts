@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/community-auth";
 import { normalizePlanInput } from "@/lib/reading-plans-admin";
+import { clearReadingPlanCache } from "@/lib/reading-plans";
+import { clearPublicDataCache } from "@/lib/public-api/render";
 
 /**
  * Admin reading plan by slug (the stable key).
@@ -54,6 +56,8 @@ export async function PUT(
       { upsert: true },
     );
     const doc = await col.findOne({ slug });
+    clearReadingPlanCache();
+    clearPublicDataCache("reading-plans:");
     return NextResponse.json({ success: true, data: doc });
   } catch {
     return NextResponse.json({ error: "Failed to save reading plan" }, { status: 500 });
@@ -76,6 +80,8 @@ export async function DELETE(
         { status: 404 },
       );
     }
+    clearReadingPlanCache();
+    clearPublicDataCache("reading-plans:");
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: "Failed to delete reading plan" }, { status: 500 });

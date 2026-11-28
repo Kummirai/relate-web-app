@@ -36,11 +36,6 @@ const SKILL_SUMMARY_FIELDS = {
 let skillsCache: { data: any; ts: number } | null = null;
 const SKILLS_TTL = 30_000; // 30 seconds
 
-// Shared CDN cache: keeps the heavy list build from repeating on cold starts.
-const CACHE_HEADERS = {
-  "Cache-Control": "public, s-maxage=30, stale-while-revalidate=30",
-};
-
 export async function GET(request: NextRequest) {
   try {
     const db = await getDb();
@@ -113,7 +108,7 @@ export async function GET(request: NextRequest) {
       }));
       return NextResponse.json(
         { data },
-        { headers: CACHE_HEADERS },
+        { headers: SUMMARY_CACHE_HEADERS },
       );
     }
 
@@ -172,7 +167,7 @@ export async function GET(request: NextRequest) {
       connected: userId ? s._connectedUserIds.includes(userId) : false,
       isOwner: userId ? s._ownerUserId === userId : false,
     }));
-    return NextResponse.json({ data: response }, { headers: CACHE_HEADERS });
+    return NextResponse.json({ data: response }, { headers: SUMMARY_CACHE_HEADERS });
   } catch {
     return NextResponse.json({ data: [] });
   }

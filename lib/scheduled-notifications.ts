@@ -21,6 +21,8 @@ type ScheduledEvent = {
 export type ScheduledReminderResult = {
   day: string;
   users: number;
+  processed: number;
+  skippedUsers: number;
   due: number;
   sent: number;
   skipped: number;
@@ -69,6 +71,14 @@ const VOTD_VERSION_ID = 3034;
 const GENERIC_VERSE = "“Your word is a lamp to my feet and a light to my path.” — Psalm 119:105";
 
 const votdCache = new Map<string, string>();
+
+/** Sun minutes cache keyed by lat:lng:date:tzOffset — persists across warm invocations. */
+const sunCache = new Map<string, SunMinutes>();
+
+/** Built prayer events cache keyed by userId:dayKey — avoids rebuilding per cron run. */
+const eventsCache = new Map<string, DueScheduledEvent[]>();
+
+const MAX_USERS_PER_RUN = 500;
 
 function dayHourIsAwake(dueAt: number): boolean {
   const hour = new Date(dueAt).getUTCHours();
@@ -146,10 +156,9 @@ async function fetchSunMinutes(
   lng: number,
   dayKey: string,
   tzOffset: number,
-  cache: Map<string, SunMinutes>,
 ): Promise<SunMinutes> {
   const key = `${lat.toFixed(3)}:${lng.toFixed(3)}:${dayKey}:${tzOffset}`;
-  const cached = cache.get(key);
+  const cached = sunCache.get(key);
   if (cached) return cached;
 
   let result = FALLBACK_SUN;
@@ -169,7 +178,7 @@ async function fetchSunMinutes(
       result = { sunrise, noon, sunset };
     }
   }
-  cache.set(key, result);
+  sunCache.set(key, result);
   return result;
 }
 
@@ -303,33 +312,76 @@ function buildEvents(
   return events;
 }
 
-async function claimEvent(
-  db: any,
-  userId: string,
-  dayKey: string,
-  event: ScheduledEvent,
-): Promise<boolean> {
-  const key = `${userId}:${dayKey}:${event.type}:${event.eventKey}`;
-  try {
-    const result = await db.collection("scheduled_push_sent").updateOne(
-      { _id: key },
-      {
-        $setOnInsert: {
-          userId,
-          key,
-          day: dayKey,
-          type: event.type,
-          eventKey: event.eventKey,
-          createdAt: new Date(),
-        },
-      },
-      { upsert: true },
-    );
-    return Boolean(result.upsertedCount);
-  } catch (error: any) {
-    if (error?.code === 11000) return false;
-    throw error;
+type ClaimEntry = {
+  userId: string;
+  dayKey: string;
+  event: ScheduledEvent;
+};
+
+type PendingScheduledSend = ClaimEntry & {
+  claimIndex: number;
+  subscriptions: WebPushSubscription[];
+};
+
+const CLAIM_BATCH_SIZE = 250;
+
+function addUpsertedIndexes(result: any, offset: number, claimed: Set<number>) {
+  const ids =
+    result?.result?.result?.upsertedIds ??
+    result?.result?.upsertedIds ??
+    result?.upsertedIds ??
+    {};
+  if (Array.isArray(ids)) {
+    for (let index = 0; index < ids.length; index++) {
+      if (ids[index]) claimed.add(offset + index);
+    }
+    return;
   }
+  for (const index of Object.keys(ids)) {
+    const parsed = Number(index);
+    if (Number.isInteger(parsed) && parsed >= 0 && ids[index]) {
+      claimed.add(offset + parsed);
+    }
+  }
+}
+
+async function claimEvents(db: any, entries: ClaimEntry[]): Promise<Set<number>> {
+  const claimed = new Set<number>();
+  for (let start = 0; start < entries.length; start += CLAIM_BATCH_SIZE) {
+    const batch = entries.slice(start, start + CLAIM_BATCH_SIZE);
+    const ops = batch.map(({ userId, dayKey, event }) => {
+      const key = `${userId}:${dayKey}:${event.type}:${event.eventKey}`;
+      return {
+        updateOne: {
+          filter: { _id: key },
+          update: {
+            $setOnInsert: {
+              userId,
+              key,
+              day: dayKey,
+              type: event.type,
+              eventKey: event.eventKey,
+              createdAt: new Date(),
+            },
+          },
+          upsert: true,
+        },
+      };
+    });
+    try {
+      const result = await db
+        .collection("scheduled_push_sent")
+        .bulkWrite(ops, { ordered: false });
+      addUpsertedIndexes(result, start, claimed);
+    } catch (error: any) {
+      const writeErrors = error?.writeErrors ?? error?.result?.writeErrors ?? [];
+      if (!writeErrors.length || writeErrors.some((item: any) => item?.code !== 11000)) {
+        throw error;
+      }
+      addUpsertedIndexes(error, start, claimed);
+    }
+  }
+  return claimed;
 }
 
 export async function runScheduledReminders(
@@ -338,16 +390,80 @@ export async function runScheduledReminders(
 ): Promise<ScheduledReminderResult> {
   const db = await getDb();
   const userIdsFilter = options.userIds?.length ? { userId: { $in: options.userIds } } : {};
-  const prefsDocs = await db
+  const useCursor = !options.userIds?.length;
+  const baseFilter: Record<string, unknown> = {
+    enabled: { $ne: false },
+    ...userIdsFilter,
+  };
+  const progressId = "scheduled-reminders:cursor";
+  let cursorFilter: Record<string, unknown> = {};
+  if (useCursor) {
+    const progress = await db.collection("cron_progress").findOne({ _id: progressId });
+    if (progress?.cursor) cursorFilter = { _id: { $gt: progress.cursor } };
+  }
+
+  let prefsDocs = await db
     .collection("user_prayer_preferences")
-    .find({ enabled: { $ne: false }, ...userIdsFilter })
+    .find({ ...baseFilter, ...cursorFilter })
+    .sort({ _id: 1 })
+    .limit(MAX_USERS_PER_RUN)
+    .project({
+      userId: 1,
+      tzOffset: 1,
+      lat: 1,
+      lng: 1,
+      advanceMinutes: 1,
+      disabled: 1,
+      votdEnabled: 1,
+      readingEnabled: 1,
+      readingTime: 1,
+    })
     .toArray();
-  const userIds = [...new Set(prefsDocs.map((doc: any) => text(doc?.userId)).filter(Boolean))];
+  if (useCursor && !prefsDocs.length && Object.keys(cursorFilter).length) {
+    prefsDocs = await db
+      .collection("user_prayer_preferences")
+      .find(baseFilter)
+      .sort({ _id: 1 })
+      .limit(MAX_USERS_PER_RUN)
+      .project({
+        userId: 1,
+        tzOffset: 1,
+        lat: 1,
+        lng: 1,
+        advanceMinutes: 1,
+        disabled: 1,
+        votdEnabled: 1,
+        readingEnabled: 1,
+        readingTime: 1,
+      })
+      .toArray();
+  }
+
+  const userDocs = prefsDocs;
+  const totalEligible = await db
+    .collection("user_prayer_preferences")
+    .countDocuments(baseFilter);
+  const skippedUsers = Math.max(0, totalEligible - userDocs.length);
+  if (useCursor && userDocs.length) {
+    await db.collection("cron_progress").updateOne(
+      { _id: progressId },
+      {
+        $set: {
+          cursor: userDocs[userDocs.length - 1]._id,
+          updatedAt: new Date(),
+        },
+      },
+      { upsert: true },
+    );
+  }
+
+  const userIds = [...new Set(userDocs.map((doc: any) => text(doc?.userId)).filter(Boolean))];
   const subscriptionsByUser = new Map<string, WebPushSubscription[]>();
   if (userIds.length) {
     const subDocs = await db
       .collection(WEB_PUSH_COLLECTION)
       .find({ userId: { $in: userIds } })
+      .project({ endpoint: 1, keys: 1, p256dh: 1, auth: 1, userId: 1 })
       .toArray();
     for (const doc of subDocs) {
       const subscription = toWebPushSubscription(doc);
@@ -362,16 +478,18 @@ export async function runScheduledReminders(
     MAX_REMINDER_LOOKBACK_MS,
     Math.max(DUE_WINDOW_MS, options.lookbackMs ?? DUE_WINDOW_MS),
   );
-  const sunCache = new Map<string, SunMinutes>();
   let due = 0;
   let sent = 0;
   let skipped = 0;
   let users = 0;
+  let processed = 0;
   let nextDueAt = Number.POSITIVE_INFINITY;
   let nextLabel: string | null = null;
   let resultDayKey = localDayKey(localWallNow(now, -120));
+  const claimEntries: ClaimEntry[] = [];
+  const pendingSends: PendingScheduledSend[] = [];
 
-  for (const doc of prefsDocs) {
+  for (const doc of userDocs) {
     const userId = text((doc as any)?.userId);
     const subscriptions = subscriptionsByUser.get(userId) || [];
     if (!userId || !subscriptions.length) continue;
@@ -385,6 +503,7 @@ export async function runScheduledReminders(
     const localHour = localNow.getUTCHours();
     if (localHour < REMINDER_DAY_START_HOUR || localHour > REMINDER_DAY_END_HOUR) continue;
     users++;
+    processed++;
     resultDayKey = localDayKey(localNow);
     const dayKeys = [resultDayKey];
     if (lookbackMs > DUE_WINDOW_MS) {
@@ -394,13 +513,20 @@ export async function runScheduledReminders(
       if (previousDayKey !== resultDayKey) dayKeys.push(previousDayKey);
     }
 
-    const dueEvents: DueScheduledEvent[] = [];
-    for (const eventDayKey of dayKeys) {
-      const sun = await fetchSunMinutes(lat, lng, eventDayKey, tzOffset, sunCache);
-      const events = buildEvents(prefs, sun, eventDayKey, advanceMinutes);
-      for (const event of events) {
-        dueEvents.push({ ...event, dayKey: eventDayKey });
+    // Reuse cached built events per user/day to avoid recomputing sun times
+    // and prayer events on every cron run.
+    const cacheKey = `${userId}:${resultDayKey}`;
+    let dueEvents: DueScheduledEvent[] = eventsCache.get(cacheKey);
+    if (!dueEvents) {
+      dueEvents = [];
+      for (const eventDayKey of dayKeys) {
+        const sun = await fetchSunMinutes(lat, lng, eventDayKey, tzOffset);
+        const events = buildEvents(prefs, sun, eventDayKey, advanceMinutes);
+        for (const event of events) {
+          dueEvents.push({ ...event, dayKey: eventDayKey });
+        }
       }
+      eventsCache.set(cacheKey, dueEvents);
     }
 
     const nowMs = localNow.getTime();
@@ -429,7 +555,7 @@ export async function runScheduledReminders(
     );
     if (!upcoming.length) {
       const tomorrowKey = localDayKey(new Date(localNow.getTime() + 86_400_000));
-      const sunTomorrow = await fetchSunMinutes(lat, lng, tomorrowKey, tzOffset, sunCache);
+      const sunTomorrow = await fetchSunMinutes(lat, lng, tomorrowKey, tzOffset);
       upcoming = buildEvents(prefs, sunTomorrow, tomorrowKey, advanceMinutes).filter(
         (event) => dayHourIsAwake(event.dueAt),
       );
@@ -443,20 +569,39 @@ export async function runScheduledReminders(
 
     for (const event of readyEvents) {
       due++;
-      const claimed = await claimEvent(db, userId, event.dayKey, event);
-      if (!claimed) {
-        skipped++;
-        continue;
-      }
-      const body = event.votd ? await getVotdBody(event.dayKey) : event.body;
-      sent += await sendWebPushToSubscriptions(
-        subscriptions,
-        event.title,
-        body,
-        { ...event.data, scheduled: true },
-      );
+      const claimIndex = claimEntries.length;
+      claimEntries.push({ userId, dayKey: event.dayKey, event });
+      pendingSends.push({ claimIndex, userId, dayKey: event.dayKey, event, subscriptions });
     }
   }
 
-  return { day: resultDayKey, users, due, sent, skipped, next: nextLabel };
+  const claimedIndexes = await claimEvents(db, claimEntries);
+  for (const pending of pendingSends) {
+    if (!claimedIndexes.has(pending.claimIndex)) {
+      skipped++;
+      continue;
+    }
+    const body = pending.event.votd
+      ? await getVotdBody(pending.dayKey)
+      : pending.event.body;
+    sent += await sendWebPushToSubscriptions(
+      pending.subscriptions,
+      pending.event.title,
+      body,
+      { ...pending.event.data, scheduled: true },
+    );
+  }
+
+  // Expose how many users were skipped due to the per-run cap so callers can
+  // schedule more frequent runs if needed.
+  return {
+    day: resultDayKey,
+    users,
+    processed,
+    skippedUsers,
+    due,
+    sent,
+    skipped,
+    next: nextLabel,
+  };
 }

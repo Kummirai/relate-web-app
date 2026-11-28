@@ -3,8 +3,10 @@ import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/community-auth";
 import {
   READING_PLANS,
+  clearReadingPlanCache,
   getPlanSections,
 } from "@/lib/reading-plans";
+import { clearPublicDataCache } from "@/lib/public-api/render";
 import { normalizePlanInput } from "@/lib/reading-plans-admin";
 import type { ReadingPlanDoc } from "@/lib/reading-plans-admin";
 
@@ -78,6 +80,8 @@ export async function POST(request: NextRequest) {
 
     const doc: ReadingPlanDoc = { ...normalized.doc, createdAt: new Date() };
     await col.insertOne(doc);
+    clearReadingPlanCache();
+    clearPublicDataCache("reading-plans:");
     return NextResponse.json({ success: true, data: doc }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Failed to create reading plan" }, { status: 500 });

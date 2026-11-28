@@ -212,7 +212,16 @@ export async function loadSeasonMovements(
   return (await db
     .collection(KIT_COLLECTION)
     .find({ date: { $gte: start, $lt: end } })
-    .sort({ date: 1, createdAt: 1 })
+    .project({
+      kind: 1,
+      item: 1,
+      qty: 1,
+      date: 1,
+      amount: 1,
+      memberId: 1,
+      clubSlug: 1,
+      memberName: 1,
+    })
     .toArray()) as unknown as RawMovement[];
 }
 
@@ -228,6 +237,19 @@ export async function listMovements(
     .find({ date: { $gte: start, $lt: end } })
     .sort({ date: -1, createdAt: -1 })
     .limit(Math.min(Math.max(limit, 1), 300))
+    .project({
+      kind: 1,
+      item: 1,
+      qty: 1,
+      date: 1,
+      amount: 1,
+      unitCost: 1,
+      memberId: 1,
+      memberName: 1,
+      clubSlug: 1,
+      swapVerified: 1,
+      note: 1,
+    })
     .toArray()) as unknown as RawMovement[];
   return rows.map(toMovement);
 }
@@ -571,6 +593,7 @@ export async function searchLearners(
     .find(filter)
     .sort({ name: 1 })
     .limit(300)
+    .project({ name: 1, clubSlug: 1, clubName: 1, age: 1, userId: 1 })
     .toArray();
 
   if (!members.length) return [];
@@ -579,11 +602,13 @@ export async function searchLearners(
   const movements = (await db
     .collection(KIT_COLLECTION)
     .find({ kind: "issue", memberId: { $in: memberIds } })
+    .project({ kind: 1, item: 1, qty: 1, date: 1, swapVerified: 1, memberId: 1 })
     .toArray()) as unknown as RawMovement[];
 
   const checks = await db
     .collection(KIT_CHECKS)
     .find({ season, memberId: { $in: memberIds } })
+    .project({ memberId: 1, checkedAt: 1 })
     .toArray();
   const checkByMember = new Map<string, Date>(
     checks.map((c: any) => [c.memberId, c.checkedAt] as [string, Date]),
@@ -623,18 +648,37 @@ export async function learnerDetail(
   const db = await getDb();
   const member = await db
     .collection(LEARNER_COLLECTION)
-    .findOne({ _id: new ObjectId(memberId) });
+    .findOne(
+      { _id: new ObjectId(memberId) },
+      { projection: { name: 1, clubSlug: 1, clubName: 1, age: 1, userId: 1 } },
+    );
   if (!member) return null;
 
   const movements = (await db
     .collection(KIT_COLLECTION)
     .find({ memberId, kind: "issue" })
     .sort({ date: -1 })
+    .project({
+      kind: 1,
+      item: 1,
+      qty: 1,
+      date: 1,
+      amount: 1,
+      unitCost: 1,
+      memberId: 1,
+      memberName: 1,
+      clubSlug: 1,
+      swapVerified: 1,
+      note: 1,
+    })
     .toArray()) as unknown as RawMovement[];
 
   const check = await db
     .collection(KIT_CHECKS)
-    .findOne({ season, memberId });
+    .findOne(
+      { season, memberId },
+      { projection: { checkedAt: 1 } },
+    );
 
   return {
     learner: buildLearnerKit(member, movements, check?.checkedAt ?? null),
@@ -699,6 +743,7 @@ export async function createAllocation(input: {
   const members = await db
     .collection(LEARNER_COLLECTION)
     .find({ _id: { $in: memberIds.map((id) => new ObjectId(id)) } })
+    .project({ name: 1, clubSlug: 1 })
     .toArray();
   if (!members.length) {
     return { ok: false, status: 404, error: "No matching learners found." };
@@ -901,9 +946,10 @@ export async function updateMovement(input: {
 
   const db = await getDb();
   const _id = new ObjectId(input.id);
-  const doc = (await db.collection(KIT_COLLECTION).findOne({ _id })) as
-    | RawMovement
-    | null;
+  const doc = (await db.collection(KIT_COLLECTION).findOne(
+    { _id },
+    { projection: { kind: 1, item: 1, qty: 1, date: 1 } },
+  )) as RawMovement | null;
   if (!doc) {
     return { ok: false, status: 404, error: "That movement no longer exists." };
   }
@@ -983,9 +1029,10 @@ export async function deleteMovement(input: {
 
   const db = await getDb();
   const _id = new ObjectId(input.id);
-  const doc = (await db.collection(KIT_COLLECTION).findOne({ _id })) as
-    | RawMovement
-    | null;
+  const doc = (await db.collection(KIT_COLLECTION).findOne(
+    { _id },
+    { projection: { date: 1 } },
+  )) as RawMovement | null;
   if (!doc) {
     return { ok: false, status: 404, error: "That movement no longer exists." };
   }
@@ -1055,10 +1102,39 @@ export async function buildStatement(
   if (!range) return null;
 
   const db = await getDb();
-  const movements = (await db
+  const numeric = (field: string) => ({
+    $convert: { input: `$${field}`, to: "double", onError: 0, onNull: 0 },
+  });
+  const [faceted] = (await db
     .collection(KIT_COLLECTION)
-    .find({ date: { $lt: range.end } })
-    .toArray()) as unknown as RawMovement[];
+    .aggregate([
+      { $match: { date: { $lt: range.end } } },
+      {
+        $facet: {
+          opening: [
+            { $match: { date: { $lt: range.start } } },
+            {
+              $group: {
+                _id: { kind: "$kind", item: "$item" },
+                qty: { $sum: numeric("qty") },
+              },
+            },
+          ],
+          inMonth: [
+            { $match: { date: { $gte: range.start, $lt: range.end } } },
+            {
+              $group: {
+                _id: { kind: "$kind", item: "$item" },
+                qty: { $sum: numeric("qty") },
+                amount: { $sum: numeric("amount") },
+                members: { $addToSet: "$memberId" },
+              },
+            },
+          ],
+        },
+      },
+    ])
+    .toArray()) as any[];
 
   const zero = (): Record<KitItemKey, number> => ({ book: 0, pencil: 0, pen: 0 });
   const opening = zero();
@@ -1068,27 +1144,31 @@ export async function buildStatement(
   let spend = 0;
   const learners = new Set<string>();
 
-  for (const mv of movements) {
-    if (!isKitItem(mv.item)) continue;
-    const qty = Number(mv.qty) || 0;
-    const inMonth =
-      mv.date.getTime() >= range.start.getTime() &&
-      mv.date.getTime() < range.end.getTime();
-    if (!inMonth) {
-      if (mv.kind === "opening") opening[mv.item] += qty;
-      else if (mv.kind === "restock") opening[mv.item] += qty;
-      else if (mv.kind === "issue") opening[mv.item] -= qty;
-      else if (mv.kind === "adjustment") opening[mv.item] += qty;
-      continue;
+  for (const row of faceted?.opening ?? []) {
+    const item = row._id?.item;
+    if (!isKitItem(item)) continue;
+    const qty = Number(row.qty) || 0;
+    if (row._id.kind === "opening" || row._id.kind === "restock" || row._id.kind === "adjustment") {
+      opening[item] += qty;
+    } else if (row._id.kind === "issue") {
+      opening[item] -= qty;
     }
-    if (mv.kind === "restock") {
-      received[mv.item] += qty;
-      spend += Number(mv.amount) || 0;
-    } else if (mv.kind === "issue") {
-      issued[mv.item] += qty;
-      if (mv.memberId) learners.add(mv.memberId);
-    } else if (mv.kind === "adjustment") {
-      adjusted[mv.item] += qty;
+  }
+
+  for (const row of faceted?.inMonth ?? []) {
+    const item = row._id?.item;
+    if (!isKitItem(item)) continue;
+    const qty = Number(row.qty) || 0;
+    if (row._id.kind === "restock") {
+      received[item] += qty;
+      spend += Number(row.amount) || 0;
+    } else if (row._id.kind === "issue") {
+      issued[item] += qty;
+      for (const memberId of row.members ?? []) {
+        if (memberId) learners.add(String(memberId));
+      }
+    } else if (row._id.kind === "adjustment") {
+      adjusted[item] += qty;
     }
   }
 

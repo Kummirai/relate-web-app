@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   try {
     if (statsCache && Date.now() - statsCache.ts < STATS_TTL) {
       return NextResponse.json(statsCache.data, {
-        headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=600" },
+        headers: { "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600" },
       });
     }
 
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     statsCache = { data, ts: Date.now() };
 
     return NextResponse.json(data, {
-      headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=600" },
+      headers: { "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600" },
     });
   } catch (error) {
     return NextResponse.json(

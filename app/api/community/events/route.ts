@@ -21,7 +21,7 @@ import {
 import { toEventRow } from "@/lib/event-payload";
 
 // Cache for the events list (30s TTL).
-let eventsCache: { data: any; ts: number } | null = null;
+const eventsCache = new Map<string, { data: any; ts: number }>();
 const EVENTS_TTL = 30_000; // 30 seconds
 
 // Keep in sync with the fields DiscoverCard renders on the mobile rail.
@@ -51,11 +51,6 @@ const EVENT_SUMMARY_FIELDS = {
   userId: 1,
   rsvpUserIds: 1,
 } as const;
-
-// Shared CDN cache: keeps the heavy list build from repeating on cold starts.
-const CACHE_HEADERS = {
-  "Cache-Control": "public, s-maxage=30, stale-while-revalidate=30",
-};
 
 const AGENDA_KEYS = [
   "time",
@@ -164,26 +159,19 @@ export async function GET(request: NextRequest) {
     const clubFilter =
       request.nextUrl.searchParams.get("club")?.trim().toLowerCase() || "";
 
-    // Serve from cache if fresh enough.
-    if (eventsCache && Date.now() - eventsCache.ts < EVENTS_TTL) {
-      // Re-derive user-specific fields.
-      const data = eventsCache.data
-        .filter((e: any) =>
-          !clubFilter ||
-          (typeof e.clubSlug === "string" &&
-            e.clubSlug.trim().toLowerCase() === clubFilter)
-        )
-        .map((e: any) => ({
-          ...stripInternal(e),
-          hasRsvpd: userId ? e._rsvpUserIds.includes(userId) : false,
-          isOwner: userId ? e._ownerUserId === userId : false,
-        }));
-      return NextResponse.json({ data }, { headers: CACHE_HEADERS });
+    const cached = eventsCache.get(clubFilter);
+    if (cached && Date.now() - cached.ts < EVENTS_TTL) {
+      const data = cached.data.map((e: any) => ({
+        ...stripInternal(e),
+        hasRsvpd: userId ? e._rsvpUserIds.includes(userId) : false,
+        isOwner: userId ? e._ownerUserId === userId : false,
+      }));
+      return NextResponse.json({ data }, { headers: SUMMARY_CACHE_HEADERS });
     }
 
     const events = await db
       .collection("community_events")
-      .find({})
+      .find(clubFilter ? { clubSlug: clubFilter } : {})
       .sort({ createdAt: -1 })
       .limit(100)
       .toArray();
@@ -219,22 +207,15 @@ export async function GET(request: NextRequest) {
       }),
     );
 
-    eventsCache = { data, ts: Date.now() };
+    eventsCache.set(clubFilter, { data, ts: Date.now() });
+    if (eventsCache.size > 12) eventsCache.clear();
 
-    // Re-derive user-specific fields.
     const response = data.map((e: any) => ({
       ...stripInternal(e),
       hasRsvpd: userId ? e._rsvpUserIds.includes(userId) : false,
       isOwner: userId ? e._ownerUserId === userId : false,
     }));
-    const filteredResponse = clubFilter
-      ? response.filter((e: any) =>
-          typeof e.clubSlug === "string"
-            ? e.clubSlug.trim().toLowerCase() === clubFilter
-            : false,
-        )
-      : response;
-    return NextResponse.json({ data: filteredResponse }, { headers: CACHE_HEADERS });
+    return NextResponse.json({ data: response }, { headers: SUMMARY_CACHE_HEADERS });
   } catch {
     return NextResponse.json({ data: [] });
   }
@@ -285,7 +266,7 @@ export async function POST(request: NextRequest) {
       createdAt: new Date(),
     };
     const result = await db.collection("community_events").insertOne(doc);
-    eventsCache = null; // Invalidate cache
+    eventsCache.clear();
     invalidateCards("community_events");
     await bumpDiscoverVersion();
     return NextResponse.json(
@@ -357,7 +338,7 @@ export async function PUT(request: NextRequest) {
       { _id: new ObjectId(_id) },
       { $set: setFields },
     );
-    eventsCache = null; // Invalidate cache
+    eventsCache.clear();
     invalidateCards("community_events");
     await bumpDiscoverVersion();
 
@@ -405,7 +386,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     await db.collection("community_events").deleteOne({ _id: new ObjectId(_id) });
-    eventsCache = null; // Invalidate cache
+    eventsCache.clear();
     invalidateCards("community_events");
     await bumpDiscoverVersion();
     return NextResponse.json({ success: true });

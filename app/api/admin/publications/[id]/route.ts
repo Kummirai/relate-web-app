@@ -3,6 +3,8 @@ import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { normalizePublication } from "@/lib/season";
 import { requireAdmin } from "@/lib/community-auth";
+import { clearPublicationCache } from "@/lib/publications";
+import { clearPublicDataCache } from "@/lib/public-api/render";
 
 /**
  * Admin publication by stable id.
@@ -52,6 +54,8 @@ export async function PUT(
     await db
       .collection("publications")
       .updateOne({ id }, { $set: doc });
+    clearPublicationCache();
+    clearPublicDataCache("publications:");
     return NextResponse.json({ success: true, data: doc });
   } catch {
     return NextResponse.json({ error: "Failed to update publication" }, { status: 500 });
@@ -71,6 +75,8 @@ export async function DELETE(
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: "Publication not found" }, { status: 404 });
     }
+    clearPublicationCache();
+    clearPublicDataCache("publications:");
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: "Failed to delete publication" }, { status: 500 });
@@ -98,6 +104,8 @@ export async function PATCH(
       set.publishedAt = null;
     }
     await db.collection("publications").updateOne({ id }, { $set: set });
+    clearPublicationCache();
+    clearPublicDataCache("publications:");
     const updated = await db.collection("publications").findOne({ id });
     const data = {
       id: updated?.id,

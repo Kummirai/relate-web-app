@@ -7,6 +7,12 @@
  */
 
 const CLUB_COLLECTION = "clubs";
+const CLUB_TTL_MS = 5 * 60 * 1000;
+const clubCache = new Map<string, { data: unknown; ts: number }>();
+
+export function clearClubCache(): void {
+  clubCache.clear();
+}
 
 export type ClubProgram = {
   name: string;
@@ -50,13 +56,24 @@ export function serializeClub(doc: any): ClubDoc {
 
 /** Every club, age classes included, in catalog order. */
 export async function listAllClubs(db: any): Promise<ClubDoc[]> {
+  const hit = clubCache.get("all");
+  if (hit && Date.now() - hit.ts < CLUB_TTL_MS) return hit.data as ClubDoc[];
   await ensureClubIndexes(db);
   const docs = await db.collection(CLUB_COLLECTION).find({}).toArray();
-  return docs.map(serializeClub);
+  const data = docs.map(serializeClub);
+  clubCache.set("all", { data, ts: Date.now() });
+  return data;
 }
 
 export async function getClubDoc(db: any, slug: string): Promise<ClubDoc | null> {
+  const key = `club:${slug}`;
+  const hit = clubCache.get(key);
+  if (hit && Date.now() - hit.ts < CLUB_TTL_MS) return hit.data as ClubDoc | null;
   await ensureClubIndexes(db);
   const doc = await db.collection(CLUB_COLLECTION).findOne({ slug });
-  return doc ? serializeClub(doc) : null;
+  if (!doc) return null;
+  const data = serializeClub(doc);
+  clubCache.set(key, { data, ts: Date.now() });
+  if (clubCache.size > 100) clubCache.clear();
+  return data;
 }

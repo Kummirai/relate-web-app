@@ -24,30 +24,72 @@ function toDate(value: unknown): Date | null {
   return value && !Number.isNaN(date.getTime()) ? date : null;
 }
 
-function monthlyCounts(records: { createdAt?: unknown }[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const record of records) {
-    const date = toDate(record.createdAt);
-    if (!date) continue;
-    const key = monthKey(date);
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return counts;
+async function monthlyCountMap(
+  db: any,
+  collection: string,
+  match: Record<string, unknown> = {},
+): Promise<Map<string, number>> {
+  const rows = await db
+    .collection(collection)
+    .aggregate([
+      { $match: match },
+      {
+        $group: {
+          _id: {
+            $dateToString: {
+              format: "%Y-%m",
+              date: { $toDate: "$createdAt" },
+              onError: null,
+              onNull: null,
+              timezone: "UTC",
+            },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $match: { _id: { $ne: null } } },
+    ])
+    .toArray();
+  return new Map<string, number>(
+    rows.map((row: any) => [String(row._id), Number(row.count)]),
+  );
 }
 
-// Per-club monthly counts, keyed by the club slug stored on the record.
-function monthlyCountsByClub(
-  records: { clubSlug?: unknown; createdAt?: unknown }[],
-): Map<string, Map<string, number>> {
+async function monthlyCountMapByClub(
+  db: any,
+  collection: string,
+  match: Record<string, unknown>,
+): Promise<Map<string, Map<string, number>>> {
+  const rows = await db
+    .collection(collection)
+    .aggregate([
+      { $match: { ...match, clubSlug: { $exists: true, $ne: "" } } },
+      {
+        $group: {
+          _id: {
+            clubSlug: "$clubSlug",
+            month: {
+              $dateToString: {
+                format: "%Y-%m",
+                date: { $toDate: "$createdAt" },
+                onError: null,
+                onNull: null,
+                timezone: "UTC",
+              },
+            },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $match: { "_id.month": { $ne: null } } },
+    ])
+    .toArray();
   const byClub = new Map<string, Map<string, number>>();
-  for (const record of records) {
-    const slug = typeof record.clubSlug === "string" ? record.clubSlug.trim() : "";
-    if (!slug) continue;
-    const date = toDate(record.createdAt);
-    if (!date) continue;
+  for (const row of rows as any[]) {
+    const slug = String(row._id?.clubSlug || "").trim();
+    if (!slug || !row._id?.month) continue;
     const bucket = byClub.get(slug) ?? new Map<string, number>();
-    const month = monthKey(date);
-    bucket.set(month, (bucket.get(month) ?? 0) + 1);
+    bucket.set(row._id.month, Number(row.count));
     byClub.set(slug, bucket);
   }
   return byClub;
@@ -92,11 +134,9 @@ export async function GET(request: NextRequest) {
       db.collection("user").countDocuments({ role: "admin" }),
       db.collection("user").countDocuments(recent),
       db.collection("familyrecords").countDocuments(),
-      db.collection("user").find({}, { projection: { createdAt: 1 } }).toArray(),
-      db.collection("familyrecords").find({}, { projection: { createdAt: 1 } }).toArray(),
-      db.collection("club_join_applications")
-        .find({ status: "active" }, { projection: { createdAt: 1, clubSlug: 1 } })
-        .toArray(),
+      monthlyCountMap(db, "user"),
+      monthlyCountMap(db, "familyrecords"),
+      monthlyCountMapByClub(db, "club_join_applications", { status: "active" }),
       db.collection("clubs")
         .find({}, { projection: { slug: 1, name: 1, color: 1, colorDark: 1 } })
         .toArray(),
@@ -112,11 +152,11 @@ export async function GET(request: NextRequest) {
       downloads.set(key, (downloads.get(key) ?? 0) + release.downloads);
     }
 
-    const userTotals = cumulative(monthlyCounts(userDocs), months);
-    const familyTotals = cumulative(monthlyCounts(familyDocs), months);
+    const userTotals = cumulative(userDocs, months);
+    const familyTotals = cumulative(familyDocs, months);
     const downloadTotals = cumulative(downloads, months);
 
-    const membersByClub = monthlyCountsByClub(clubMemberDocs);
+    const membersByClub = clubMemberDocs;
     type ClubMeta = { name: string; color: string };
     const clubInfo = new Map<string, ClubMeta>();
     for (const club of clubDocs as any[]) {

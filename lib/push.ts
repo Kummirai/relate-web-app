@@ -128,16 +128,25 @@ function getWebPush() {
   return true;
 }
 
-async function removeStaleSubscription(endpoint: string) {
+async function removeStaleSubscriptions(staleEndpoints: Set<string>, db?: any) {
+  if (!staleEndpoints.size) return;
   try {
-    const db = await getDb();
-    await db.collection(WEB_PUSH_COLLECTION).deleteOne({ endpoint });
+    const client = db ?? (await getDb());
+    await client
+      .collection(WEB_PUSH_COLLECTION)
+      .deleteMany({ endpoint: { $in: [...staleEndpoints] } });
   } catch (error) {
     console.error("[push] failed to remove stale web subscription", error);
+  } finally {
+    staleEndpoints.clear();
   }
 }
 
-async function deliverWebPush(subscription: WebPushSubscription, message: PushMessage) {
+async function deliverWebPush(
+  subscription: WebPushSubscription,
+  message: PushMessage,
+  staleEndpoints: Set<string>,
+) {
   const client = getWebPush();
   if (!client) return false;
   const payload = JSON.stringify({
@@ -154,7 +163,7 @@ async function deliverWebPush(subscription: WebPushSubscription, message: PushMe
     } catch (error: any) {
       const status = Number(error?.statusCode ?? error?.status);
       if (status === 404 || status === 410) {
-        await removeStaleSubscription(subscription.endpoint);
+        staleEndpoints.add(subscription.endpoint);
         return false;
       }
       if (attempt === 0 && (status === 429 || status >= 500)) {
@@ -173,7 +182,11 @@ export async function getUserWebPushSubscriptions(
   userId: string,
 ): Promise<WebPushSubscription[]> {
   if (!userId) return [];
-  const docs = await db.collection(WEB_PUSH_COLLECTION).find({ userId }).toArray();
+  const docs = await db
+    .collection(WEB_PUSH_COLLECTION)
+    .find({ userId })
+    .project({ endpoint: 1, keys: 1, p256dh: 1, auth: 1, userId: 1 })
+    .toArray();
   return docs
     .map((doc: any) => toWebPushSubscription(doc))
     .filter((sub: WebPushSubscription | null): sub is WebPushSubscription => Boolean(sub));
@@ -181,7 +194,11 @@ export async function getUserWebPushSubscriptions(
 
 async function getWebPushEndpoints(db: any, query: Record<string, unknown>): Promise<string[]> {
   try {
-    const docs = await db.collection(WEB_PUSH_COLLECTION).find(query).toArray();
+    const docs = await db
+      .collection(WEB_PUSH_COLLECTION)
+      .find(query)
+      .project({ endpoint: 1, keys: 1, p256dh: 1, auth: 1 })
+      .toArray();
     return docs
       .map((doc: any) => toWebPushSubscription(doc)?.endpoint || "")
       .filter(Boolean);
@@ -214,7 +231,11 @@ export async function getPushTokensByUserIds(
       .find({ userId: { $in: ids } })
       .project({ userId: 1, token: 1, deviceId: 1 })
       .toArray(),
-    db.collection(WEB_PUSH_COLLECTION).find({ userId: { $in: ids } }).toArray(),
+    db
+      .collection(WEB_PUSH_COLLECTION)
+      .find({ userId: { $in: ids } })
+      .project({ endpoint: 1, keys: 1, p256dh: 1, auth: 1, userId: 1, deviceId: 1 })
+      .toArray(),
   ]);
 
   for (const doc of nativeDocs) {
@@ -245,11 +266,17 @@ export async function sendWebPushToSubscriptions(
     if (normalized) unique.set(normalized.endpoint, normalized);
   }
   if (!unique.size) return 0;
+  const staleEndpoints = new Set<string>();
   const results = await Promise.all(
     [...unique.values()].map((subscription) =>
-      deliverWebPush(subscription, { to: subscription.endpoint, title, body, data, icon }),
+      deliverWebPush(
+        subscription,
+        { to: subscription.endpoint, title, body, data, icon },
+        staleEndpoints,
+      ),
     ),
   );
+  await removeStaleSubscriptions(staleEndpoints);
   return results.filter(Boolean).length;
 }
 
@@ -258,24 +285,36 @@ export async function sendWebPushMessages(messages: PushMessage[]) {
   if (!targets.length || !getWebPush()) return;
   const db = await getDb();
   const endpoints = [...new Set(targets.map((message) => message.to))];
-  const docs = await db.collection(WEB_PUSH_COLLECTION).find({ endpoint: { $in: endpoints } }).toArray();
+  const docs = await db
+    .collection(WEB_PUSH_COLLECTION)
+    .find({ endpoint: { $in: endpoints } })
+    .project({ endpoint: 1, keys: 1, p256dh: 1, auth: 1 })
+    .toArray();
   const subscriptions = new Map<string, WebPushSubscription>();
   for (const doc of docs) {
     const subscription = toWebPushSubscription(doc);
     if (subscription) subscriptions.set(subscription.endpoint, subscription);
   }
+  const staleEndpoints = new Set<string>();
   await Promise.all(
     targets.map((message) => {
       const subscription = subscriptions.get(message.to);
-      return subscription ? deliverWebPush(subscription, message) : Promise.resolve(false);
+      return subscription
+        ? deliverWebPush(subscription, message, staleEndpoints)
+        : Promise.resolve(false);
     }),
   );
+  await removeStaleSubscriptions(staleEndpoints, db);
 }
 
 /** Push tokens registered by a specific user (e.g. the owner of a request). */
 export async function getUserPushTokens(db: any, userId: string): Promise<string[]> {
   if (!userId) return [];
-  const tokens = await db.collection("push_tokens").find({ userId }).toArray();
+  const tokens = await db
+    .collection("push_tokens")
+    .find({ userId })
+    .project({ token: 1 })
+    .toArray();
   const native = tokens.map((t: any) => t.token).filter(Boolean);
   const web = await getWebPushEndpoints(db, { userId });
   return [...native, ...new Set(web)];
@@ -295,7 +334,11 @@ export async function getAdminPushTokens(
     .map((a: any) => String(a.id || a._id?.toString() || ""))
     .filter((id: string) => id && id !== exceptUserId);
   if (!ids.length) return [];
-  const tokens = await db.collection("push_tokens").find({ userId: { $in: ids } }).toArray();
+  const tokens = await db
+      .collection("push_tokens")
+      .find({ userId: { $in: ids } })
+      .project({ token: 1 })
+      .toArray();
   const native = tokens.map((t: any) => t.token).filter(Boolean);
   const web = await getWebPushEndpoints(db, { userId: { $in: ids } });
   return [...native, ...new Set(web)];
@@ -315,7 +358,11 @@ export async function getAllPushTokens(
     .map((u: any) => String(u.id || u._id?.toString() || ""))
     .filter((id: string) => id && id !== exceptUserId);
   if (!ids.length) return [];
-  const tokens = await db.collection("push_tokens").find({ userId: { $in: ids } }).toArray();
+  const tokens = await db
+      .collection("push_tokens")
+      .find({ userId: { $in: ids } })
+      .project({ token: 1 })
+      .toArray();
   const native = tokens.map((t: any) => t.token).filter(Boolean);
   const web = await getWebPushEndpoints(db, { userId: { $in: ids } });
   return [...native, ...new Set(web)];
@@ -358,18 +405,30 @@ export async function sendPushMessages(messages: PushMessage[]) {
       data: message.data || {},
     }));
     const CHUNK = 100;
-    try {
-      for (let i = 0; i < payload.length; i += CHUNK) {
+    const CONCURRENCY = 4;
+    const batches: (typeof payload)[] = [];
+    for (let i = 0; i < payload.length; i += CHUNK) {
+      batches.push(payload.slice(i, i + CHUNK));
+    }
+    let next = 0;
+    const worker = async () => {
+      while (next < batches.length) {
+        const batch = batches[next++];
         const res = await fetch("https://exp.host/--/api/v2/push/send", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload.slice(i, i + CHUNK)),
+          body: JSON.stringify(batch),
         });
         if (!res.ok) {
           const errorText = await res.text().catch(() => "");
           console.error(`[push] Expo API ${res.status}: ${errorText.slice(0, 500)}`);
         }
       }
+    };
+    try {
+      await Promise.all(
+        Array.from({ length: Math.min(CONCURRENCY, batches.length) }, worker),
+      );
     } catch (error) {
       console.error("[push] Expo send failed", error);
     }

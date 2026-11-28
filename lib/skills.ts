@@ -9,6 +9,12 @@
 
 const SKILLS_COLLECTION = "skills";
 const SKILLS_DOC_ID = "framework";
+const SKILLS_TTL_MS = 5 * 60 * 1000;
+let skillsFrameworkCache: { data: { clubs: SkillsClub[] }; ts: number } | null = null;
+
+export function clearSkillsCache(): void {
+  skillsFrameworkCache = null;
+}
 
 export type SkillRequirement = {
   text: string;
@@ -147,6 +153,9 @@ function checksFrom(criteria: boolean[][]): boolean[] {
 }
 
 export async function getSkillsFramework(db: any) {
+  if (skillsFrameworkCache && Date.now() - skillsFrameworkCache.ts < SKILLS_TTL_MS) {
+    return skillsFrameworkCache.data;
+  }
   await ensureSkillIndexes(db);
   const doc = await db.collection(SKILLS_COLLECTION).findOne({ id: SKILLS_DOC_ID });
   if (!doc) return null;
@@ -155,7 +164,9 @@ export async function getSkillsFramework(db: any) {
   void id;
   void createdAt;
   void updatedAt;
-  return rest as { clubs: SkillsClub[] };
+  const data = rest as { clubs: SkillsClub[] };
+  skillsFrameworkCache = { data, ts: Date.now() };
+  return data;
 }
 
 export async function getSkillProgress(db: any, userId: string, skillId: string, levelId: string) {

@@ -1,16 +1,19 @@
 import { connect } from "./lib/mongo.mjs";
-import { ensureAllIndexes, INDEX_SPECS } from "../lib/db-indexes.mjs";
+import { ensureAllIndexes } from "../lib/db-indexes.mjs";
 
-const { db, close } = await connect();
+if (!process.env.MONGODB_URI) {
+  console.warn("MONGODB_URI is not set; skipping index bootstrap.");
+  process.exit(0);
+}
+
+let close;
 try {
-  await db
-    .collection("sponsorships")
-    .updateMany({ status: "paid" }, { $set: { status: "approved" } });
-  await db
-    .collection("sponsorships")
-    .updateMany({ status: "pledged" }, { $set: { status: "pending" } });
-  const count = await ensureAllIndexes(db);
+  const connection = await connect();
+  close = connection.close;
+  const count = await ensureAllIndexes(connection.db);
   console.log(`Ensured ${count} indexes on ${process.env.MONGODB_DB || "test"}`);
+} catch (error) {
+  console.warn("Index bootstrap failed; continuing.", error);
 } finally {
-  await close();
+  if (close) await close();
 }

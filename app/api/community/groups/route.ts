@@ -42,13 +42,8 @@ const GROUP_SUMMARY_FIELDS = {
 
 // Cache for the groups list (30s TTL). Avoids running the full pipeline
 // (find + fetchParticipants + comment aggregation) on every request.
-let groupsCache: { data: any; ts: number } | null = null;
+const groupsCache = new Map<string, { data: any; ts: number }>();
 const GROUPS_TTL = 30_000; // 30 seconds
-
-// Shared CDN cache: keeps the heavy list build from repeating on cold starts.
-const CACHE_HEADERS = {
-  "Cache-Control": "public, s-maxage=30, stale-while-revalidate=30",
-};
 
 export async function GET(request: NextRequest) {
   try {
@@ -100,26 +95,21 @@ export async function GET(request: NextRequest) {
     const clubFilter =
       request.nextUrl.searchParams.get("club")?.trim().toLowerCase() || "";
 
-    // Serve from cache if fresh enough (user-specific fields are computed
-    // client-side from hasJoined/isOwner which we can't cache generically,
-    // but the heavy DB work is the same for everyone).
-    if (groupsCache && Date.now() - groupsCache.ts < GROUPS_TTL) {
-      // Re-derive user-specific fields from cached data.
-      const data = groupsCache.data
-        .filter((g: any) => !clubFilter || g.clubSlug === clubFilter)
-        .map((g: any) => ({
-          ...stripInternal(g),
-          hasJoined: userId
-            ? (g._joinedUserIds || []).includes(userId) || g._ownerUserId === userId
-            : false,
-          isOwner: userId ? g._ownerUserId === userId : false,
-        }));
-      return NextResponse.json({ data }, { headers: CACHE_HEADERS });
+    const cached = groupsCache.get(clubFilter);
+    if (cached && Date.now() - cached.ts < GROUPS_TTL) {
+      const data = cached.data.map((g: any) => ({
+        ...stripInternal(g),
+        hasJoined: userId
+          ? (g._joinedUserIds || []).includes(userId) || g._ownerUserId === userId
+          : false,
+        isOwner: userId ? g._ownerUserId === userId : false,
+      }));
+      return NextResponse.json({ data }, { headers: SUMMARY_CACHE_HEADERS });
     }
 
     const groups = await db
       .collection("community_groups")
-      .find({})
+      .find(clubFilter ? { clubSlug: clubFilter } : {})
       .sort({ createdAt: -1 })
       .limit(100)
       .toArray();
@@ -176,9 +166,9 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    groupsCache = { data, ts: Date.now() };
+    groupsCache.set(clubFilter, { data, ts: Date.now() });
+    if (groupsCache.size > 12) groupsCache.clear();
 
-    // Re-derive user-specific fields for the response.
     const response = data.map((g: any) => ({
       ...stripInternal(g),
       hasJoined: userId
@@ -186,12 +176,7 @@ export async function GET(request: NextRequest) {
         : false,
       isOwner: userId ? g._ownerUserId === userId : false,
     }));
-    // The cache is built unfiltered so it can serve every club, so the club
-    // filter has to be applied here too — not only on the cache-hit path.
-    const filteredResponse = clubFilter
-      ? response.filter((g: any) => g.clubSlug === clubFilter)
-      : response;
-    return NextResponse.json({ data: filteredResponse }, { headers: CACHE_HEADERS });
+    return NextResponse.json({ data: response }, { headers: SUMMARY_CACHE_HEADERS });
   } catch {
     return NextResponse.json({ data: [] });
   }
@@ -283,7 +268,7 @@ export async function POST(request: NextRequest) {
       createdAt: new Date(),
     };
     const result = await db.collection("community_groups").insertOne(doc);
-    groupsCache = null; // Invalidate cache
+    groupsCache.clear();
     invalidateCards("community_groups");
     await bumpDiscoverVersion();
     return NextResponse.json(
@@ -352,7 +337,7 @@ export async function PUT(request: NextRequest) {
       { _id: new ObjectId(_id) },
       { $set: setFields },
     );
-    groupsCache = null; // Invalidate cache
+    groupsCache.clear();
     invalidateCards("community_groups");
     await bumpDiscoverVersion();
 
@@ -383,7 +368,7 @@ export async function DELETE(request: NextRequest) {
     await db.collection("community_groups").deleteOne({ _id: new ObjectId(_id) });
     // Clean up the group's encouragement thread so no orphaned comments linger.
     await db.collection("community_group_comments").deleteMany({ groupId: _id });
-    groupsCache = null; // Invalidate cache
+    groupsCache.clear();
     invalidateCards("community_groups");
     await bumpDiscoverVersion();
     return NextResponse.json({ success: true });

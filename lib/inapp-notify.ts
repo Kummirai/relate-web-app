@@ -27,6 +27,31 @@ export async function createNotification(
   } catch {}
 }
 
+export type InAppNotificationEntry = InAppNotificationInput & {
+  userId: string | null | undefined;
+};
+
+export async function createNotifications(
+  db: any,
+  entries: InAppNotificationEntry[],
+) {
+  const docs = entries
+    .filter((entry) => Boolean(entry.userId))
+    .map((entry) => ({
+      userId: entry.userId,
+      type: entry.type,
+      title: entry.title,
+      body: entry.body,
+      data: entry.data || {},
+      read: false,
+      createdAt: new Date(),
+    }));
+  if (!docs.length) return;
+  try {
+    await db.collection("notifications").insertMany(docs, { ordered: false });
+  } catch {}
+}
+
 /** Inserts a notification for every user (optionally excluding one user). */
 export async function notifyAllUsers(
   db: any,

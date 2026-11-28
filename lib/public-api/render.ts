@@ -11,6 +11,59 @@
 import { NextRequest, NextResponse } from "next/server";
 import { clientIp } from "./request";
 
+const proxyCache = new Map<string, { data: unknown; ts: number }>();
+const PROXY_CACHE_MAX = 32;
+const publicDataCache = new Map<string, { data: unknown; ts: number }>();
+const PUBLIC_DATA_CACHE_MAX = 200;
+
+export async function cachedPublicData<T>(
+  key: string,
+  ttlMs: number,
+  load: () => Promise<T>,
+): Promise<T> {
+  const hit = publicDataCache.get(key);
+  if (hit && Date.now() - hit.ts < ttlMs) return hit.data as T;
+  const data = await load();
+  publicDataCache.set(key, { data, ts: Date.now() });
+  if (publicDataCache.size > PUBLIC_DATA_CACHE_MAX) publicDataCache.clear();
+  return data;
+}
+
+export function clearPublicDataCache(prefix?: string): void {
+  if (!prefix) {
+    publicDataCache.clear();
+    return;
+  }
+  for (const key of [...publicDataCache.keys()]) {
+    if (key.startsWith(prefix)) publicDataCache.delete(key);
+  }
+}
+
+export async function cachedJsonFetch(
+  url: string,
+  maxAge: number,
+  ttlMs = maxAge * 1000,
+): Promise<Response> {
+  const headers = {
+    "Cache-Control": `public, max-age=${maxAge}, s-maxage=${maxAge}, stale-while-revalidate=600`,
+  };
+  const hit = proxyCache.get(url);
+  if (hit && Date.now() - hit.ts < ttlMs) {
+    return Response.json(hit.data, { headers });
+  }
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  if (!response.ok) {
+    return Response.json(
+      { error: "Failed to fetch data" },
+      { status: response.status },
+    );
+  }
+  const data = await response.json();
+  proxyCache.set(url, { data, ts: Date.now() });
+  if (proxyCache.size > PROXY_CACHE_MAX) proxyCache.clear();
+  return Response.json(data, { headers });
+}
+
 const DEFAULT_MAX_AGE = 300; // seconds
 const DEFAULT_STALE = 600; // seconds
 
@@ -37,8 +90,15 @@ export function publicJson(
   h.set("Access-Control-Allow-Origin", "*");
   h.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   h.set("Access-Control-Allow-Headers", "Content-Type");
-  h.set("Access-Control-Expose-Headers", "X-RateLimit-Remaining, X-RateLimit-Reset");
-  for (const [key, value] of Object.entries(headers)) h.set(key, value);
+  if (maxAge > 0) {
+    h.delete("Access-Control-Expose-Headers");
+  } else {
+    h.set("Access-Control-Expose-Headers", "X-RateLimit-Remaining, X-RateLimit-Reset");
+  }
+  for (const [key, value] of Object.entries(headers)) {
+    if (maxAge > 0 && key.toLowerCase().startsWith("x-ratelimit-")) continue;
+    h.set(key, value);
+  }
   return NextResponse.json(data, { status, headers: h });
 }
 

@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
-import { createNotification } from "@/lib/inapp-notify";
+import {
+  createNotifications,
+  type InAppNotificationEntry,
+} from "@/lib/inapp-notify";
 import {
   getPushTokensByUserIds,
   getUserPushTokens,
@@ -85,7 +88,17 @@ async function handleGet(request: NextRequest) {
     const startOfTodayUtc = new Date(`${today}T00:00:00+02:00`);
     const force = hasSecret && request.nextUrl.searchParams.get("force") === "1";
 
-    if (!force) {
+    const progressId = `onboarding-reminders:${today}`;
+    const PAGE_SIZE = 200;
+    let phase: "assignees" | "approvers" = "assignees";
+    let cursor: unknown = null;
+    let records = 0;
+    let pendingReview = 0;
+    const messages: PushMessage[] = [];
+
+    if (force) {
+      await db.collection("cron_progress").deleteOne({ _id: progressId });
+    } else {
       const claim = await db
         .collection("cron_runs")
         .updateOne(
@@ -94,118 +107,200 @@ async function handleGet(request: NextRequest) {
           { upsert: true },
         );
       if (!claim.upsertedCount) {
-        return NextResponse.json({ skipped: "already ran today", day: today });
+        const progress = await db
+          .collection("cron_progress")
+          .findOne({ _id: progressId });
+        if (!progress || progress.done) {
+          return NextResponse.json({ skipped: "already ran today", day: today });
+        }
+        phase = progress.phase === "approvers" ? "approvers" : "assignees";
+        cursor = progress.cursor ?? null;
       }
     }
 
-    const docs = await db
-      .collection(ONBOARDING_COLLECTION)
-      .find(
-        {
-          status: { $in: OUTSTANDING_STATUSES },
-          dueDate: { $type: "date" },
-        },
-        { projection: { userId: 1, status: 1, dueDate: 1 } },
-      )
-      .toArray();
+    if (phase === "assignees") {
+      while (true) {
+        const docs = await db
+          .collection(ONBOARDING_COLLECTION)
+          .find(
+            {
+              status: { $in: OUTSTANDING_STATUSES },
+              dueDate: { $type: "date" },
+              ...(cursor ? { _id: { $gt: cursor } } : {}),
+            },
+            { projection: { userId: 1, status: 1, dueDate: 1 } },
+          )
+          .sort({ _id: 1 })
+          .limit(PAGE_SIZE)
+          .toArray();
+        if (!docs.length) break;
+        cursor = docs[docs.length - 1]._id;
 
-    const userIds = [
-      ...new Set(
-        docs.map((doc) => String(doc.userId || "")).filter(Boolean),
-      ),
-    ] as string[];
-    const tokensByUser = userIds.length
-      ? await getPushTokensByUserIds(db, userIds)
-      : new Map<string, string[]>();
+        const userIds = [
+          ...new Set(
+            docs.map((doc) => String(doc.userId || "")).filter(Boolean),
+          ),
+        ] as string[];
+        const tokensByUser = userIds.length
+          ? await getPushTokensByUserIds(db, userIds)
+          : new Map<string, string[]>();
 
-    const messages: PushMessage[] = [];
-    for (const doc of docs) {
-      const userId = String(doc.userId || "");
-      if (!userId) continue;
-      const dueKey = dayKey(new Date(doc.dueDate));
-      const status = String(doc.status || "assigned");
-      const { title, body } = buildReminder(
-        status,
-        daysBetween(today, dueKey),
-        dueKey,
-      );
-      const data = {
-        route: "/onboarding-induction",
-        action: "form",
-        submissionId: String(doc._id),
-        status,
-        dueDate: dueKey,
-        onboardingReminder: true,
-      };
+        const notifications: InAppNotificationEntry[] = [];
+        for (const doc of docs) {
+          const userId = String(doc.userId || "");
+          if (!userId) continue;
+          const dueKey = dayKey(new Date(doc.dueDate));
+          const status = String(doc.status || "assigned");
+          const { title, body } = buildReminder(
+            status,
+            daysBetween(today, dueKey),
+            dueKey,
+          );
+          const data = {
+            route: "/onboarding-induction",
+            action: "form",
+            submissionId: String(doc._id),
+            status,
+            dueDate: dueKey,
+            onboardingReminder: true,
+          };
 
-      await createNotification(db, userId, {
-        type: "onboarding_induction",
-        title,
-        body,
-        data,
-      });
-      for (const to of tokensByUser.get(userId) || []) {
-        messages.push({ to, title, body, data });
-      }
-    }
-
-    // Approver side: submissions that have been waiting on review for a day
-    // or more. Today's submissions wait for tomorrow's run.
-    let pendingReview = 0;
-    const approverId = await getApproverId(db);
-    if (approverId) {
-      const pending = await db
-        .collection(ONBOARDING_COLLECTION)
-        .find(
+          notifications.push({
+            userId,
+            type: "onboarding_induction",
+            title,
+            body,
+            data,
+          });
+          for (const to of tokensByUser.get(userId) || []) {
+            messages.push({ to, title, body, data });
+          }
+        }
+        await createNotifications(db, notifications);
+        records += docs.length;
+        await db.collection("cron_progress").updateOne(
+          { _id: progressId },
           {
-            status: "pending",
-            submittedAt: { $type: "date", $lt: startOfTodayUtc },
-          },
-          {
-            projection: {
-              userId: 1,
-              userName: 1,
-              userEmail: 1,
-              submittedAt: 1,
+            $set: {
+              day: today,
+              phase: "assignees",
+              cursor,
+              updatedAt: new Date(),
             },
           },
-        )
-        .toArray();
-      const approverTokens = pending.length
-        ? [...new Set(await getUserPushTokens(db, approverId))]
-        : [];
-      for (const doc of pending) {
-        const waiting = daysBetween(dayKey(new Date(doc.submittedAt)), today);
-        if (waiting < 1) continue;
-        pendingReview++;
-        const who = String(doc.userName || doc.userEmail || "An admin");
-        const title = "Onboarding waiting for your review";
-        const body = `${who} submitted their onboarding and induction ${
-          waiting === 1 ? "yesterday" : `${waiting} days ago`
-        } — it is still waiting for your approval.`;
-        const data = {
-          route: "/onboarding-induction",
-          action: "review",
-          submissionId: String(doc._id),
-          status: "pending",
-          reviewReminder: true,
-        };
-        await createNotification(db, approverId, {
-          type: "onboarding_induction",
-          title,
-          body,
-          data,
-        });
-        for (const to of approverTokens) {
-          messages.push({ to, title, body, data });
+          { upsert: true },
+        );
+        if (docs.length < PAGE_SIZE) break;
+      }
+      phase = "approvers";
+      cursor = null;
+      await db.collection("cron_progress").updateOne(
+        { _id: progressId },
+        {
+          $set: {
+            day: today,
+            phase: "approvers",
+            cursor: null,
+            updatedAt: new Date(),
+          },
+        },
+        { upsert: true },
+      );
+    }
+
+    if (phase === "approvers") {
+      const approverId = await getApproverId(db);
+      if (approverId) {
+        const approverTokens = [...new Set(await getUserPushTokens(db, approverId))];
+        while (true) {
+          const pending = await db
+            .collection(ONBOARDING_COLLECTION)
+            .find(
+              {
+                status: "pending",
+                submittedAt: { $type: "date", $lt: startOfTodayUtc },
+                ...(cursor ? { _id: { $gt: cursor } } : {}),
+              },
+              {
+                projection: {
+                  userId: 1,
+                  userName: 1,
+                  userEmail: 1,
+                  submittedAt: 1,
+                },
+              },
+            )
+            .sort({ _id: 1 })
+            .limit(PAGE_SIZE)
+            .toArray();
+          if (!pending.length) break;
+          cursor = pending[pending.length - 1]._id;
+
+          const notifications: InAppNotificationEntry[] = [];
+          for (const doc of pending) {
+            const waiting = daysBetween(dayKey(new Date(doc.submittedAt)), today);
+            if (waiting < 1) continue;
+            pendingReview++;
+            const who = String(doc.userName || doc.userEmail || "An admin");
+            const title = "Onboarding waiting for your review";
+            const body = `${who} submitted their onboarding and induction ${
+              waiting === 1 ? "yesterday" : `${waiting} days ago`
+            } — it is still waiting for your approval.`;
+            const data = {
+              route: "/onboarding-induction",
+              action: "review",
+              submissionId: String(doc._id),
+              status: "pending",
+              reviewReminder: true,
+            };
+            notifications.push({
+              userId: approverId,
+              type: "onboarding_induction",
+              title,
+              body,
+              data,
+            });
+            for (const to of approverTokens) {
+              messages.push({ to, title, body, data });
+            }
+          }
+          await createNotifications(db, notifications);
+          await db.collection("cron_progress").updateOne(
+            { _id: progressId },
+            {
+              $set: {
+                day: today,
+                phase: "approvers",
+                cursor,
+                updatedAt: new Date(),
+              },
+            },
+            { upsert: true },
+          );
+          if (pending.length < PAGE_SIZE) break;
         }
       }
     }
 
     await sendPushMessages(messages);
+    await db.collection("cron_progress").updateOne(
+      { _id: progressId },
+      {
+        $set: {
+          day: today,
+          phase: "done",
+          cursor: null,
+          done: true,
+          updatedAt: new Date(),
+          completedAt: new Date(),
+        },
+      },
+      { upsert: true },
+    );
+
     return NextResponse.json({
       day: today,
-      records: docs.length,
+      records,
       pendingReview,
       sent: messages.length,
     });

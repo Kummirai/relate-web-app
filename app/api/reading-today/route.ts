@@ -18,6 +18,13 @@ import { clientIp } from "@/lib/public-api/request";
  */
 type Target = { slug: string; week: number; day: number; date: string };
 
+/** Day-long cache keyed by (tag, date) so repeat hits for the same day
+ * don't re-loop every publication's weeks → days in JavaScript. */
+const readingTodayCache = new Map<string, { data: Target | null; ts: number }>();
+const READING_TODAY_TTL_MS = 24 * 60 * 60 * 1000;
+const READING_TODAY_MAX_AGE = 24 * 60 * 60;
+const READING_TODAY_IMPLICIT_MAX_AGE = 300;
+
 export async function GET(request: NextRequest) {
   try {
     const rl = rateLimit(`reading-today:${clientIp(request)}`);
@@ -27,7 +34,20 @@ export async function GET(request: NextRequest) {
 
     const params = request.nextUrl.searchParams;
     const tag = (params.get("tag") || "RELATE").toUpperCase().slice(0, 30);
-    const date = params.get("date") || todayKey();
+    const explicitDate = params.get("date");
+    const date = explicitDate || todayKey();
+    const maxAge = explicitDate ? READING_TODAY_MAX_AGE : READING_TODAY_IMPLICIT_MAX_AGE;
+
+    const cacheKey = `${tag}:${date}`;
+    const now = Date.now();
+    const cached = readingTodayCache.get(cacheKey);
+    if (cached && now - cached.ts < READING_TODAY_TTL_MS) {
+      const target = cached.data;
+      return publicJson(
+        target ? { found: true, ...target } : { found: false },
+        { maxAge, headers: rateLimitHeaders(rl) },
+      );
+    }
 
     const db = await getDb();
     const pubs = await db
@@ -56,8 +76,11 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const target = exact || next || first;
+    const target = (exact || next || first) ?? null;
+    readingTodayCache.set(cacheKey, { data: target, ts: now });
+    if (readingTodayCache.size > 500) readingTodayCache.clear();
     return publicJson(target ? { found: true, ...target } : { found: false }, {
+      maxAge: READING_TODAY_MAX_AGE,
       headers: rateLimitHeaders(rl),
     });
   } catch (error) {

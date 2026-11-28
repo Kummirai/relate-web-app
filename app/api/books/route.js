@@ -1,20 +1,8 @@
-export async function GET() {
-  const translation = "BSB";
+import { cachedJsonFetch } from "@/lib/public-api/render";
 
-  const response = await fetch(
-    `https://bible.helloao.org/api/${translation}/books.json`,
+export function GET() {
+  return cachedJsonFetch(
+    "https://bible.helloao.org/api/BSB/books.json",
+    86400,
   );
-
-  if (!response.ok) {
-    return Response.json(
-      { error: "Failed to fetch data" },
-      { status: response.status },
-    );
-  }
-
-  const data = await response.json();
-
-  console.log(`my data : ${data}`);
-
-  return Response.json(data);
 }

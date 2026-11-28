@@ -100,9 +100,10 @@ export function isApproverEmail(email: unknown): boolean {
 
 export async function getApproverId(db: any): Promise<string | null> {
   const escaped = ONBOARDING_APPROVER_EMAIL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const user = await db.collection("user").findOne({
-    email: { $regex: `^${escaped}$`, $options: "i" },
-  });
+  const user = await db.collection("user").findOne(
+    { email: { $regex: `^${escaped}$`, $options: "i" } },
+    { projection: { id: 1, _id: 1 } },
+  );
   if (!user) return null;
   return String(user.id || user._id?.toString() || "");
 }

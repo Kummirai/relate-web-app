@@ -93,10 +93,12 @@ async function handleGet(request: NextRequest) {
     const db = await getDb();
     const today = dayKey(new Date());
     const force = hasSecret && request.nextUrl.searchParams.get("force") === "1";
+    const progressId = `streak-reminders:${today}`;
+    let cursor: unknown = null;
 
-    // One run per day. Doubles as idempotency for retries and prevents a
-    // repeated trigger from pushing twice.
-    if (!force) {
+    if (force) {
+      await db.collection("cron_progress").deleteOne({ _id: progressId });
+    } else {
       const claim = await db
         .collection("cron_runs")
         .updateOne(
@@ -105,49 +107,93 @@ async function handleGet(request: NextRequest) {
           { upsert: true },
         );
       if (!claim.upsertedCount) {
-        return NextResponse.json({ skipped: "already ran today", day: today });
+        const progress = await db
+          .collection("cron_progress")
+          .findOne({ _id: progressId });
+        if (!progress || progress.done) {
+          return NextResponse.json({ skipped: "already ran today", day: today });
+        }
+        cursor = progress.cursor ?? null;
       }
     }
 
-    const streakDocs = await db
-      .collection("user_streaks")
-      .find({}, { projection: { userId: 1, streaks: 1 } })
-      .toArray();
-    const streakUserIds = [
-      ...new Set(streakDocs.map((doc) => String(doc?.userId || "")).filter(Boolean)),
-    ] as string[];
-    const tokensByUser = streakUserIds.length
-      ? await getPushTokensByUserIds(db, streakUserIds)
-      : new Map<string, string[]>();
+    const PAGE_SIZE = 200;
+    let processedUsers = 0;
+    let sent = 0;
 
-    const messages: PushMessage[] = [];
-    for (const doc of streakDocs) {
-      const userId = doc?.userId ? String(doc.userId) : "";
-      const tokens = tokensByUser.get(userId);
-      if (!tokens?.length) continue;
+    while (true) {
+      const streakDocs = await db
+        .collection("user_streaks")
+        .find(cursor ? { _id: { $gt: cursor } } : {}, {
+          projection: { userId: 1, streaks: 1 },
+        })
+        .sort({ _id: 1 })
+        .limit(PAGE_SIZE)
+        .toArray();
+      if (!streakDocs.length) break;
+      cursor = streakDocs[streakDocs.length - 1]._id;
 
-      const streaks =
-        doc?.streaks && typeof doc.streaks === "object" ? doc.streaks : {};
-      const done = completedIn(streaks[today]);
-      const pastStreak = streakThroughYesterday(streaks, today);
-      const { title, body } = buildReminder(done, pastStreak);
-      const remaining = Math.max(0, STREAK_THRESHOLD - done);
+      const streakUserIds = [
+        ...new Set(
+          streakDocs.map((doc) => String(doc?.userId || "")).filter(Boolean),
+        ),
+      ] as string[];
+      const tokensByUser = streakUserIds.length
+        ? await getPushTokensByUserIds(db, streakUserIds)
+        : new Map<string, string[]>();
+      const messages: PushMessage[] = [];
 
-      for (const to of tokens) {
-        messages.push({
-          to,
-          title,
-          body,
-          data: { streakReminder: true, done, remaining },
-        });
+      for (const doc of streakDocs) {
+        const userId = doc?.userId ? String(doc.userId) : "";
+        const tokens = tokensByUser.get(userId);
+        if (!tokens?.length) continue;
+
+        processedUsers++;
+        const streaks =
+          doc?.streaks && typeof doc.streaks === "object" ? doc.streaks : {};
+        const done = completedIn(streaks[today]);
+        const pastStreak = streakThroughYesterday(streaks, today);
+        const { title, body } = buildReminder(done, pastStreak);
+        const remaining = Math.max(0, STREAK_THRESHOLD - done);
+
+        for (const to of tokens) {
+          messages.push({
+            to,
+            title,
+            body,
+            data: { streakReminder: true, done, remaining },
+          });
+        }
       }
+
+      await sendPushMessages(messages);
+      sent += messages.length;
+      await db.collection("cron_progress").updateOne(
+        { _id: progressId },
+        { $set: { day: today, cursor, updatedAt: new Date() } },
+        { upsert: true },
+      );
+      if (streakDocs.length < PAGE_SIZE) break;
     }
 
-    await sendPushMessages(messages);
+    await db.collection("cron_progress").updateOne(
+      { _id: progressId },
+      {
+        $set: {
+          day: today,
+          cursor: null,
+          done: true,
+          updatedAt: new Date(),
+          completedAt: new Date(),
+        },
+      },
+      { upsert: true },
+    );
+
     return NextResponse.json({
       day: today,
-      users: streakDocs.length,
-      sent: messages.length,
+      users: processedUsers,
+      sent,
     });
   } catch (error) {
     console.error("[cron] streak reminders failed", error);

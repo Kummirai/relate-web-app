@@ -6,7 +6,7 @@ import { resolveSession, findUserById, ensureIndexes } from "@/lib/community-aut
  * Lists the participants (club registrations) for a club.
  *
  * Access control: admin only — the roster that lets club leads see who has
- * registered, including the activity each joined (e.g. bible_quiz).
+ * registered.
  */
 export async function GET(
   request: NextRequest,

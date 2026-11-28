@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
-import { getSportsConfig } from "@/lib/sports-teams";
+import { clearSportsCache, getSportsConfig } from "@/lib/sports-teams";
 import { requireAdmin } from "@/lib/community-auth";
 
 const fixtureKeys = ["date", "time", "competition", "opponent", "venue"] as const;
@@ -64,6 +64,7 @@ export async function PUT(request: NextRequest) {
       { id: "default" },
       { $set: { [`squads.${teamId}.fixtures`]: fixtures, updatedAt: new Date() } },
     );
+    clearSportsCache();
     return NextResponse.json({ success: true, data: fixtures });
   } catch {
     return NextResponse.json({ error: "Failed to save sports fixtures" }, { status: 500 });

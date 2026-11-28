@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { ensurePublicationIndexes } from "@/lib/models";
+import { clearPublicationCache } from "@/lib/publications";
+import { clearPublicDataCache } from "@/lib/public-api/render";
 import { normalizePublication } from "@/lib/season";
 import { requireAdmin } from "@/lib/community-auth";
 
@@ -69,6 +71,8 @@ const payload = await request.json();
     }
 
     await db.collection("publications").insertOne(doc);
+    clearPublicationCache();
+    clearPublicDataCache("publications:");
     return NextResponse.json({ success: true, data: doc }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Failed to create publication" }, { status: 500 });

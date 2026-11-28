@@ -76,7 +76,7 @@ async function ensureSrvResolvable(uri) {
 /** Connect to the database configured by MONGODB_URI / MONGODB_DB. */
 export async function connect() {
   const { uri, dbName } = requireEnv();
-  await ensureSrvResolvable(uri);
+  if (uri.startsWith("mongodb+srv://")) await ensureSrvResolvable(uri);
   const client = new MongoClient(uri, {
     serverApi: { version: ServerApiVersion.v1, strict: true, deprecationErrors: true },
   });

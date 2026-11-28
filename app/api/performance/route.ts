@@ -109,7 +109,23 @@ function currentSeason(date: Date) {
 async function loadAppraisals(db: any) {
   const docs = await db
     .collection("appraisals")
-    .find({ status: "approved" })
+    .find(
+      { status: "approved" },
+      {
+        projection: {
+          season: 1,
+          seasonYear: 1,
+          type: 1,
+          subjectName: 1,
+          department: 1,
+          score: 1,
+          band: 1,
+          reviewedAt: 1,
+          "answers.collected": 1,
+          "answers.revenueTarget": 1,
+        },
+      },
+    )
     .sort({ seasonYear: -1, reviewedAt: -1 })
     .limit(300)
     .toArray();

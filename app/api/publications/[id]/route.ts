@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import {
+  cachedPublicData,
   publicError,
   publicJson,
   publicNotFound,
@@ -31,16 +32,23 @@ export async function GET(
       return publicNotFound("Publication not found");
     }
 
-    const db = await getDb();
-    const doc = await db
-      .collection("publications")
-      .findOne({ id, status: "published" });
+    const data = await cachedPublicData(
+      `publications:detail:${id}`,
+      5 * 60 * 1000,
+      async () => {
+        const db = await getDb();
+        const doc = await db
+          .collection("publications")
+          .findOne({ id, status: "published" });
+        return doc ?? null;
+      },
+    );
 
-    if (!doc) {
+    if (!data) {
       return publicNotFound("Publication not found");
     }
 
-    return publicJson(doc, { headers: rateLimitHeaders(rl) });
+    return publicJson(data, { headers: rateLimitHeaders(rl) });
   } catch (error) {
     console.error("GET /api/publications/[id] failed", error);
     return publicError();

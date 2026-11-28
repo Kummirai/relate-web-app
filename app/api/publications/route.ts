@@ -3,6 +3,7 @@ import { getDb } from "@/lib/mongodb";
 import { ensurePublicationIndexes } from "@/lib/models";
 import {
   asPublicArray,
+  cachedPublicData,
   publicBadRequest,
   publicError,
   publicJson,
@@ -46,31 +47,35 @@ export async function GET(request: NextRequest) {
       return publicBadRequest("series is not a valid series name");
     }
 
-    const db = await getDb();
-    await ensurePublicationIndexes();
+    const cacheKey = `publications:list:${club || "*"}|${kind || "*"}|${series || "*"}|${limit}|${offset}`;
+    const data = await cachedPublicData(cacheKey, 5 * 60 * 1000, async () => {
+      const db = await getDb();
+      await ensurePublicationIndexes();
 
-    const query: Record<string, unknown> = { status: "published" };
-    if (club && club !== "relate") {
-      const upper = club.toUpperCase();
-      const or: Record<string, unknown>[] = [{ clubSlug: club }];
-      or.push({ kind: "magazine", tags: upper });
-      query.$or = or;
-    } else if (club === "relate") {
-      query.clubSlug = { $exists: false };
-    }
-    if (kind === "magazine" || kind === "bulletin") query.kind = kind;
-    if (series) query.series = series;
+      const query: Record<string, unknown> = { status: "published" };
+      if (club && club !== "relate") {
+        const upper = club.toUpperCase();
+        const or: Record<string, unknown>[] = [{ clubSlug: club }];
+        or.push({ kind: "magazine", tags: upper });
+        query.$or = or;
+      } else if (club === "relate") {
+        query.clubSlug = { $exists: false };
+      }
+      if (kind === "magazine" || kind === "bulletin") query.kind = kind;
+      if (series) query.series = series;
 
-    const items = await db
-      .collection("publications")
-      .find(query)
-      .sort({ publishedAt: -1 })
-      .skip(offset)
-      .limit(limit)
-      .project({ blocks: 0, weeks: 0 })
-      .toArray();
+      const items = await db
+        .collection("publications")
+        .find(query)
+        .sort({ publishedAt: -1 })
+        .skip(offset)
+        .limit(limit)
+        .project({ blocks: 0, weeks: 0 })
+        .toArray();
+      return asPublicArray(items);
+    });
 
-    return publicJson(asPublicArray(items), {
+    return publicJson(data, {
       headers: rateLimitHeaders(rl),
     });
   } catch (error) {

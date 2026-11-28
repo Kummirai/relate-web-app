@@ -52,6 +52,22 @@ export type PublicPlan = {
   sections: PublicReadingSection[];
 };
 
+/** Module-level cache so the static catalog + sections aren't rebuilt per request. */
+const plansListCache = {
+  data: null as RelateReadingPlan[] | null,
+  ts: 0,
+};
+const PLANS_LIST_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+const planSectionsCache = new Map<string, { data: PublicReadingSection[]; ts: number }>();
+const PLAN_SECTIONS_TTL_MS = 5 * 60 * 1000; // 5 minutes
+
+export function clearReadingPlanCache(): void {
+  plansListCache.data = null;
+  plansListCache.ts = 0;
+  planSectionsCache.clear();
+}
+
 export const READING_PLAN_CATEGORIES = [
   "Bible Reading",
   "Marriage & Relationships",
@@ -383,10 +399,19 @@ function buildGenericSections(plan: RelateReadingPlan): PublicReadingSection[] {
 }
 
 export function getPlanSections(plan: RelateReadingPlan): PublicReadingSection[] {
+  const now = Date.now();
+  const cached = planSectionsCache.get(plan.slug);
+  if (cached && now - cached.ts < PLAN_SECTIONS_TTL_MS) {
+    return cached.data;
+  }
+
   const sections = PENTATEUCH_SLUGS.has(plan.slug)
     ? buildSections(plan.slug)
     : buildGenericSections(plan);
-  return sections.map((s) => ({ ...s, quiz: quizForSection(s) }));
+  const result = sections.map((s) => ({ ...s, quiz: quizForSection(s) }));
+
+  planSectionsCache.set(plan.slug, { data: result, ts: now });
+  return result;
 }
 
 // ─── Public section quizzes (no answers) ────────────────────────────────
@@ -525,15 +550,26 @@ export async function getAuthoredPlan(
 }
 
 // ─── Public surface ──────────────────────────────────────────────────────
-/** Union of the static catalog overlaid with any authored plans. */
+/** Union of the static catalog overlaid with any authored plans. Cached per process. */
 export async function listPublicPlans(): Promise<RelateReadingPlan[]> {
-  const authored = await listAuthoredPlans();
-  if (authored.length === 0) return READING_PLANS;
+  const now = Date.now();
+  if (plansListCache.data && now - plansListCache.ts < PLANS_LIST_TTL_MS) {
+    return plansListCache.data;
+  }
 
-  const bySlug = new Map<string, RelateReadingPlan>();
-  for (const p of READING_PLANS) bySlug.set(p.slug, p);
-  for (const p of authored) bySlug.set(p.slug, p);
-  return [...bySlug.values()];
+  const authored = await listAuthoredPlans();
+  let result: RelateReadingPlan[];
+  if (authored.length === 0) result = READING_PLANS;
+  else {
+    const bySlug = new Map<string, RelateReadingPlan>();
+    for (const p of READING_PLANS) bySlug.set(p.slug, p);
+    for (const p of authored) bySlug.set(p.slug, p);
+    result = [...bySlug.values()];
+  }
+
+  plansListCache.data = result;
+  plansListCache.ts = now;
+  return result;
 }
 
 export async function getPublicPlan(slug: string): Promise<PublicPlan | null> {

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getPublicPlan } from "@/lib/reading-plans";
 import {
+  cachedPublicData,
   publicError,
   publicJson,
   publicNotFound,
@@ -28,15 +29,22 @@ export async function GET(
     }
 
     const { slug } = await params;
-    const resolved = await getPublicPlan(slug);
-    if (!resolved) {
+    const data = await cachedPublicData(
+      `reading-plans:detail:${slug}`,
+      5 * 60 * 1000,
+      async () => {
+        const resolved = await getPublicPlan(slug);
+        return resolved
+          ? { plan: resolved.plan, sections: resolved.sections }
+          : null;
+      },
+    );
+
+    if (!data) {
       return publicNotFound("Reading plan not found");
     }
 
-    return publicJson(
-      { plan: resolved.plan, sections: resolved.sections },
-      { headers: rateLimitHeaders(rl) },
-    );
+    return publicJson(data, { headers: rateLimitHeaders(rl) });
   } catch (error) {
     console.error("GET /api/reading-plans/[slug] failed", error);
     return publicError();
