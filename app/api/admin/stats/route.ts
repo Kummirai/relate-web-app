@@ -38,8 +38,14 @@ async function monthlyCountMap(
           _id: {
             $dateToString: {
               format: "%Y-%m",
-              date: { $toDate: "$createdAt" },
-              onError: null,
+              date: {
+                $convert: {
+                  input: "$createdAt",
+                  to: "date",
+                  onError: null,
+                  onNull: null,
+                },
+              },
               onNull: null,
               timezone: "UTC",
             },
@@ -71,8 +77,14 @@ async function monthlyCountMapByClub(
             month: {
               $dateToString: {
                 format: "%Y-%m",
-                date: { $toDate: "$createdAt" },
-                onError: null,
+                date: {
+                  $convert: {
+                    input: "$createdAt",
+                    to: "date",
+                    onError: null,
+                    onNull: null,
+                  },
+                },
                 onNull: null,
                 timezone: "UTC",
               },
