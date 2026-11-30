@@ -40,7 +40,7 @@ function inferPath(data: Record<string, unknown>): string {
   const reportId = text(data.reportId);
   if (reportId) return "/app/financial-report-view";
   const appraisalId = text(data.appraisalId);
-  if (appraisalId) return "/app/appraisal";
+  if (appraisalId) return `/app/appraisal/${encodeURIComponent(appraisalId)}`;
   const trainingId = text(data.trainingId);
   if (trainingId) return "/app/admin/trainings";
   if (text(data.submissionId)) return "/app/onboarding-induction";
