@@ -3,6 +3,7 @@ import { getDb } from "@/lib/mongodb";
 import { ensureIndexes, requireAdmin } from "@/lib/community-auth";
 import { createNotification } from "@/lib/inapp-notify";
 import { checksFrom, readTicks, statusOf } from "@/lib/skill-criteria";
+import { clearSkillCardsCache } from "@/lib/mobile-content-cache";
 
 type Row = {
   userId: string;
@@ -186,6 +187,8 @@ export async function POST(request: NextRequest) {
       },
       { upsert: true },
     );
+
+    clearSkillCardsCache();
 
     if (status === "complete" && existing?.status !== "complete") {
       await createNotification(db, userId, {

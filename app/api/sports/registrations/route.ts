@@ -21,6 +21,7 @@ import {
   SPORTS_REG_COL,
 } from "@/lib/sports-registrations";
 import { isSport, positionsForSport, MAX_PER_POSITION } from "@/lib/sports-positions";
+import { clearTeamsMineCache } from "@/lib/mobile-content-cache";
 
 function errorStatus(e: any): number {
   return typeof e?.status === "number" ? e.status : 500;
@@ -178,6 +179,8 @@ export async function POST(request: NextRequest) {
       photoUrl: url,
       photoPath: path,
     });
+
+    clearTeamsMineCache(userId);
 
     getDb()
       .then((db) =>

@@ -12,6 +12,7 @@ import { createClubJoinApplication, type ClubJoinInput } from "@/lib/club-join";
 import { resolveUser } from "@/lib/community-auth";
 import { getDb } from "@/lib/mongodb";
 import { notifyAdmins } from "@/lib/inapp-notify";
+import { clearTeamsMineCache } from "@/lib/mobile-content-cache";
 
 function errorStatus(e: any): number {
   return typeof e?.status === "number" ? e.status : 500;
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest) {
     const body = (await request.json().catch(() => ({}))) as ClubJoinInput;
 
     const created = await createClubJoinApplication({ ...body, userId });
+    clearTeamsMineCache(userId);
 
     // Let the chaplaincy team know a new application landed. Best-effort:
     // never block the applicant on notification delivery.

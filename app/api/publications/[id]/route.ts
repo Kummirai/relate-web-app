@@ -10,6 +10,10 @@ import {
 } from "@/lib/public-api/render";
 import { rateLimit, rateLimitHeaders } from "@/lib/public-api/rate-limit";
 import { clientIp } from "@/lib/public-api/request";
+import {
+  publicationAccessConditions,
+  resolveAccessContext,
+} from "@/lib/mobile-access";
 
 /**
  * GET /api/publications/[id]
@@ -32,15 +36,17 @@ export async function GET(
       return publicNotFound("Publication not found");
     }
 
+    const access = await resolveAccessContext(request);
     const data = await cachedPublicData(
-      `publications:detail:${id}`,
+      `publications:detail:${access.scope}:${id}`,
       5 * 60 * 1000,
       async () => {
         const db = await getDb();
-        const doc = await db
-          .collection("publications")
-          .findOne({ id, status: "published" });
-        return doc ?? null;
+        const query: Record<string, unknown> = { id, status: "published" };
+        if (!access.isAdmin) {
+          query.$or = publicationAccessConditions(access.clubSlug);
+        }
+        return (await db.collection("publications").findOne(query)) ?? null;
       },
     );
 
@@ -48,7 +54,19 @@ export async function GET(
       return publicNotFound("Publication not found");
     }
 
-    return publicJson(data, { headers: rateLimitHeaders(rl) });
+    const userScoped =
+      Boolean(access.userId) ||
+      request.nextUrl.searchParams.get("view") === "me";
+    if (!userScoped) {
+      return publicJson(data, { headers: rateLimitHeaders(rl) });
+    }
+    return publicJson(data, {
+      maxAge: 0,
+      headers: {
+        ...rateLimitHeaders(rl),
+        "Cache-Control": "private, no-store",
+      },
+    });
   } catch (error) {
     console.error("GET /api/publications/[id] failed", error);
     return publicError();

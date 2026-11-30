@@ -12,6 +12,29 @@ import {
 import { rateLimit, rateLimitHeaders } from "@/lib/public-api/rate-limit";
 import { clientIp } from "@/lib/public-api/request";
 import { withCpuTiming } from "@/lib/api-timing";
+import {
+  cachedSkillCards,
+  type SkillCard,
+} from "@/lib/mobile-content-cache";
+
+async function loadSkillCards(db: any, clubSlug: string): Promise<SkillCard[]> {
+  const doc = await db.collection("skills").findOne(
+    { id: "framework", "clubs.slug": clubSlug },
+    { projection: { _id: 0, "clubs.$": 1 } },
+  );
+  const skills = (doc as any)?.clubs?.[0]?.skills;
+  if (!Array.isArray(skills)) return [];
+  return skills.map((skill: any) => ({
+    id: String(skill.id ?? ""),
+    name: String(skill.name ?? ""),
+    clubSlug,
+    type:
+      skill.type === "Compulsory" || skill.type === "Elective"
+        ? skill.type
+        : undefined,
+    levelId: String(skill.levels?.[0]?.id ?? ""),
+  }));
+}
 
 /** Club colours live in the clubs catalogue — the skills document only carries level colours. */
 async function clubAccent(
@@ -35,6 +58,22 @@ async function handleGet(request: NextRequest) {
   try {
     const rl = rateLimit(`skills:${clientIp(request)}`);
     if (!rl.ok) return publicTooMany();
+
+    const params = request.nextUrl.searchParams;
+    if (params.get("view") === "cards") {
+      const clubSlug = params.get("club")?.trim() || "";
+      if (!/^[a-z0-9-]{1,40}$/i.test(clubSlug)) {
+        return publicJson({ data: [] }, { headers: rateLimitHeaders(rl) });
+      }
+      const db = await getDb();
+      const cards = await cachedSkillCards(clubSlug, () =>
+        loadSkillCards(db, clubSlug),
+      );
+      return publicJson(
+        { data: cards },
+        { headers: rateLimitHeaders(rl) },
+      );
+    }
 
     const db = await getDb();
     const framework = await getSkillsFramework(db);

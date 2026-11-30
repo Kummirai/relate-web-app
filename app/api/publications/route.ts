@@ -12,6 +12,10 @@ import {
 } from "@/lib/public-api/render";
 import { rateLimit, rateLimitHeaders } from "@/lib/public-api/rate-limit";
 import { clientIp } from "@/lib/public-api/request";
+import {
+  publicationAccessConditions,
+  resolveAccessContext,
+} from "@/lib/mobile-access";
 
 /**
  * GET /api/publications
@@ -47,6 +51,40 @@ export async function GET(request: NextRequest) {
       return publicBadRequest("series is not a valid series name");
     }
 
+    if (params.get("view") === "me") {
+      const access = await resolveAccessContext(request);
+      const cacheKey = `publications:list:${access.scope}|${kind || "*"}|${series || "*"}|${limit}|${offset}`;
+      const data = await cachedPublicData(cacheKey, 5 * 60 * 1000, async () => {
+        const db = await getDb();
+        await ensurePublicationIndexes();
+
+        const query: Record<string, unknown> = { status: "published" };
+        if (!access.isAdmin) {
+          query.$or = publicationAccessConditions(access.clubSlug);
+        }
+        if (kind === "magazine" || kind === "bulletin") query.kind = kind;
+        if (series) query.series = series;
+
+        const items = await db
+          .collection("publications")
+          .find(query)
+          .sort({ publishedAt: -1 })
+          .skip(offset)
+          .limit(limit)
+          .project({ blocks: 0, weeks: 0, intro: 0 })
+          .toArray();
+        return asPublicArray(items);
+      });
+
+      return publicJson(data, {
+        maxAge: 0,
+        headers: {
+          ...rateLimitHeaders(rl),
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
+
     const cacheKey = `publications:list:${club || "*"}|${kind || "*"}|${series || "*"}|${limit}|${offset}`;
     const data = await cachedPublicData(cacheKey, 5 * 60 * 1000, async () => {
       const db = await getDb();
@@ -60,6 +98,10 @@ export async function GET(request: NextRequest) {
         query.$or = or;
       } else if (club === "relate") {
         query.clubSlug = { $exists: false };
+        query.$or = [
+          { kind: "magazine", tags: "RELATE" },
+          { kind: "bulletin" },
+        ];
       }
       if (kind === "magazine" || kind === "bulletin") query.kind = kind;
       if (series) query.series = series;
