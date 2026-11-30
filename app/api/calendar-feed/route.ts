@@ -1,7 +1,13 @@
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/community-auth";
-import { ALL_SCOPES, buildCalendarFeed, icsEntries } from "@/lib/calendar-feed";
+import { resolveAccessContext } from "@/lib/mobile-access";
+import {
+  ALL_SCOPES,
+  MY_SCOPE,
+  buildCalendarFeed,
+  icsEntries,
+} from "@/lib/calendar-feed";
 import { buildCalendarIcs, icsFilename } from "@/lib/calendar-ics";
 import {
   publicBadRequest,
@@ -20,6 +26,7 @@ const SCOPE = /^[a-z0-9][a-z0-9-]{1,39}$/;
  *
  * One year of everything Relate runs: the published programme, community and
  * club events, plus board meetings and trainings when the caller is an admin.
+ * `scope=mine` narrows that to Relate plus the signed-in member's club.
  * Read-only — each source keeps its own editor.
  *
  *   &format=ics   the shared (non-governance) part as a calendar file
@@ -46,8 +53,24 @@ export async function GET(request: NextRequest) {
       return publicBadRequest("year must be between 2020 and 2100.");
     }
 
-    const [db, admin] = await Promise.all([getDb(), requireAdmin(request)]);
-    const feed = await buildCalendarFeed(db, { year, scope, isAdmin: !!admin });
+    const [db, auth] = await Promise.all([
+      getDb(),
+      scope === MY_SCOPE
+        ? resolveAccessContext(request).then((access) => ({
+            isAdmin: access.isAdmin,
+            memberClubSlug: access.membershipClubSlug,
+          }))
+        : requireAdmin(request).then((admin) => ({
+            isAdmin: !!admin,
+            memberClubSlug: null as string | null,
+          })),
+    ]);
+    const feed = await buildCalendarFeed(db, {
+      year,
+      scope,
+      isAdmin: auth.isAdmin,
+      memberClubSlug: auth.memberClubSlug,
+    });
 
     if (params.get("format") === "ics") {
       const entryId = params.get("entry");

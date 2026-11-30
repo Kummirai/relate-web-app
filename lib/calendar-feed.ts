@@ -25,6 +25,8 @@ import {
 
 /** Wire sentinel for "every scope at once"; never a stored club slug. */
 export const ALL_SCOPES = "all";
+export const MY_SCOPE = "mine";
+export const MY_CALENDAR_NAME = "Relate + My Club";
 
 export type CalendarFeedSource = "program" | "event" | "board" | "training";
 
@@ -277,24 +279,61 @@ export function sortFeedItems(items: CalendarFeedItem[]): CalendarFeedItem[] {
 }
 
 /** Organization-wide events store no club, which Mongo reads back as null. */
-function eventScopeFilter(scope: string): Record<string, unknown> {
+function eventScopeFilter(
+  scope: string,
+  memberClubSlug?: string | null,
+): Record<string, unknown> {
+  if (scope === MY_SCOPE) {
+    const filters = [eventScopeFilter(ORGANIZATION_SCOPE)];
+    if (memberClubSlug) filters.push(eventScopeFilter(memberClubSlug));
+    return { $or: filters };
+  }
   if (scope === ALL_SCOPES) return {};
   if (scope === ORGANIZATION_SCOPE) return { clubSlug: { $in: [null, ""] } };
   return { clubSlug: scope };
 }
 
-export type FeedQuery = { year: number; scope: string; isAdmin: boolean };
+export type FeedQuery = {
+  year: number;
+  scope: string;
+  isAdmin: boolean;
+  memberClubSlug?: string | null;
+};
 
 export async function buildCalendarFeed(
   db: Db,
-  { year, scope, isAdmin }: FeedQuery,
+  { year, scope, isAdmin, memberClubSlug }: FeedQuery,
 ): Promise<CalendarFeed> {
+  const isMine = scope === MY_SCOPE;
+  const scopedClubSlug = isMine ? memberClubSlug || null : null;
   const clubSlug =
-    scope === ALL_SCOPES || scope === ORGANIZATION_SCOPE ? undefined : scope;
+    scope === ALL_SCOPES || scope === ORGANIZATION_SCOPE || isMine
+      ? undefined
+      : scope;
   // Board meetings and trainings belong to the organization, so a club filter
   // must not pull them in — and a member never reads those collections at all.
-  const includeGovernance = isAdmin && !clubSlug;
+  const includeGovernance = isAdmin && !clubSlug && !scopedClubSlug;
   const { from, to } = yearBounds(year);
+  const allowedProgramScopes =
+    scope === ALL_SCOPES
+      ? null
+      : new Set(
+          isMine
+            ? [ORGANIZATION_SCOPE, ...(scopedClubSlug ? [scopedClubSlug] : [])]
+            : [scope],
+        );
+  const yearsTask =
+    isMine && scopedClubSlug
+      ? (async () => {
+          const [relateYears, clubYears] = await Promise.all([
+            listCalendarYears(db, ORGANIZATION_SCOPE),
+            listCalendarYears(db, scopedClubSlug),
+          ]);
+          return Array.from(new Set([...relateYears, ...clubYears])).sort(
+            (a, b) => a - b,
+          );
+        })()
+      : listCalendarYears(db, clubSlug);
 
   const [clubs, calendars, events, meetings, trainings, programmeYears] =
     await Promise.all([
@@ -305,7 +344,7 @@ export async function buildCalendarFeed(
         .find(
           {
             date: { $gte: `${year}-01-01`, $lte: `${year}-12-31` },
-            ...eventScopeFilter(scope),
+            ...eventScopeFilter(scope, scopedClubSlug),
           },
           { projection: EVENT_FIELDS },
         )
@@ -336,7 +375,7 @@ export async function buildCalendarFeed(
             .limit(200)
             .toArray()
         : Promise.resolve([]),
-      listCalendarYears(db, clubSlug),
+      yearsTask,
     ]);
 
   const names = new Map(clubs.map((club) => [club.slug, club.name]));
@@ -347,7 +386,7 @@ export async function buildCalendarFeed(
 
   const items: CalendarFeedItem[] = [];
   for (const calendar of calendars) {
-    if (scope !== ALL_SCOPES && calendar.clubSlug !== scope) continue;
+    if (allowedProgramScopes && !allowedProgramScopes.has(calendar.clubSlug)) continue;
     items.push(...programItems(calendar, nameOf(calendar.clubSlug), year));
   }
   for (const event of events) {
@@ -360,7 +399,12 @@ export async function buildCalendarFeed(
   return {
     year,
     scope,
-    scopeName: scope === ALL_SCOPES ? ORGANIZATION_CALENDAR_NAME : nameOf(scope),
+    scopeName:
+      scope === ALL_SCOPES
+        ? ORGANIZATION_CALENDAR_NAME
+        : isMine
+          ? MY_CALENDAR_NAME
+          : nameOf(scope),
     isAdmin,
     programmeYears,
     items: sortFeedItems(items),
