@@ -1,0 +1,174 @@
+/**
+ * Spark Club: Couple Vision and 5-Year Goals — shared data model helpers.
+ *
+ * Central access point for every collection the skill depends on, plus small
+ * validation / normalization helpers used by the API routes. MongoDB is used
+ * schemalessly, so these helpers act as the single source of truth for document
+ * shape instead of an ODM.
+ *
+ * Privacy rule (section 6 of the spec): only the two spouses in a couple may
+ * read their couple's answers, vision and goals. Every read route must verify
+ * the requesting user belongs to the couple before returning content. Unrevealed
+ * answers are never sent to the non-submitting spouse.
+ */
+
+import { ObjectId, type Db } from "mongodb";
+import { getDb } from "./mongodb";
+
+// ---------------------------------------------------------------------------
+// Collection names
+// ---------------------------------------------------------------------------
+
+export const COUPLES_COLLECTION = "couples";
+export const COUPLE_INVITATIONS_COLLECTION = "couple_invitations";
+export const SEASON_CALENDAR_COLLECTION = "season_calendar";
+export const LESSON_CONTENT_COLLECTION = "lesson_content";
+export const LESSON_PROGRESS_COLLECTION = "lesson_progress";
+export const PRIVATE_ANSWERS_COLLECTION = "private_answers";
+export const REVEAL_STATE_COLLECTION = "reveal_state";
+export const VISION_COLLECTION = "vision";
+export const GOAL_MENU_COLLECTION = "goal_menu";
+export const MILESTONE_CONFIG_COLLECTION = "milestone_config";
+export const COUPLE_GOAL_COLLECTION = "couple_goal";
+export const PROGRESS_UPDATES_COLLECTION = "progress_updates";
+
+// ---------------------------------------------------------------------------
+// Status / lifecycle constants
+// ---------------------------------------------------------------------------
+
+export const COUPLE_STATUS = {
+  PENDING: "pending",
+  LINKED: "linked",
+  ARCHIVED: "archived",
+} as const;
+
+export const INVITATION_STATUS = {
+  PENDING: "pending",
+  ACCEPTED: "accepted",
+  CANCELLED: "cancelled",
+  EXPIRED: "expired",
+} as const;
+
+export const LESSON_STATUS = {
+  LOCKED: "locked",
+  AVAILABLE: "available",
+  IN_PROGRESS: "in_progress",
+  COMPLETED: "completed",
+} as const;
+
+export const REVEAL_STATUS = {
+  WAITING: "waiting",
+  REVEALED: "revealed",
+} as const;
+
+export const COUPLE_GOAL_STATUS = {
+  SUGGESTED: "suggested",
+  AGREED: "agreed",
+} as const;
+
+export const GOAL_MENU_ITEMS = [
+  { id: "buy_our_first_car", title: "Buy our first car", description: "Save to buy a car" },
+  { id: "build_our_home", title: "Build our home", description: "Build a house, or a major renovation" },
+  { id: "buy_a_stand", title: "Buy a stand", description: "A residential plot" },
+  { id: "buy_a_rental_property", title: "Buy a rental property", description: "A property that earns us income" },
+  { id: "start_and_grow_our_business", title: "Start and grow our business", description: "Capital to start a business and grow it" },
+  { id: "build_our_retirement_fund", title: "Build our retirement fund", description: "Save for retirement" },
+  { id: "fund_our_childs_education", title: "Fund our child's education", description: "Save for our child's school and university" },
+  { id: "fund_our_further_studies", title: "Fund our further studies", description: "A diploma or degree" },
+] as const;
+
+export const MILESTONE_CONFIG = [
+  { phase: 1, name: "Foundation", endsYear: 2, share: 40 },
+  { phase: 2, name: "Build", endsYear: 3, share: 60 },
+  { phase: 3, name: "Grow", endsYear: 4, share: 80 },
+  { phase: 4, name: "Review and renew", endsYear: 5, share: 100 },
+] as const;
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+export function coupleId(): string {
+  return new ObjectId().toHexString();
+}
+
+export function shortCode(): string {
+  // 6-char alphanumeric invitation code
+  return Math.random().toString(36).slice(2, 8).toUpperCase();
+}
+
+export function isObjectId(value: string): boolean {
+  try {
+    return ObjectId.isValid(value);
+  } catch {
+    return false;
+  }
+}
+
+export function toObjectId(value: string): ObjectId {
+  return new ObjectId(value);
+}
+
+export function now(): Date {
+  return new Date();
+}
+
+/** Resolve a user's internal `_id` from either `id` or `_id`. */
+export async function resolveUserDoc(db: Db, id: string) {
+  const byId = await db.collection("user").findOne({ id });
+  if (byId) return byId;
+  if (isObjectId(id)) {
+    return db.collection("user").findOne({ _id: new ObjectId(id) });
+  }
+  return null;
+}
+
+/** Display name of a user doc. */
+export function userDisplayName(user: any): string {
+  return user?.name ?? user?.email ?? "Spouse";
+}
+
+/**
+ * Month number (1-12) for the given date, used for season calendar lookups.
+ */
+export function monthOf(date: Date): number {
+  return date.getMonth() + 1;
+}
+
+/** First day of the month at midnight UTC. */
+export function startOfMonth(date: Date): Date {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+  return d;
+}
+
+/** Add whole calendar months to a date. */
+export function addMonths(date: Date, months: number): Date {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, date.getUTCDate()));
+}
+
+/** Number of whole calendar months between two dates (inclusive of start, exclusive of end). */
+export function monthsBetween(start: Date, end: Date): number {
+  return (end.getUTCFullYear() - start.getUTCFullYear()) * 12 + (end.getUTCMonth() - start.getUTCMonth());
+}
+
+/** Plan year number (1-5) based on the couple's plan start date and a reference date. */
+export function planYearFor(planStart: Date, reference: Date): number {
+  const m = monthsBetween(planStart, reference) + 1;
+  if (m < 1) return 1;
+  if (m > 5) return 5;
+  return m;
+}
+
+/** First day of March for the plan year that contains `reference`. Plan years advance each March. */
+export function seasonStartOf(reference: Date): Date {
+  const y = reference.getUTCFullYear();
+  const march = new Date(Date.UTC(y, 2, 1)); // March 1
+  if (reference < march) return new Date(Date.UTC(y - 1, 2, 1));
+  return march;
+}
+
+/** Is the given date within the December–February summer break? */
+export function isSummerBreak(date: Date): boolean {
+  const m = date.getMonth(); // 0-based: Dec=11, Jan=0, Feb=1
+  return m === 11 || m === 0 || m === 1;
+}

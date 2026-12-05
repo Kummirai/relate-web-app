@@ -1,0 +1,156 @@
+import { NextRequest } from "next/server";
+import { getDb } from "@/lib/mongodb";
+import { resolveSession } from "@/lib/community-auth";
+import {
+  LESSON_CONTENT_COLLECTION,
+  LESSON_PROGRESS_COLLECTION,
+  LESSON_STATUS,
+  now,
+  resolveUserDoc,
+} from "@/lib/couple";
+
+/** GET  /api/couple/lessons?lessonId=<id>&season=<year>
+ *  Returns lesson content + the caller's couple progress for that lesson.
+ *  Content is public-ish (text only), but progress & answers are spouse-gated.
+ */
+
+async function requireUser(request: NextRequest) {
+  const session = await resolveSession(request);
+  if (!session) return null;
+  const db = await getDb();
+  const user = await resolveUserDoc(db, session.id);
+  return { user, session };
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const lessonId = String(searchParams.get("lessonId") || "").trim();
+    const season = String(searchParams.get("season") || "").trim() || String(new Date().getUTCFullYear());
+    if (!lessonId) {
+      return new Response(JSON.stringify({ error: "lessonId is required" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    const resolved = await requireUser(request);
+    const db = await getDb();
+
+    const content = await db.collection(LESSON_CONTENT_COLLECTION).findOne({ id: lessonId });
+    if (!content) {
+      return new Response(JSON.stringify({ error: "Lesson not found" }), {
+        status: 404,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    let progress: any = null;
+    if (resolved) {
+      const { user } = resolved;
+      const couple = await db.collection("couples").findOne({
+        $or: [{ spouseA: user._id.toString() }, { spouseB: user._id.toString() }],
+        status: "linked",
+      });
+      if (couple) {
+        progress = await db.collection(LESSON_PROGRESS_COLLECTION).findOne({
+          coupleId: couple._id.toString(),
+          lessonId,
+          season,
+        });
+      }
+    }
+
+    return new Response(
+      JSON.stringify({
+        data: {
+          id: content.id,
+          title: content.title,
+          text: content.text,
+          sources: content.sources || [],
+          scripture: content.scripture || null,
+          month: content.month,
+          planYear: content.planYear,
+          progress: progress
+            ? {
+                status: progress.status,
+                completedAt: progress.completedAt,
+              }
+            : { status: "locked" },
+        },
+      }),
+      { headers: { "Content-Type": "application/json" } },
+    );
+  } catch (error) {
+    console.error("GET /api/couple/lessons error:", error);
+    return new Response(JSON.stringify({ error: "Internal server error" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const resolved = await requireUser(request);
+    if (!resolved) {
+      return new Response(JSON.stringify({ error: "Sign in" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    const { user } = resolved;
+    const db = await getDb();
+    const userDoc = await db.collection("user").findOne({ _id: user._id });
+    if (!userDoc || userDoc.role !== "admin") {
+      return new Response(JSON.stringify({ error: "Admin access required" }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    const body = (await request.json().catch(() => ({}))) as {
+      id?: string;
+      title?: string;
+      text?: string;
+      sources?: any[];
+      scripture?: any;
+      month?: number;
+      planYear?: number;
+    };
+    if (!body.id || typeof body.title !== "string" || typeof body.text !== "string") {
+      return new Response(JSON.stringify({ error: "id, title and text are required" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    await db.collection(LESSON_CONTENT_COLLECTION).updateOne(
+      { id: body.id },
+      {
+        $set: {
+          title: body.title,
+          text: body.text,
+          sources: body.sources || [],
+          scripture: body.scripture || null,
+          month: body.month,
+          planYear: body.planYear,
+          updatedAt: now(),
+        },
+        $setOnInsert: { id: body.id, createdAt: now() },
+      },
+      { upsert: true },
+    );
+
+    return new Response(
+      JSON.stringify({ data: { ok: true } }),
+      { headers: { "Content-Type": "application/json" } },
+    );
+  } catch (error) {
+    console.error("POST /api/couple/lessons error:", error);
+    return new Response(JSON.stringify({ error: "Internal server error" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+}
