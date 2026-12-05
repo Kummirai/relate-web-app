@@ -17,6 +17,7 @@ import {
   userDisplayName,
 } from "@/lib/couple";
 import { notifyUser } from "@/lib/spark-notify";
+import { getLatestMembership } from "@/lib/club-join";
 
 /** POST /api/couple        invite | cancel | accept | unlink
  *  GET  /api/couple        couple status for the signed-in user
@@ -173,14 +174,15 @@ export async function POST(request: NextRequest) {
   }
 }
 
+async function isActiveSparkMember(userId: string): Promise<boolean> {
+  const membership = await getLatestMembership(userId);
+  return membership?.status === "active" && membership?.clubSlug === "spark";
+}
+
 async function handleInvite(db: any, inviter: any) {
   const inviterId = inviter._id.toString();
 
-  const membership = await db.collection("club_memberships").findOne({
-    userId: inviterId,
-    clubSlug: "spark",
-  });
-  if (!membership) {
+  if (!(await isActiveSparkMember(inviterId))) {
     return new Response(
       JSON.stringify({ error: "You must be a Spark Club member to invite a spouse" }),
       { status: 403, headers: { "Content-Type": "application/json" } },
@@ -275,11 +277,7 @@ async function handleAccept(db: any, user: any, code: string | undefined, invita
     });
   }
 
-  const membership = await db.collection("club_memberships").findOne({
-    userId,
-    clubSlug: "spark",
-  });
-  if (!membership) {
+  if (!(await isActiveSparkMember(userId))) {
     return new Response(JSON.stringify({ error: "You must be a Spark Club member to accept" }), {
       status: 403,
       headers: { "Content-Type": "application/json" },
