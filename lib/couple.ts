@@ -190,10 +190,14 @@ export function seasonStartOf(reference: Date): Date {
   return march;
 }
 
-/** Is the given date within the December–February summer break? */
-export function isSummerBreak(date: Date): boolean {
-  const m = date.getMonth(); // 0-based: Dec=11, Jan=0, Feb=1
-  return m === 11 || m === 0 || m === 1;
+/**
+ * Is the given date within the December–February summer break?
+ * Temporarily disabled so the season stays open through December–February.
+ * Re-enable by restoring the month check:
+ *   const m = date.getMonth(); return m === 11 || m === 0 || m === 1;
+ */
+export function isSummerBreak(_date: Date): boolean {
+  return false;
 }
 
 /** The season key (year the season started in March) for a reference date. */

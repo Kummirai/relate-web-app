@@ -9,6 +9,7 @@ import {
   PRIVATE_ANSWERS_COLLECTION,
   PROGRESS_UPDATES_COLLECTION,
   currentSeasonKey,
+  isSummerBreak,
 } from "@/lib/couple";
 import { notifyUser } from "@/lib/spark-notify";
 import { withCpuTiming } from "@/lib/api-timing";
@@ -78,7 +79,7 @@ async function handleGet(request: NextRequest) {
     const today = localParts(new Date());
     const season = currentSeasonKey(new Date());
 
-    if (today.month === 12 || today.month === 1 || today.month === 2) {
+    if (isSummerBreak(new Date())) {
       return NextResponse.json({ skipped: "summer break" });
     }
 
