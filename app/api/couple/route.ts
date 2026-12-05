@@ -95,6 +95,7 @@ export async function GET(request: NextRequest) {
             planYear: couple.planYear,
             spouseId,
             spouseName: spouse ? userDisplayName(spouse) : "Spouse",
+            spouseImage: spouse?.image || null,
             linkedAt: couple.createdAt,
             archivedAt: couple.archivedAt,
           },
