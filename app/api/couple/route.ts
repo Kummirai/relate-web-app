@@ -8,8 +8,10 @@ import {
   COUPLE_STATUS,
   INVITATION_STATUS,
   PRIVATE_ANSWERS_COLLECTION,
+  canonicalInviteCode,
   coupleId,
   isObjectId,
+  normalizeInviteCode,
   now,
   resolveUserDoc,
   seasonStartOf,
@@ -53,11 +55,14 @@ export async function GET(request: NextRequest) {
       $or: [{ spouseA: user._id.toString() }, { spouseB: user._id.toString() }],
     });
     if (!couple) {
-      const invitation = await db.collection(COUPLE_INVITATIONS_COLLECTION).findOne({
-        inviterId: user._id.toString(),
-        status: INVITATION_STATUS.PENDING,
-        expiresAt: { $gt: now() },
-      });
+      const invitation = await db.collection(COUPLE_INVITATIONS_COLLECTION).findOne(
+        {
+          inviterId: user._id.toString(),
+          status: INVITATION_STATUS.PENDING,
+          expiresAt: { $gt: now() },
+        },
+        { sort: { createdAt: -1 } },
+      );
       return new Response(
         JSON.stringify({
           data: {
@@ -189,6 +194,30 @@ async function handleInvite(db: any, inviter: any) {
     );
   }
 
+  // Reuse the live invitation so the code on screen is always the one in the
+  // database. Minting a second code left spouses sharing a stale one.
+  const existing = await db.collection(COUPLE_INVITATIONS_COLLECTION).findOne(
+    {
+      inviterId,
+      status: INVITATION_STATUS.PENDING,
+      expiresAt: { $gt: now() },
+    },
+    { sort: { createdAt: -1 } },
+  );
+  if (existing) {
+    return new Response(
+      JSON.stringify({
+        data: {
+          invitationId: existing._id.toString(),
+          code: existing.code,
+          expiresAt: existing.expiresAt,
+          message: "Invitation already pending. Share the code or link with your spouse.",
+        },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  }
+
   const code = shortCode();
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
 
@@ -223,10 +252,17 @@ async function handleCancel(db: any, user: any, invitationId: string | undefined
     });
   }
 
-  const result = await db.collection(COUPLE_INVITATIONS_COLLECTION).updateOne(
-    { _id: new ObjectId(invitationId), inviterId: user._id.toString(), status: INVITATION_STATUS.PENDING },
-    { $set: { status: INVITATION_STATUS.CANCELLED, updatedAt: now() } },
-  );
+  // Invitation _ids are stored as hex strings; also tolerate ObjectId docs.
+  const match = { inviterId: user._id.toString(), status: INVITATION_STATUS.PENDING };
+  const update = { $set: { status: INVITATION_STATUS.CANCELLED, updatedAt: now() } };
+  let result = await db
+    .collection(COUPLE_INVITATIONS_COLLECTION)
+    .updateOne({ ...match, _id: invitationId }, update);
+  if (result.matchedCount === 0 && isObjectId(invitationId)) {
+    result = await db
+      .collection(COUPLE_INVITATIONS_COLLECTION)
+      .updateOne({ ...match, _id: new ObjectId(invitationId) }, update);
+  }
   if (result.matchedCount === 0) {
     return new Response(JSON.stringify({ error: "Invitation not found or not yours" }), {
       status: 404,
@@ -242,16 +278,36 @@ async function handleAccept(db: any, user: any, code: string | undefined, invita
   const userId = user._id.toString();
 
   let invitation: any = null;
+  const invitations = db.collection(COUPLE_INVITATIONS_COLLECTION);
   if (invitationId && isObjectId(invitationId)) {
-    invitation = await db.collection(COUPLE_INVITATIONS_COLLECTION).findOne({ _id: new ObjectId(invitationId) });
-  } else if (code) {
-    invitation = await db.collection(COUPLE_INVITATIONS_COLLECTION).findOne({ code });
+    // Invitation _ids are stored as hex strings; also tolerate ObjectId docs.
+    invitation = await invitations.findOne({ _id: invitationId });
+    if (!invitation) {
+      invitation = await invitations.findOne({ _id: new ObjectId(invitationId) });
+    }
+  }
+  const normalizedCode = normalizeInviteCode(code);
+  if (!invitation && normalizedCode) {
+    invitation = await invitations.findOne({ code: normalizedCode });
+    // Codes minted before the unambiguous alphabet could contain O/I/L (typed as
+    // 0/1) or 0/1 (typed as O/I). New codes contain none of these glyphs, so
+    // this comparison only ever rescues pre-existing codes.
+    if (!invitation && /[O0IL1]/.test(normalizedCode)) {
+      const canonical = canonicalInviteCode(normalizedCode);
+      const pending = await invitations
+        .find({ status: INVITATION_STATUS.PENDING })
+        .toArray();
+      invitation =
+        pending.find((doc: any) => canonicalInviteCode(doc.code) === canonical) ?? null;
+    }
   }
   if (!invitation) {
-    return new Response(JSON.stringify({ error: "Invitation not found" }), {
-      status: 404,
-      headers: { "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({
+        error: "Invitation not found. Check the code with your spouse — codes expire after 7 days.",
+      }),
+      { status: 404, headers: { "Content-Type": "application/json" } },
+    );
   }
 
   if (invitation.status !== INVITATION_STATUS.PENDING) {

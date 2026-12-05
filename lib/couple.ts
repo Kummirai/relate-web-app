@@ -92,9 +92,32 @@ export function coupleId(): string {
   return new ObjectId().toHexString();
 }
 
+// No 0/O/1/I/L: those are the glyphs people mistype on an invitation code.
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
 export function shortCode(): string {
-  // 6-char alphanumeric invitation code
-  return Math.random().toString(36).slice(2, 8).toUpperCase();
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+/** Strip formatting from a code someone typed or pasted. */
+export function normalizeInviteCode(value: unknown): string {
+  return String(value ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+}
+
+/**
+ * Fold visually ambiguous glyphs so codes minted before the alphabet change
+ * (which could contain O/0/I/1/L) still match what the spouse types.
+ */
+export function canonicalInviteCode(value: unknown): string {
+  return normalizeInviteCode(value)
+    .replace(/O/g, "0")
+    .replace(/[IL]/g, "1");
 }
 
 export function isObjectId(value: string): boolean {
