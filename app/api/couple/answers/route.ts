@@ -72,7 +72,25 @@ export async function GET(request: NextRequest) {
       lessonId,
       season,
     });
-    const revealed = reveal?.status === REVEAL_STATUS.REVEALED;
+    let revealed = reveal?.status === REVEAL_STATUS.REVEALED;
+
+    // Self-heal: a submit that failed after writing both spouses' answers left
+    // no reveal record, so the couple could wait forever. Reconcile on read.
+    if (!revealed && myAnswers.length > 0) {
+      const both = await bothSubmitted(db, couple._id.toString(), lessonId, season);
+      if (both) {
+        const ts = now();
+        await db.collection(REVEAL_STATE_COLLECTION).updateOne(
+          { coupleId: couple._id.toString(), lessonId, season },
+          {
+            $set: { status: REVEAL_STATUS.REVEALED, revealedAt: ts, updatedAt: ts },
+            $setOnInsert: { createdAt: ts },
+          },
+          { upsert: true },
+        );
+        revealed = true;
+      }
+    }
 
     let spouseAnswers: any[] = [];
     if (revealed) {
@@ -252,18 +270,18 @@ export async function POST(request: NextRequest) {
 
 /** True when both spouses have submitted every prompt for this lesson/season. */
 async function bothSubmitted(db: any, coupleId: string, lessonId: string, season: string) {
-  const distinctPrompts = await db.collection(PRIVATE_ANSWERS_COLLECTION).distinct("promptId", {
-    coupleId,
-    lessonId,
-    season,
-  });
-  if (distinctPrompts.length === 0) return false;
+  // `distinct` is rejected by the strict API v1 client ("APIStrictError"), so
+  // derive the distinct sets from the documents with find + Set instead.
+  const answers = await db
+    .collection(PRIVATE_ANSWERS_COLLECTION)
+    .find({ coupleId, lessonId, season })
+    .project({ promptId: 1, spouseId: 1, submitted: 1 })
+    .toArray();
+  if (answers.length === 0) return false;
+  if (new Set(answers.map((a: any) => a.promptId)).size === 0) return false;
 
-  const submittedSpouses = await db.collection(PRIVATE_ANSWERS_COLLECTION).distinct("spouseId", {
-    coupleId,
-    lessonId,
-    season,
-    submitted: true,
-  });
-  return submittedSpouses.length >= 2;
+  const submittedSpouses = new Set(
+    answers.filter((a: any) => a.submitted === true).map((a: any) => a.spouseId),
+  );
+  return submittedSpouses.size >= 2;
 }
