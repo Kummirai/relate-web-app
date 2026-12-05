@@ -172,3 +172,26 @@ export function isSummerBreak(date: Date): boolean {
   const m = date.getMonth(); // 0-based: Dec=11, Jan=0, Feb=1
   return m === 11 || m === 0 || m === 1;
 }
+
+/** The season key (year the season started in March) for a reference date. */
+export function currentSeasonKey(reference: Date = now()): string {
+  return String(seasonStartOf(reference).getUTCFullYear());
+}
+
+/** Mark a couple's lesson complete for a season (idempotent). */
+export async function markLessonCompleted(
+  db: Db,
+  coupleId: string,
+  lessonId: string,
+  season: string,
+): Promise<void> {
+  const ts = now();
+  await db.collection(LESSON_PROGRESS_COLLECTION).updateOne(
+    { coupleId, lessonId, season },
+    {
+      $set: { status: LESSON_STATUS.COMPLETED, completedAt: ts, updatedAt: ts },
+      $setOnInsert: { createdAt: ts },
+    },
+    { upsert: true },
+  );
+}

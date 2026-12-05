@@ -11,6 +11,7 @@ import {
   now,
   resolveUserDoc,
 } from "@/lib/couple";
+import { notifyUser } from "@/lib/spark-notify";
 
 /** POST /api/couple/answers   submit or save draft answers
  *  GET  /api/couple/answers?lessonId=&season=   answers visible to caller
@@ -146,17 +147,35 @@ export async function POST(request: NextRequest) {
     const me = user._id.toString();
     const nowTs = now();
 
+    // Answers are editable only until submitted (spec section 7.5). Once this
+    // spouse has submitted — or the couple has revealed — the server refuses
+    // further writes, drafts included.
+    const reveal = await db.collection(REVEAL_STATE_COLLECTION).findOne({
+      coupleId: couple._id.toString(),
+      lessonId,
+      season,
+    });
+    const alreadySubmitted = await db.collection(PRIVATE_ANSWERS_COLLECTION).findOne(
+      { coupleId: couple._id.toString(), lessonId, season, spouseId: me, submitted: true },
+      { projection: { _id: 1 } },
+    );
+    if (reveal?.status === REVEAL_STATUS.REVEALED || alreadySubmitted) {
+      return new Response(
+        JSON.stringify({ error: "Your answers are read-only after submitting." }),
+        { status: 400, headers: { "Content-Type": "application/json" } },
+      );
+    }
+
     for (const ans of answers) {
       await db.collection(PRIVATE_ANSWERS_COLLECTION).updateOne(
         { coupleId: couple._id.toString(), lessonId, season, spouseId: me, promptId: ans.promptId },
         {
           $set: {
             answer: typeof ans.answer === "string" ? ans.answer : "",
-            submitted: submit ? true : undefined,
-            ...(submit ? { submittedAt: nowTs } : {}),
+            ...(submit ? { submitted: true, submittedAt: nowTs } : {}),
             updatedAt: nowTs,
           },
-          $setOnInsert: { createdAt: nowTs },
+          $setOnInsert: { createdAt: nowTs, ...(submit ? {} : { submitted: false }) },
         },
         { upsert: true },
       );
@@ -186,6 +205,33 @@ export async function POST(request: NextRequest) {
         revealStatus = REVEAL_STATUS.REVEALED;
       } else {
         revealStatus = REVEAL_STATUS.WAITING;
+      }
+    }
+
+    if (submit) {
+      const spouseId = couple.spouseA === me ? couple.spouseB : couple.spouseA;
+      if (revealStatus === REVEAL_STATUS.REVEALED) {
+        await Promise.all([
+          notifyUser(db, me, {
+            type: "spark_reveal_ready",
+            title: "Your spouse has answered",
+            body: "See your results together.",
+            data: { sparkLesson: lessonId, season },
+          }),
+          notifyUser(db, spouseId, {
+            type: "spark_reveal_ready",
+            title: "Your spouse has answered",
+            body: "See your results together.",
+            data: { sparkLesson: lessonId, season },
+          }),
+        ]);
+      } else {
+        await notifyUser(db, spouseId, {
+          type: "spark_answers_submitted",
+          title: "Your spouse has answered",
+          body: "Submit your answers to see your results together.",
+          data: { sparkLesson: lessonId, season },
+        });
       }
     }
 

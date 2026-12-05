@@ -16,6 +16,7 @@ import {
   shortCode,
   userDisplayName,
 } from "@/lib/couple";
+import { notifyUser } from "@/lib/spark-notify";
 
 /** POST /api/couple        invite | cancel | accept | unlink
  *  GET  /api/couple        couple status for the signed-in user
@@ -51,8 +52,25 @@ export async function GET(request: NextRequest) {
       $or: [{ spouseA: user._id.toString() }, { spouseB: user._id.toString() }],
     });
     if (!couple) {
+      const invitation = await db.collection(COUPLE_INVITATIONS_COLLECTION).findOne({
+        inviterId: user._id.toString(),
+        status: INVITATION_STATUS.PENDING,
+        expiresAt: { $gt: now() },
+      });
       return new Response(
-        JSON.stringify({ data: { couple: null, status: null } }),
+        JSON.stringify({
+          data: {
+            couple: null,
+            status: null,
+            pendingInvitation: invitation
+              ? {
+                  invitationId: invitation._id.toString(),
+                  code: invitation.code,
+                  expiresAt: invitation.expiresAt,
+                }
+              : null,
+          },
+        }),
         { headers: { "Content-Type": "application/json" } },
       );
     }
@@ -75,6 +93,7 @@ export async function GET(request: NextRequest) {
             archivedAt: couple.archivedAt,
           },
           status: couple.status,
+          pendingInvitation: null,
         },
       }),
       { headers: { "Content-Type": "application/json" } },
@@ -301,6 +320,12 @@ async function handleAccept(db: any, user: any, code: string | undefined, invita
   );
 
   const inviter = await resolveUserDoc(db, invitation.inviterId);
+  await notifyUser(db, invitation.inviterId, {
+    type: "couple_linked",
+    title: "You are now linked",
+    body: `${userDisplayName(user)} accepted your invitation. You are linked as a couple.`,
+    data: { section: "spark", route: "/spark/couple", coupleId: coupleIdVal },
+  }).catch(() => undefined);
   return new Response(
     JSON.stringify({
       data: {

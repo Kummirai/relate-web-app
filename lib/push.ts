@@ -57,6 +57,7 @@ function inferPath(data: Record<string, unknown>): string {
     admin: "/app/dashboard",
     store: "/app/store",
     clubs: "/app/clubs",
+    spark: "/app/spark",
   };
   if (sectionPaths[section]) return sectionPaths[section];
 

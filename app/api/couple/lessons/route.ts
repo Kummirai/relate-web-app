@@ -4,10 +4,10 @@ import { resolveSession } from "@/lib/community-auth";
 import {
   LESSON_CONTENT_COLLECTION,
   LESSON_PROGRESS_COLLECTION,
-  LESSON_STATUS,
   now,
   resolveUserDoc,
 } from "@/lib/couple";
+import { ensureSparkDefaults } from "@/lib/spark-content";
 
 /** GET  /api/couple/lessons?lessonId=<id>&season=<year>
  *  Returns lesson content + the caller's couple progress for that lesson.
@@ -36,6 +36,7 @@ export async function GET(request: NextRequest) {
 
     const resolved = await requireUser(request);
     const db = await getDb();
+    await ensureSparkDefaults(db);
 
     const content = await db.collection(LESSON_CONTENT_COLLECTION).findOne({ id: lessonId });
     if (!content) {
@@ -69,6 +70,7 @@ export async function GET(request: NextRequest) {
           text: content.text,
           sources: content.sources || [],
           scripture: content.scripture || null,
+          prompts: content.prompts || [],
           month: content.month,
           planYear: content.planYear,
           progress: progress
@@ -115,6 +117,7 @@ export async function POST(request: NextRequest) {
       text?: string;
       sources?: any[];
       scripture?: any;
+      prompts?: any[];
       month?: number;
       planYear?: number;
     };
@@ -133,6 +136,7 @@ export async function POST(request: NextRequest) {
           text: body.text,
           sources: body.sources || [],
           scripture: body.scripture || null,
+          prompts: Array.isArray(body.prompts) ? body.prompts : [],
           month: body.month,
           planYear: body.planYear,
           updatedAt: now(),

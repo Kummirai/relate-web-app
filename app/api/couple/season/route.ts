@@ -11,6 +11,7 @@ import {
   isSummerBreak,
   monthOf,
 } from "@/lib/couple";
+import { ensureSparkDefaults } from "@/lib/spark-content";
 
 /** GET  /api/couple/season   season calendar + current month activity
  *  POST /api/couple/season   admin: upsert season calendar config
@@ -35,6 +36,7 @@ export async function GET(request: NextRequest) {
     }
     const { user } = resolved;
     const db = await getDb();
+    await ensureSparkDefaults(db);
 
     const calendar = await db.collection(SEASON_CALENDAR_COLLECTION).findOne({ _id: "season_calendar" });
     const reference = now();

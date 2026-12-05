@@ -12,7 +12,11 @@ import {
   resolveUserDoc,
   addMonths,
   monthsBetween,
+  markLessonCompleted,
+  currentSeasonKey,
 } from "@/lib/couple";
+import { ensureSparkDefaults } from "@/lib/spark-content";
+import { notifyUser } from "@/lib/spark-notify";
 
 /** GET  /api/couple/goal      goal menu + couple's current goal (with monthly & milestones)
  *  POST /api/couple/goal      choose goal / set target / link guiding word / agree / edit target
@@ -43,6 +47,8 @@ export async function GET(request: NextRequest) {
     }
     const { db, user, couple } = resolved;
 
+    await ensureSparkDefaults(db);
+
     const me = user._id.toString();
 
     // Goal menu (editable config; fallback to static list).
@@ -64,6 +70,7 @@ export async function GET(request: NextRequest) {
         data: {
           coupleId: couple._id.toString(),
           myId: me,
+          iAmA: couple.spouseA === me,
           spouseId: couple.spouseA === me ? couple.spouseB : couple.spouseA,
           menu: items,
           milestones,
@@ -80,7 +87,15 @@ export async function GET(request: NextRequest) {
             agreedAtA: goal.agreedAtA,
             agreedAtB: goal.agreedAtB,
             amountSetAside: goal.amountSetAside || 0,
-            monthlyAmount: goal.monthlyAmount || 0,
+            monthlyAmount:
+              goal.targetAmount && goal.planEnd
+                ? calculateMonthly(
+                    goal.targetAmount,
+                    goal.amountSetAside || 0,
+                    new Date(goal.planStart),
+                    new Date(goal.planEnd),
+                  )
+                : 0,
           } : null,
         },
       }),
@@ -136,7 +151,7 @@ export async function POST(request: NextRequest) {
           headers: { "Content-Type": "application/json" },
         });
       }
-      const planStart = couple.planStart || nowTs;
+      const planStart = couple.planYearStart || nowTs;
       const planEnd = addMonths(new Date(planStart), 60);
 
       await db.collection(COUPLE_GOAL_COLLECTION).updateOne(
@@ -185,6 +200,8 @@ export async function POST(request: NextRequest) {
             status: isAgreed ? "suggested" : goal.status,
             agreedByA: isAgreed ? false : goal.agreedByA,
             agreedByB: isAgreed ? false : goal.agreedByB,
+            agreedAtA: isAgreed ? null : goal.agreedAtA,
+            agreedAtB: isAgreed ? null : goal.agreedAtB,
             updatedAt: nowTs,
           },
         },
@@ -269,7 +286,18 @@ export async function POST(request: NextRequest) {
         },
       );
     }
+    if (action === "choose" || action === "setTarget" || action === "editTarget" || action === "linkWord") {
+      await notifyUser(db, spouseId, {
+        type: "spark_goal_pending",
+        title: "Your 5-year goal needs your agreement",
+        body: "Your spouse updated your shared goal. Open Spark Club to review and agree.",
+        data: { sparkLesson: "lesson-2" },
+      });
+    }
     const updated = await db.collection(COUPLE_GOAL_COLLECTION).findOne({ coupleId: couple._id.toString() });
+    if (updated?.status === "agreed") {
+      await markLessonCompleted(db, couple._id.toString(), "lesson-2", currentSeasonKey());
+    }
     return new Response(
       JSON.stringify({
         data: {

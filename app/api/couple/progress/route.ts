@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { resolveSession } from "@/lib/community-auth";
 import {
@@ -104,11 +105,13 @@ export async function POST(request: NextRequest) {
 
     if (entryId) {
       // Correct an existing entry attributed to this spouse (edit history kept).
-      const existing = await db.collection(PROGRESS_UPDATES_COLLECTION).findOne({
-        _id: entryId,
+      const entryFilter: any = {
         coupleId: couple._id.toString(),
         enteredBy: me,
-      });
+      };
+      if (ObjectId.isValid(entryId)) entryFilter._id = new ObjectId(entryId);
+      else entryFilter._id = entryId;
+      const existing = await db.collection(PROGRESS_UPDATES_COLLECTION).findOne(entryFilter);
       if (!existing) {
         return new Response(JSON.stringify({ error: "Entry not found or not yours" }), {
           status: 404,
@@ -124,9 +127,18 @@ export async function POST(request: NextRequest) {
           $push: { editHistory: { $each: history.slice(-10) } },
         },
       );
+      // The running total is always the newest entry, even when an older entry
+      // is corrected.
+      const latest = await db
+        .collection(PROGRESS_UPDATES_COLLECTION)
+        .findOne({ coupleId: couple._id.toString() }, { sort: { createdAt: -1 } });
+      await db.collection(COUPLE_GOAL_COLLECTION).updateOne(
+        { coupleId: couple._id.toString() },
+        { $set: { amountSetAside: latest?.amountSetAside ?? amountSetAside, updatedAt: nowTs } },
+      );
     } else {
       await db.collection(PROGRESS_UPDATES_COLLECTION).insertOne({
-        _id: new (require("mongodb").ObjectId)(),
+        _id: new ObjectId(),
         coupleId: couple._id.toString(),
         amountSetAside,
         note,
