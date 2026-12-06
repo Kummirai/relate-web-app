@@ -701,6 +701,7 @@ export type CommCardDoc = {
   profileB?: Record<string, string[]>;
   agreed?: boolean;
   history?: any[];
+  createdAt?: Date;
   updatedAt?: Date;
 };
 
