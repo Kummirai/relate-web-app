@@ -32,6 +32,17 @@ export const MILESTONE_CONFIG_COLLECTION = "milestone_config";
 export const COUPLE_GOAL_COLLECTION = "couple_goal";
 export const PROGRESS_UPDATES_COLLECTION = "progress_updates";
 
+// Year 1 lessons 3–9 and the monthly routine (spec: lessons 3 to 9).
+export const SPARK_CONFIG_COLLECTION = "spark_skill_config";
+export const MONTHLY_CHECKS_COLLECTION = "spark_monthly_checks";
+export const OUR_RULES_COLLECTION = "spark_our_rules";
+export const MONEY_DATE_COLLECTION = "spark_money_date";
+export const MIDSEASON_COLLECTION = "spark_midseason";
+export const EXTRA_WAYS_COLLECTION = "spark_extra_ways";
+export const PAPERWORK_COLLECTION = "spark_paperwork";
+export const MENTOR_COLLECTION = "spark_mentor";
+export const SEASON_SUMMARY_COLLECTION = "spark_season_summary";
+
 // ---------------------------------------------------------------------------
 // Status / lifecycle constants
 // ---------------------------------------------------------------------------

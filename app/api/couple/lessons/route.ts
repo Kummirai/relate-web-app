@@ -8,6 +8,7 @@ import {
   resolveUserDoc,
 } from "@/lib/couple";
 import { ensureSparkDefaults } from "@/lib/spark-content";
+import { lessonAvailability } from "@/lib/spark-routine";
 
 /** GET  /api/couple/lessons?lessonId=<id>&season=<year>
  *  Returns lesson content + the caller's couple progress for that lesson.
@@ -27,16 +28,48 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const lessonId = String(searchParams.get("lessonId") || "").trim();
     const season = String(searchParams.get("season") || "").trim() || String(new Date().getUTCFullYear());
-    if (!lessonId) {
-      return new Response(JSON.stringify({ error: "lessonId is required" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
 
     const resolved = await requireUser(request);
     const db = await getDb();
     await ensureSparkDefaults(db);
+
+    if (!lessonId) {
+      const contents = await db.collection(LESSON_CONTENT_COLLECTION).find({}).sort({ month: 1 }).toArray();
+      const progressByLesson = new Map<string, any>();
+      if (resolved) {
+        const couple = await db.collection("couples").findOne({
+          $or: [
+            { spouseA: resolved.user._id.toString() },
+            { spouseB: resolved.user._id.toString() },
+          ],
+          status: "linked",
+        });
+        if (couple) {
+          const rows = await db
+            .collection(LESSON_PROGRESS_COLLECTION)
+            .find({ coupleId: couple._id.toString(), season })
+            .toArray();
+          for (const row of rows) progressByLesson.set(row.lessonId, row);
+        }
+      }
+      const lessons = contents.map((content: any) => {
+        const { available, unlocksAt } = lessonAvailability(Number(content.month));
+        const progress = progressByLesson.get(content.id);
+        return {
+          id: content.id,
+          title: content.title,
+          month: content.month,
+          planYear: content.planYear ?? 1,
+          available,
+          unlocksAt,
+          status: progress?.status ?? (available ? "available" : "locked"),
+          completedAt: progress?.completedAt ?? null,
+        };
+      });
+      return new Response(JSON.stringify({ data: { lessons, season } }), {
+        headers: { "Content-Type": "application/json" },
+      });
+    }
 
     const content = await db.collection(LESSON_CONTENT_COLLECTION).findOne({ id: lessonId });
     if (!content) {
@@ -73,6 +106,7 @@ export async function GET(request: NextRequest) {
           prompts: content.prompts || [],
           month: content.month,
           planYear: content.planYear,
+          available: lessonAvailability(Number(content.month)).available,
           progress: progress
             ? {
                 status: progress.status,
