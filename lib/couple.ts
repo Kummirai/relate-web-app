@@ -31,6 +31,7 @@ export const GOAL_MENU_COLLECTION = "goal_menu";
 export const MILESTONE_CONFIG_COLLECTION = "milestone_config";
 export const COUPLE_GOAL_COLLECTION = "couple_goal";
 export const PROGRESS_UPDATES_COLLECTION = "progress_updates";
+export const CONTRIBUTIONS_COLLECTION = "spark_contributions";
 
 // Year 1 lessons 3–9 and the monthly routine (spec: lessons 3 to 9).
 export const SPARK_CONFIG_COLLECTION = "spark_skill_config";

@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
     const picksA = doc?.picksA || [];
     const picksB = doc?.picksB || [];
     const bothSubmitted = picksA.length > 0 && picksB.length > 0;
+    const hasProposal = Boolean(doc?.agreedByA || doc?.agreedByB);
     const mine = iAmA ? picksA : picksB;
     const theirs = iAmA ? picksB : picksA;
 
@@ -36,6 +37,9 @@ export async function GET(request: NextRequest) {
         revealed: bothSubmitted,
         agreed: Boolean(doc?.agreed),
         agreedThreats: doc?.agreed ? doc.threats || [] : [],
+        proposedThreats: hasProposal ? doc.threats || [] : [],
+        proposedByMe: iAmA ? Boolean(doc?.agreedByA) : Boolean(doc?.agreedByB),
+        proposedBySpouse: iAmA ? Boolean(doc?.agreedByB) : Boolean(doc?.agreedByA),
         agreedByMe: iAmA ? Boolean(doc?.agreedByA) : Boolean(doc?.agreedByB),
         agreedBySpouse: iAmA ? Boolean(doc?.agreedByB) : Boolean(doc?.agreedByA),
       },
