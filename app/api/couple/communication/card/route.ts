@@ -150,13 +150,14 @@ export async function POST(request: NextRequest) {
         body: "You both agreed what you need and when to talk.",
       };
     }
+    delete next._id;
+    next.createdAt = existing?.createdAt || now();
     next.updatedAt = now();
 
-    await db.collection(SKILL_ARTIFACTS_COLLECTION).updateOne(
-      { coupleId, artifactId: COMMUNICATION_CARD },
-      { $set: next, $setOnInsert: { createdAt: now() } },
-      { upsert: true },
-    );
+    // replaceOne keeps _id and avoids $set/$setOnInsert path conflicts entirely.
+    await db
+      .collection(SKILL_ARTIFACTS_COLLECTION)
+      .replaceOne({ coupleId, artifactId: COMMUNICATION_CARD }, next, { upsert: true });
 
     if (newlyAgreed) {
       const lesson = getLesson(config, "comm-1");
