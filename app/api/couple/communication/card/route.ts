@@ -2,7 +2,9 @@ import { NextRequest } from "next/server";
 import {
   COMMUNICATION_CARD,
   COMMUNICATION_SKILL,
+  LESSON_STATE_COLLECTION,
   SKILL_ARTIFACTS_COLLECTION,
+  buildCardSections,
   cardAgreed,
   ensureCommunicationDefaults,
   evaluateCompletion,
@@ -12,6 +14,7 @@ import {
   syncCardFromAnswers,
   type CommCardDoc,
   type CommConfig,
+  type LessonStateDoc,
 } from "@/lib/communication";
 import { LESSON_PROGRESS_COLLECTION, currentSeasonKey, now, resolveUserDoc, userDisplayName } from "@/lib/couple";
 import { notifyUser } from "@/lib/spark-notify";
@@ -31,10 +34,22 @@ export async function GET(request: NextRequest) {
     const config = await getCommunicationConfig(db);
     const season = currentSeasonKey();
     const card = await syncCardFromAnswers(db, coupleId, season);
-    const spouseDoc = await resolveUserDoc(db, spouseId);
+    const [spouseDoc, states] = await Promise.all([
+      resolveUserDoc(db, spouseId),
+      db
+        .collection(LESSON_STATE_COLLECTION)
+        .find({ coupleId, skill: COMMUNICATION_SKILL, season })
+        .toArray() as unknown as Promise<LessonStateDoc[]>,
+    ]);
 
     return json({
-      data: buildCardView(card, config, iAmA, spouseDoc ? userDisplayName(spouseDoc) : "Spouse"),
+      data: buildCardView(
+        card,
+        config,
+        iAmA,
+        spouseDoc ? userDisplayName(spouseDoc) : "Spouse",
+        states,
+      ),
     });
   } catch (error) {
     console.error("GET /api/couple/communication/card error:", error);
@@ -189,9 +204,21 @@ export async function POST(request: NextRequest) {
     const fresh = await db
       .collection(SKILL_ARTIFACTS_COLLECTION)
       .findOne({ coupleId, artifactId: COMMUNICATION_CARD });
-    const spouseDoc = await resolveUserDoc(db, spouseId);
+    const [spouseDoc, states] = await Promise.all([
+      resolveUserDoc(db, spouseId),
+      db
+        .collection(LESSON_STATE_COLLECTION)
+        .find({ coupleId, skill: COMMUNICATION_SKILL, season })
+        .toArray() as unknown as Promise<LessonStateDoc[]>,
+    ]);
     return json({
-      data: buildCardView(fresh, config, iAmA, spouseDoc ? userDisplayName(spouseDoc) : "Spouse"),
+      data: buildCardView(
+        fresh,
+        config,
+        iAmA,
+        spouseDoc ? userDisplayName(spouseDoc) : "Spouse",
+        states,
+      ),
     });
   } catch (error) {
     console.error("POST /api/couple/communication/card error:", error);
@@ -199,7 +226,13 @@ export async function POST(request: NextRequest) {
   }
 }
 
-function buildCardView(card: CommCardDoc | null, config: CommConfig, iAmA: boolean, spouseName: string) {
+function buildCardView(
+  card: CommCardDoc | null,
+  config: CommConfig,
+  iAmA: boolean,
+  spouseName: string,
+  states: LessonStateDoc[] = [],
+) {
   const lists = config.lists;
   const please = lists.pleaseStatements || [];
   const bestTimes = lists.bestTimes || [];
@@ -228,6 +261,7 @@ function buildCardView(card: CommCardDoc | null, config: CommConfig, iAmA: boole
       agreedByMe: Boolean(iAmA ? card?.bestTimeAgreedByA : card?.bestTimeAgreedByB),
       agreedBySpouse: Boolean(iAmA ? card?.bestTimeAgreedByB : card?.bestTimeAgreedByA),
     },
+    sections: buildCardSections(config, states, iAmA),
   };
 }
 

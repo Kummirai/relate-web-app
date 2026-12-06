@@ -175,7 +175,7 @@ function stepProgress(
   let done = 0;
   let total = 0;
   for (const step of lesson.steps) {
-    if (step.kind === "reading" || step.kind === "monthlyCheck") continue;
+    if (step.kind === "reading" || step.kind === "monthlyCheck" || step.kind === "trend") continue;
     total += 1;
     if (step.kind === "card") {
       if (cardAgreed(card)) done += 1;

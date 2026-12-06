@@ -5,18 +5,25 @@ import {
   LESSON_STATE_COLLECTION,
   SKILL_ARTIFACTS_COLLECTION,
   agreementView,
+  buildCardSections,
+  buildTrend,
   cardAgreed,
   cleanAgreement,
+  cleanBuilder,
   cleanChoices,
   ensureCommunicationDefaults,
   evaluateCompletion,
   findState,
   getCommunicationConfig,
   getLesson,
+  normalizeAgreementValues,
+  resolveBuilderSituations,
+  saveLessonSummary,
   stepView,
   taskDone,
   type CommConfig,
   type CommLesson,
+  type CommStep,
   type LessonStateDoc,
 } from "@/lib/communication";
 import {
@@ -41,7 +48,7 @@ export async function GET(
     const { lessonId } = await params;
     const resolved = await requireSparkCouple(request);
     if (!resolved) return errorJson("Sign in and link a couple", 401);
-    const { db, coupleId } = resolved;
+    const { db } = resolved;
 
     await ensureCommunicationDefaults(db);
     const config = await getCommunicationConfig(db);
@@ -49,6 +56,7 @@ export async function GET(
     if (!lesson) return errorJson("Lesson not found", 404);
 
     const detail = await buildDetail(db, resolved, config, lesson);
+    void maybeRemindChallenge(db, resolved, lesson).catch(() => undefined);
     return json({ data: detail });
   } catch (error) {
     console.error("GET /api/couple/communication/lessons/[lessonId] error:", error);
@@ -83,6 +91,10 @@ export async function POST(
       values?: unknown;
       minutes?: unknown;
       count?: unknown;
+      text?: unknown;
+      scenarioId?: unknown;
+      responseId?: unknown;
+      flags?: unknown;
     };
     const step = (lesson.steps || []).find((entry) => entry.id === body.stepId);
     if (!step) return errorJson("Unknown step", 400);
@@ -93,12 +105,19 @@ export async function POST(
     const doneKey = iAmA ? "doneA" : "doneB";
     const doneAtKey = iAmA ? "doneAtA" : "doneAtB";
     const dataKey = iAmA ? "dataA" : "dataB";
+    const extraKey = iAmA ? "extraA" : "extraB";
 
     const wasComplete = Boolean(
       await db
         .collection(LESSON_PROGRESS_COLLECTION)
         .findOne({ coupleId, lessonId: lesson.id, season, status: "completed" }),
     );
+
+    const lessonStates = async () =>
+      (await db
+        .collection(LESSON_STATE_COLLECTION)
+        .find({ ...base })
+        .toArray()) as unknown as LessonStateDoc[];
 
     switch (body.action) {
       case "submitChoices": {
@@ -132,7 +151,8 @@ export async function POST(
         if (!values) return errorJson("Choose an option for each field", 400);
         const existing = await db.collection(LESSON_STATE_COLLECTION).findOne({ ...base, stepId: step.id });
         const unchanged =
-          existing?.shared && JSON.stringify(existing.shared.values) === JSON.stringify(values);
+          existing?.shared &&
+          JSON.stringify(normalizeAgreementValues(existing.shared.values)) === JSON.stringify(values);
         await db.collection(LESSON_STATE_COLLECTION).updateOne(
           { ...base, stepId: step.id },
           {
@@ -181,11 +201,172 @@ export async function POST(
         if (row?.doneA && row?.doneB) {
           await notifyUser(db, spouseId, {
             type: "spark_communication",
-            title: "Listening practice complete",
+            title: "Exercise complete",
             body: "You both finished the exercise.",
             data: { route: `/spark/communication/lesson/${lesson.id}` },
           });
         }
+        break;
+      }
+      case "confirmScenario": {
+        if (step.kind !== "scenario") return errorJson("Not a scenario step", 400);
+        const valid = new Set(step.scenarios.map((entry) => entry.id));
+        const scenarioId = typeof body.scenarioId === "string" && valid.has(body.scenarioId) ? body.scenarioId : null;
+        if (!scenarioId) return errorJson("Choose a scenario", 400);
+        const row = await upsertStep(db, base, step.id, {
+          [dataKey]: { scenarioId },
+          [doneKey]: true,
+          [doneAtKey]: now(),
+        });
+        if (row?.doneA && row?.doneB) {
+          await notifyUser(db, spouseId, {
+            type: "spark_communication",
+            title: "Scenario practice complete",
+            body: "You both finished the practice together.",
+            data: { route: `/spark/communication/lesson/${lesson.id}` },
+          });
+        }
+        break;
+      }
+      case "submitBuilder": {
+        if (step.kind !== "sentenceBuilder") return errorJson("Not a builder step", 400);
+        const states = await lessonStates();
+        const situations = resolveBuilderSituations(step, states, config.lists);
+        if (step.situationStepId && !situations.length) {
+          return errorJson("Agree your situations first", 400);
+        }
+        const answers = cleanBuilder(
+          step,
+          config.lists,
+          situations.map((entry) => entry.id),
+          body.answers,
+        );
+        if (!answers) return errorJson("Choose an option for each part", 400);
+        const existing = findState(states, step.id);
+        if (existing?.doneA && existing?.doneB) {
+          return errorJson("These are already revealed", 400);
+        }
+        const row = await upsertStep(db, base, step.id, {
+          [dataKey]: answers,
+          [doneKey]: true,
+          [doneAtKey]: now(),
+        });
+        await maybeReveal(db, row);
+        await notifyUser(db, spouseId, {
+          type: "spark_communication",
+          title: row?.doneA && row?.doneB ? "Your messages are revealed" : "Your spouse submitted — your turn",
+          body:
+            row?.doneA && row?.doneB
+              ? "Open the lesson to read each other's messages."
+              : `Submit yours in "${lesson.title}" to see theirs.`,
+          data: { route: `/spark/communication/lesson/${lesson.id}` },
+        });
+        break;
+      }
+      case "respondBuilder": {
+        if (step.kind !== "sentenceBuilder") return errorJson("Not a builder step", 400);
+        const existing = findState(await lessonStates(), step.id);
+        if (!existing?.doneA || !existing?.doneB) {
+          return errorJson("Wait until you have both submitted", 400);
+        }
+        let responseId: string | null = null;
+        if (step.responseListId) {
+          const valid = new Set((config.lists[step.responseListId] || []).map((entry) => entry.id));
+          if (typeof body.responseId === "string" && valid.has(body.responseId)) responseId = body.responseId;
+          if (!responseId) return errorJson("Choose your response", 400);
+        }
+        await db.collection(LESSON_STATE_COLLECTION).updateOne(
+          { _id: (existing as any)._id },
+          { $set: { [extraKey]: { responseId, respondedAt: now() }, updatedAt: now() } },
+        );
+        break;
+      }
+      case "submitText": {
+        if (step.kind !== "textExchange") return errorJson("Not a text step", 400);
+        const text = typeof body.text === "string" ? body.text.trim() : "";
+        if (!text) return errorJson("Write your message first", 400);
+        if (text.length > step.maxLength) return errorJson(`Keep it to ${step.maxLength} characters`, 400);
+        const existing = findState(await lessonStates(), step.id);
+        if (existing?.doneA && existing?.doneB) {
+          return errorJson("These are already revealed", 400);
+        }
+        const row = await upsertStep(db, base, step.id, {
+          [dataKey]: { text },
+          [doneKey]: true,
+          [doneAtKey]: now(),
+        });
+        await maybeReveal(db, row);
+        await notifyUser(db, spouseId, {
+          type: "spark_communication",
+          title: row?.doneA && row?.doneB ? "Your messages are revealed" : "Your spouse wrote theirs — your turn",
+          body:
+            row?.doneA && row?.doneB
+              ? "Open the lesson to read each other's message."
+              : `Write yours in "${lesson.title}" to see theirs.`,
+          data: { route: `/spark/communication/lesson/${lesson.id}` },
+        });
+        break;
+      }
+      case "confirmRead": {
+        if (step.kind !== "textExchange" && step.kind !== "sentenceBuilder") {
+          return errorJson("Not a reveal step", 400);
+        }
+        const existing = findState(await lessonStates(), step.id);
+        if (!existing?.doneA || !existing?.doneB) {
+          return errorJson("Wait until you have both submitted", 400);
+        }
+        await db.collection(LESSON_STATE_COLLECTION).updateOne(
+          { _id: (existing as any)._id },
+          { $set: { [extraKey]: { ...(existing as any)[extraKey], read: true, readAt: now() }, updatedAt: now() } },
+        );
+        break;
+      }
+      case "startChallenge": {
+        if (step.kind !== "dailyChallenge") return errorJson("Not a challenge step", 400);
+        const existing = await db.collection(LESSON_STATE_COLLECTION).findOne({ ...base, stepId: step.id });
+        if (!existing) {
+          await db.collection(LESSON_STATE_COLLECTION).insertOne({
+            ...base,
+            stepId: step.id,
+            startedAt: now(),
+            remindedOn: [],
+            updatedAt: now(),
+            createdAt: now(),
+          } as any);
+        } else if (!existing.startedAt) {
+          await db.collection(LESSON_STATE_COLLECTION).updateOne(
+            { _id: (existing as any)._id },
+            { $set: { startedAt: now(), updatedAt: now() } },
+          );
+        }
+        break;
+      }
+      case "checkIn": {
+        if (step.kind !== "dailyChallenge") return errorJson("Not a challenge step", 400);
+        const existing = await db.collection(LESSON_STATE_COLLECTION).findOne({ ...base, stepId: step.id });
+        const today = dayKey();
+        const mine: string[] = Array.isArray((existing as any)?.[dataKey]?.dates)
+          ? (existing as any)[dataKey].dates
+          : [];
+        if (!mine.includes(today) && mine.length < step.days) mine.push(today);
+        await upsertStep(db, base, step.id, {
+          startedAt: existing?.startedAt || now(),
+          [dataKey]: { dates: mine },
+          [doneKey]: true,
+          [doneAtKey]: (existing as any)?.[doneAtKey] || now(),
+        });
+        break;
+      }
+      case "submitReview": {
+        if (step.kind !== "review") return errorJson("Not a review step", 400);
+        const flags = normalizeFlags(body.flags);
+        if (!flags) return errorJson("Flag each item", 400);
+        const row = await upsertStep(db, base, step.id, {
+          [dataKey]: { flags },
+          [doneKey]: true,
+          [doneAtKey]: now(),
+        });
+        await maybeReveal(db, row);
         break;
       }
       case "confirmTask": {
@@ -212,7 +393,17 @@ export async function POST(
       case "submitCheck": {
         if (step.kind !== "monthlyCheck") return errorJson("Not a check step", 400);
         const questions = lesson.monthlyCheck?.questions || [];
-        const answers = cleanChoices(questions, config.lists, body.answers);
+        const states = await lessonStates();
+        const challengeStep = (lesson.steps || []).find((entry) => entry.kind === "dailyChallenge");
+        const challengeState = challengeStep ? findState(states, challengeStep.id) : null;
+        const challengeDays = Array.isArray((challengeState as any)?.[dataKey]?.dates)
+          ? String((challengeState as any)[dataKey].dates.length)
+          : "0";
+        const autoValues: Record<string, string> = {};
+        for (const question of questions) {
+          if (question.kind === "auto") autoValues[question.id] = challengeDays;
+        }
+        const answers = cleanChoices(questions, config.lists, body.answers, autoValues);
         if (!answers) return errorJson("Answer every question", 400);
         const row = await upsertStep(db, base, step.id, {
           [dataKey]: answers,
@@ -228,6 +419,7 @@ export async function POST(
 
     const complete = await evaluateCompletion(db, coupleId, season, lesson);
     if (complete && !wasComplete) {
+      await maybeSaveSummary(db, coupleId, season, config, lesson, resolved);
       await notifyUser(db, spouseId, {
         type: "spark_communication",
         title: `${lesson.title} complete`,
@@ -247,26 +439,46 @@ export async function POST(
 type Resolved = NonNullable<Awaited<ReturnType<typeof requireSparkCouple>>>;
 
 async function buildDetail(db: any, resolved: Resolved, config: CommConfig, lesson: CommLesson) {
-  const { coupleId, iAmA, spouseId } = resolved;
+  const { coupleId, iAmA } = resolved;
   const season = currentSeasonKey();
   const mySide = iAmA ? "A" : "B";
   const availability = lessonAvailability(lesson.month, now());
+  const steps = lesson.steps || [];
+  const needsSeasonStates = steps.some((step) => step.kind === "trend" || step.kind === "review");
 
-  const [states, progress, card, spouseDoc] = await Promise.all([
+  const [lessonRows, seasonRows, progress, card, spouseDoc] = await Promise.all([
     db
       .collection(LESSON_STATE_COLLECTION)
       .find({ coupleId, skill: COMMUNICATION_SKILL, season, lessonId: lesson.id })
       .toArray(),
+    needsSeasonStates
+      ? db
+          .collection(LESSON_STATE_COLLECTION)
+          .find({ coupleId, skill: COMMUNICATION_SKILL, season })
+          .toArray()
+      : Promise.resolve([]),
     db.collection(LESSON_PROGRESS_COLLECTION).findOne({ coupleId, lessonId: lesson.id, season }),
     db.collection(SKILL_ARTIFACTS_COLLECTION).findOne({ coupleId, artifactId: COMMUNICATION_CARD }),
-    resolveUserDoc(db, spouseId),
+    resolveUserDoc(db, resolved.spouseId),
   ]);
+  const states = lessonRows as LessonStateDoc[];
+  const allStates = (seasonRows.length ? seasonRows : lessonRows) as LessonStateDoc[];
 
   const stepState: Record<string, any> = {};
-  for (const step of lesson.steps || []) {
-    const row = findState(states as LessonStateDoc[], step.id);
-    if (step.kind === "privateChoice" || step.kind === "exercise" || step.kind === "monthlyCheck") {
-      stepState[step.id] = stepView(row, iAmA);
+  for (const step of steps) {
+    const row = findState(states, step.id);
+    if (
+      step.kind === "privateChoice" ||
+      step.kind === "exercise" ||
+      step.kind === "monthlyCheck" ||
+      step.kind === "review" ||
+      step.kind === "textExchange"
+    ) {
+      stepState[step.id] = {
+        ...stepView(row, iAmA),
+        myExtra: (iAmA ? row?.extraA : row?.extraB) ?? null,
+        theirExtra: row?.doneA && row?.doneB ? ((iAmA ? row?.extraB : row?.extraA) ?? null) : null,
+      };
     } else if (step.kind === "agreement") {
       stepState[step.id] = {
         ...agreementView(row, iAmA),
@@ -281,6 +493,33 @@ async function buildDetail(db: any, resolved: Resolved, config: CommConfig, less
       };
     } else if (step.kind === "card") {
       stepState[step.id] = { agreed: cardAgreed(card) };
+    } else if (step.kind === "sentenceBuilder") {
+      stepState[step.id] = {
+        ...stepView(row, iAmA),
+        myExtra: (iAmA ? row?.extraA : row?.extraB) ?? null,
+        theirExtra: row?.doneA && row?.doneB ? ((iAmA ? row?.extraB : row?.extraA) ?? null) : null,
+        situations: resolveBuilderSituations(step, states, config.lists),
+      };
+    } else if (step.kind === "scenario") {
+      stepState[step.id] = {
+        myDone: Boolean(iAmA ? row?.doneA : row?.doneB),
+        theirDone: Boolean(iAmA ? row?.doneB : row?.doneA),
+        myScenarioId: (iAmA ? row?.dataA : row?.dataB)?.scenarioId ?? null,
+      };
+    } else if (step.kind === "dailyChallenge") {
+      const myDates: string[] = (iAmA ? row?.dataA : row?.dataB)?.dates ?? [];
+      const theirDates: string[] = (iAmA ? row?.dataB : row?.dataA)?.dates ?? [];
+      stepState[step.id] = {
+        started: Boolean(row?.startedAt),
+        myCount: myDates.length,
+        theirCount: theirDates.length,
+        myDates,
+        checkedToday: myDates.includes(dayKey()),
+      };
+    } else if (step.kind === "trend") {
+      stepState[step.id] = {
+        ...buildTrend(config, allStates, iAmA, step.summaryLessons || []),
+      };
     }
   }
 
@@ -295,6 +534,7 @@ async function buildDetail(db: any, resolved: Resolved, config: CommConfig, less
     unlocksAt: availability.unlocksAt,
     completed: progress?.status === "completed",
     cardAgreed: cardAgreed(card),
+    cardSections: buildCardSections(config, allStates, iAmA),
     lesson: {
       id: lesson.id,
       order: lesson.order,
@@ -303,7 +543,7 @@ async function buildDetail(db: any, resolved: Resolved, config: CommConfig, less
       status: lesson.status,
       reading: lesson.reading || null,
       sources: lesson.sources || [],
-      steps: lesson.steps || [],
+      steps,
       task: lesson.task || null,
       monthlyCheck: lesson.monthlyCheck || null,
       outputs: lesson.outputs || [],
@@ -335,4 +575,71 @@ async function maybeReveal(db: any, row: LessonStateDoc | null) {
   await db
     .collection(LESSON_STATE_COLLECTION)
     .updateOne({ _id: (row as any)._id }, { $set: { revealedAt: now() } });
+}
+
+async function maybeSaveSummary(
+  db: any,
+  coupleId: string,
+  season: string,
+  config: CommConfig,
+  lesson: CommLesson,
+  resolved: Resolved,
+) {
+  if (!lesson.summary) return;
+  try {
+    const allStates = (await db
+      .collection(LESSON_STATE_COLLECTION)
+      .find({ coupleId, skill: COMMUNICATION_SKILL, season })
+      .toArray()) as LessonStateDoc[];
+    await saveLessonSummary(db, coupleId, season, config, lesson, allStates, resolved.iAmA);
+  } catch {
+    // A summary must never block completing the lesson.
+  }
+}
+
+function dayKey(reference: Date = now()): string {
+  return reference.toISOString().slice(0, 10);
+}
+
+function normalizeFlags(input: unknown): Record<string, string> | null {
+  if (!input || typeof input !== "object") return null;
+  const raw = input as Record<string, unknown>;
+  const flags: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (key.length > 160) return null;
+    if (value !== "keep" && value !== "change") return null;
+    flags[key] = value;
+  }
+  if (!Object.keys(flags).length) return null;
+  return flags;
+}
+
+/** One gentle push per day to the spouse who has not tapped "Done today". */
+async function maybeRemindChallenge(db: any, resolved: Resolved, lesson: CommLesson) {
+  const step = (lesson.steps || []).find((entry) => entry.kind === "dailyChallenge");
+  if (!step || step.kind !== "dailyChallenge") return;
+  const season = currentSeasonKey();
+  const row = await db.collection(LESSON_STATE_COLLECTION).findOne({
+    coupleId: resolved.coupleId,
+    skill: COMMUNICATION_SKILL,
+    season,
+    lessonId: lesson.id,
+    stepId: step.id,
+  });
+  if (!row?.startedAt) return;
+  const end = new Date(row.startedAt).getTime() + step.days * 24 * 60 * 60 * 1000;
+  if (Date.now() > end) return;
+  const today = dayKey();
+  if (Array.isArray(row.remindedOn) && row.remindedOn.includes(today)) return;
+  const spouseDates: string[] = (resolved.iAmA ? row?.dataB : row?.dataA)?.dates ?? [];
+  if (spouseDates.includes(today)) return;
+  await db
+    .collection(LESSON_STATE_COLLECTION)
+    .updateOne({ _id: row._id }, { $addToSet: { remindedOn: today } });
+  await notifyUser(db, resolved.spouseId, {
+    type: "spark_communication",
+    title: "Appreciation challenge",
+    body: "Today's appreciation is waiting — tell your spouse one specific thing you noticed.",
+    data: { route: `/spark/communication/lesson/${lesson.id}` },
+  });
 }
