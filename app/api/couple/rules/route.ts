@@ -12,6 +12,13 @@ import { notifyUser } from "@/lib/spark-notify";
  *  POST /api/couple/rules   submitPicks / agree
  */
 
+/** Treat 0/empty/invalid as "no amount" so a stored 0 cannot diverge from a
+ *  client sending null and make an unchanged agreement look changed. */
+const amountOf = (value: unknown): number | null => {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+};
+
 export async function GET(request: NextRequest) {
   try {
     const resolved = await requireSparkCouple(request);
@@ -119,9 +126,13 @@ export async function POST(request: NextRequest) {
 
       const myField = iAmA ? "agreedByA" : "agreedByB";
       const otherField = iAmA ? "agreedByB" : "agreedByA";
-      const snapshot = JSON.stringify(threats.map((entry) => [entry.threatId, entry.ruleId, entry.amount ?? null]).sort());
+      const snapshot = JSON.stringify(
+        threats.map((entry) => [entry.threatId, entry.ruleId, amountOf(entry.amount)]).sort(),
+      );
       const previousSnapshot = JSON.stringify(
-        (existing?.threats || []).map((entry: any) => [entry.threatId, entry.ruleId, entry.amount ?? null]).sort(),
+        (existing?.threats || [])
+          .map((entry: any) => [entry.threatId, entry.ruleId, amountOf(entry.amount)])
+          .sort(),
       );
       const changed = previousSnapshot !== snapshot;
 
@@ -129,7 +140,7 @@ export async function POST(request: NextRequest) {
         threats: threats.map((entry) => ({
           threatId: entry.threatId,
           ruleId: entry.ruleId,
-          amount: Number.isFinite(Number(entry.amount)) ? Number(entry.amount) : null,
+          amount: amountOf(entry.amount),
         })),
         [myField]: true,
         updatedAt: reference,

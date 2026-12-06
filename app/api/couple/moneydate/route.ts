@@ -55,6 +55,16 @@ export async function GET(request: NextRequest) {
     const thisMonth = (doc?.held || []).find((entry: any) => Number(entry.month) === month) || null;
     const state = heldState(thisMonth);
 
+    // A single tap qualifies as held after seven days (see heldState), so the
+    // lesson must close on that path too, not only when both spouses mark it.
+    if (state.held && !doc?.lessonCompleted) {
+      await markLessonCompleted(db, coupleId, "lesson-4", season);
+      await db.collection(MONEY_DATE_COLLECTION).updateOne(
+        { coupleId, season },
+        { $set: { lessonCompleted: true } },
+      );
+    }
+
     return json({
       data: {
         season,
