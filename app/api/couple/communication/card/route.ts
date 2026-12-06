@@ -71,6 +71,8 @@ export async function POST(request: NextRequest) {
       ...(existing || {}),
     };
     delete next._id;
+    // $setOnInsert owns createdAt; setting it again in $set is a path conflict.
+    delete next.createdAt;
     let notify: { title: string; body: string } | null = null;
 
     switch (body.action) {
