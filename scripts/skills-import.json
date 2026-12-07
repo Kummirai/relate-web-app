@@ -2785,432 +2785,6 @@
       "ageRange": "0–5 yrs married",
       "skills": [
         {
-          "id": "conflict-resolution",
-          "name": "Conflict Resolution",
-          "icon": "handshake",
-          "description": "De-escalate tension and repair after disagreement.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#EC4899",
-              "colorDark": "#9D174D",
-              "requirements": [
-                {
-                  "text": "Timeouts: agree on a signal and cool-down period.",
-                  "criteria": [
-                    "Agrees on a timeout signal",
-                    "Takes 20 minutes to cool down",
-                    "Returns to discuss calmly"
-                  ]
-                },
-                {
-                  "text": "Listening: hear the full story before responding.",
-                  "criteria": [
-                    "Listens to the full story before responding",
-                    "Avoids interrupting",
-                    "Summarizes spouse's view"
-                  ]
-                },
-                {
-                  "text": "Compromise: find solutions that work for both.",
-                  "criteria": [
-                    "Identifies 3 possible solutions",
-                    "Chooses 1 both can accept",
-                    "Sets a trial period"
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "2",
-              "name": "Level 2",
-              "levelNumber": 2,
-              "color": "#F472B6",
-              "colorDark": "#831843",
-              "requirements": [
-                {
-                  "text": "Apology: offer a specific and sincere apology.",
-                  "criteria": [
-                    "Offers a specific apology",
-                    "Takes responsibility",
-                    "Asks how to make amends"
-                  ]
-                },
-                {
-                  "text": "Forgiveness: let go of resentment within 24 hours.",
-                  "criteria": [
-                    "Forgives within 24 hours",
-                    "Lets go of resentment",
-                    "Discusses prevention"
-                  ]
-                },
-                {
-                  "text": "Reconnection: rebuild trust after conflict.",
-                  "criteria": [
-                    "Plans a reconciliation activity",
-                    "Rebuilds trust through actions",
-                    "Celebrates resolution"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/conflict-resolution.jpg"
-        },
-        {
-          "id": "budgeting-together",
-          "name": "Budgeting Together",
-          "icon": "calculator",
-          "description": "Align on money goals and manage finances as a team.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#EC4899",
-              "colorDark": "#9D174D",
-              "requirements": [
-                {
-                  "text": "Money conversation: talk openly about finances.",
-                  "criteria": [
-                    "Has 1 honest talk about money",
-                    "Shares financial history",
-                    "Lists 3 shared goals"
-                  ]
-                },
-                {
-                  "text": "Joint budget: build a budget together.",
-                  "criteria": [
-                    "Lists all income and expenses",
-                    "Allocates to categories",
-                    "Signs off on the budget"
-                  ]
-                },
-                {
-                  "text": "Accountability: review budget together weekly.",
-                  "criteria": [
-                    "Checks budget weekly together",
-                    "Adjusts when overspent",
-                    "Celebrates staying under budget"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/budgeting-together.jpg"
-        },
-        {
-          "id": "financial-planning-spark",
-          "name": "Financial Planning",
-          "icon": "wallet",
-          "description": "Plan, protect, and grow your finances as a couple.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#EC4899",
-              "colorDark": "#9D174D",
-              "requirements": [
-                {
-                  "text": "Goals: set 3 joint financial goals.",
-                  "criteria": [
-                    "Sets 3 joint financial goals",
-                    "Prioritizes by timeline",
-                    "Writes a vision board"
-                  ]
-                },
-                {
-                  "text": "Cash flow: track spending together.",
-                  "criteria": [
-                    "Creates a joint spreadsheet",
-                    "Tracks spending for 30 days",
-                    "Identifies 2 areas to save"
-                  ]
-                },
-                {
-                  "text": "Protection: review insurance and create a will.",
-                  "criteria": [
-                    "Reviews insurance together",
-                    "Creates a will",
-                    "Names beneficiaries"
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "2",
-              "name": "Level 2",
-              "levelNumber": 2,
-              "color": "#F472B6",
-              "colorDark": "#831843",
-              "requirements": [
-                {
-                  "text": "Investing: grow wealth together.",
-                  "criteria": [
-                    "Opens a joint investment account",
-                    "Invests monthly",
-                    "Reviews quarterly"
-                  ]
-                },
-                {
-                  "text": "Large purchases: plan and save for major goals.",
-                  "criteria": [
-                    "Saves for a down payment",
-                    "Compares loan options",
-                    "Plans a 3-year savings goal"
-                  ]
-                },
-                {
-                  "text": "Legacy: plan for generational giving.",
-                  "criteria": [
-                    "Writes a legacy plan",
-                    "Sets up a trust",
-                    "Teaches children about money"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/financial-planning-spark.jpg"
-        },
-        {
-          "id": "home-setup",
-          "name": "Home Setup",
-          "icon": "home",
-          "description": "Create a functional and welcoming home together.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#EC4899",
-              "colorDark": "#9D174D",
-              "requirements": [
-                {
-                  "text": "Space planning: design a functional floor plan.",
-                  "criteria": [
-                    "Draws a floor plan",
-                    "Assigns spaces to functions",
-                    "Declutters 1 room"
-                  ]
-                },
-                {
-                  "text": "Routines: establish daily and weekly rhythms.",
-                  "criteria": [
-                    "Creates a morning routine",
-                    "Creates an evening routine",
-                    "Creates a weekly cleaning schedule"
-                  ]
-                },
-                {
-                  "text": "Traditions: build meaningful family traditions.",
-                  "criteria": [
-                    "Establishes 1 weekly tradition",
-                    "Creates a holiday plan",
-                    "Builds a memory box"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/home-setup.jpg"
-        },
-        {
-          "id": "cooking-together",
-          "name": "Cooking Together",
-          "icon": "restaurant",
-          "description": "Learn to cook and entertain as a couple.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#EC4899",
-              "colorDark": "#9D174D",
-              "requirements": [
-                {
-                  "text": "Knife skills: chop safely and efficiently together.",
-                  "criteria": [
-                    "Dices an onion safely",
-                    "Cuts vegetables evenly",
-                    "Cleans and stores knives"
-                  ]
-                },
-                {
-                  "text": "Recipes: follow and adapt recipes.",
-                  "criteria": [
-                    "Follows 3 recipes exactly",
-                    "Substitutes 1 ingredient",
-                    "Adjusts seasoning"
-                  ]
-                },
-                {
-                  "text": "Meal prep: prepare ingredients in advance.",
-                  "criteria": [
-                    "Plans 3 meals",
-                    "Prepares ingredients in advance",
-                    "Stores portions correctly"
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "2",
-              "name": "Level 2",
-              "levelNumber": 2,
-              "color": "#F472B6",
-              "colorDark": "#831843",
-              "requirements": [
-                {
-                  "text": "Menu planning: design a multi-course dinner.",
-                  "criteria": [
-                    "Plans a 3-course dinner",
-                    "Creates a timeline",
-                    "Shops from a list"
-                  ]
-                },
-                {
-                  "text": "Timing: coordinate multiple dishes.",
-                  "criteria": [
-                    "Times 3 dishes to finish together",
-                    "Uses a timer",
-                    "Keeps food warm safely"
-                  ]
-                },
-                {
-                  "text": "Hosting: welcome and serve guests warmly.",
-                  "criteria": [
-                    "Sets the table nicely",
-                    "Greets guests warmly",
-                    "Cleans during the meal"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/cooking-together.jpg"
-        },
-        {
-          "id": "parenting-prep",
-          "name": "Parenting Prep",
-          "icon": "people",
-          "description": "Prepare emotionally and practically for children.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#EC4899",
-              "colorDark": "#9D174D",
-              "requirements": [
-                {
-                  "text": "Education: learn about parenting philosophies.",
-                  "criteria": [
-                    "Reads 1 parenting book",
-                    "Attends a class",
-                    "Lists 3 parenting philosophies"
-                  ]
-                },
-                {
-                  "text": "Practical skills: master baby care basics.",
-                  "criteria": [
-                    "Learns to swaddle",
-                    "Practises diapering",
-                    "Installs a car seat"
-                  ]
-                },
-                {
-                  "text": "Support: build a village around your family.",
-                  "criteria": [
-                    "Builds a support network",
-                    "Identifies 2 mentors",
-                    "Plans for help after birth"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/parenting-prep.jpg"
-        },
-        {
-          "id": "faith-together",
-          "name": "Faith Together",
-          "icon": "spiritual",
-          "description": "Grow spiritually as a couple and build a faith-centred home.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#EC4899",
-              "colorDark": "#9D174D",
-              "requirements": [
-                {
-                  "text": "Prayer: pray together daily.",
-                  "criteria": [
-                    "Prays together daily for 2 weeks",
-                    "Prays for 3 specific things",
-                    "Uses a prayer list"
-                  ]
-                },
-                {
-                  "text": "Scripture: read and discuss the Bible together.",
-                  "criteria": [
-                    "Reads the Bible together weekly",
-                    "Memorizes 5 verses",
-                    "Discusses 1 passage"
-                  ]
-                },
-                {
-                  "text": "Worship: attend and serve together.",
-                  "criteria": [
-                    "Attends service together",
-                    "Serves together",
-                    "Creates a home altar"
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "2",
-              "name": "Level 2",
-              "levelNumber": 2,
-              "color": "#F472B6",
-              "colorDark": "#831843",
-              "requirements": [
-                {
-                  "text": "Theology: study core doctrines together.",
-                  "criteria": [
-                    "Studies 3 doctrines together",
-                    "Discusses beliefs",
-                    "Reads 1 theology book"
-                  ]
-                },
-                {
-                  "text": "Service: volunteer together monthly.",
-                  "criteria": [
-                    "Volunteers together monthly",
-                    "Helps 1 family in need",
-                    "Documents impact"
-                  ]
-                },
-                {
-                  "text": "Legacy: create a family faith plan.",
-                  "criteria": [
-                    "Writes a family mission statement",
-                    "Creates a tradition",
-                    "Teaches children faith"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/faith-together.jpg"
-        },
-        {
           "id": "intimacy-connection",
           "name": "Intimacy & Connection",
           "icon": "heart",
@@ -3286,46 +2860,112 @@
           "image": "https://relateworld.org/images/skills/intimacy-connection.jpg"
         },
         {
-          "id": "goal-setting",
-          "name": "Goal Setting",
-          "icon": "flag",
-          "description": "Create and pursue shared goals as a couple.",
+          "id": "stress-wellbeing",
+          "name": "Stress & Emotional Wellbeing",
+          "icon": "leaf",
+          "description": "Understand stress, calm together, and support each other well.",
           "levels": [
             {
               "id": "1",
               "name": "Level 1",
               "levelNumber": 1,
-              "color": "#EC4899",
-              "colorDark": "#9D174D",
+              "color": "#14B8A6",
+              "colorDark": "#0F766E",
               "requirements": [
                 {
-                  "text": "Vision: create a shared 5-year plan.",
+                  "text": "Notice: recognise your stress signs and sources.",
                   "criteria": [
-                    "Creates a shared vision board",
-                    "Writes a 5-year plan",
-                    "Identifies 3 core values"
+                    "Names 2 body signs of stress",
+                    "Names 1 regular stress source",
+                    "Checks in on stress monthly"
                   ]
                 },
                 {
-                  "text": "SMART goals: set measurable joint goals.",
+                  "text": "Calm: practise a calming skill and protect rest.",
                   "criteria": [
-                    "Sets 3 SMART goals",
-                    "Tracks progress weekly",
-                    "Reviews monthly"
+                    "Practises 1 calming skill weekly",
+                    "Plans 1 rest block",
+                    "Reduces 1 commitment"
                   ]
                 },
                 {
-                  "text": "Accountability: check in and adjust together.",
+                  "text": "Support: ask for and offer support.",
                   "criteria": [
-                    "Checks in on goals weekly",
-                    "Adjusts when needed",
-                    "Celebrates achievements"
+                    "Shares how to support them",
+                    "Offers support weekly",
+                    "Knows when to get outside help"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#2DD4BF",
+              "colorDark": "#115E59",
+              "requirements": [
+                {
+                  "text": "Reflect: notice thinking patterns kindly.",
+                  "criteria": [
+                    "Catches 1 unhelpful thought weekly",
+                    "Balances it with a truer thought",
+                    "Names 1 thinking habit"
+                  ]
+                },
+                {
+                  "text": "Balance: protect time and limits together.",
+                  "criteria": [
+                    "Agrees 1 weekly rest block",
+                    "Sets 1 limit on work or screens",
+                    "Reviews drains and recharges monthly"
+                  ]
+                },
+                {
+                  "text": "Reach out: know the signs that need help.",
+                  "criteria": [
+                    "Knows 2 signs to seek help",
+                    "Has 1 trusted person to contact",
+                    "Saves a support option"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#5EEAD4",
+              "colorDark": "#134E4A",
+              "requirements": [
+                {
+                  "text": "Sustain: keep a simple wellbeing rhythm.",
+                  "criteria": [
+                    "Keeps a daily calming habit",
+                    "Checks in on stress monthly",
+                    "Adjusts the rhythm as life changes"
+                  ]
+                },
+                {
+                  "text": "Support others: notice and offer help.",
+                  "criteria": [
+                    "Asks 1 person how they are weekly",
+                    "Offers practical help monthly",
+                    "Shares their own support plan"
+                  ]
+                },
+                {
+                  "text": "Seek help early: treat it like any health check.",
+                  "criteria": [
+                    "Talks to a professional when needed",
+                    "Updates their Stress Card",
+                    "Knows their early warning signs"
                   ]
                 }
               ]
             }
           ],
-          "image": "https://relateworld.org/images/skills/goal-setting.jpg"
+          "image": "https://relateworld.org/images/skills/stress-wellbeing.jpg"
         }
       ]
     },
