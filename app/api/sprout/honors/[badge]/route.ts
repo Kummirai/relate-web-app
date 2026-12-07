@@ -14,7 +14,10 @@ export async function GET(
   if (badgeId) {
     url.searchParams.set("legacyBadge", badgeId);
   }
-  return NextResponse.redirect(url, 308);
+  return NextResponse.redirect(url, {
+    status: 308,
+    headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400" },
+  });
 }
 
 export async function POST(

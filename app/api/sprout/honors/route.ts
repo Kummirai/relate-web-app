@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   const url = new URL("/api/skills", request.url);
-  return NextResponse.redirect(url, 308);
+  return NextResponse.redirect(url, {
+    status: 308,
+    headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400" },
+  });
 }
 
 export async function OPTIONS() {
