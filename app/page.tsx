@@ -6,7 +6,6 @@ import {
   LuCode,
   LuFileJson,
   LuFlaskConical,
-  LuFolderOpen,
   LuGauge,
   LuListTree,
   LuMail,
@@ -21,7 +20,6 @@ const sections = [
   { id: "overview", title: "Overview", icon: LuBraces },
   { id: "base-url", title: "Base URL & access", icon: LuZap },
   { id: "endpoints", title: "Endpoints", icon: LuListTree },
-  { id: "params", title: "Query parameters", icon: LuFolderOpen },
   { id: "examples", title: "Quick start", icon: LuCode },
   { id: "data", title: "Response shapes", icon: LuBookOpen },
   { id: "limits", title: "Rate limits & fair use", icon: LuGauge },
@@ -36,32 +34,6 @@ type Endpoint = {
 };
 
 const endpointGroups: { name: string; endpoints: Endpoint[] }[] = [
-  {
-    name: "Magazines & Bulletins",
-    endpoints: [
-      {
-        method: "GET",
-        path: "/api/publications",
-        title: "List publications",
-        description:
-          "Published magazines & bulletins, newest first. Content bodies (weeks/blocks) are stripped — use the single-publication route for full content.",
-      },
-      {
-        method: "GET",
-        path: "/api/publications/{id}",
-        title: "Single publication",
-        description:
-          "One published magazine or bulletin by its stable id (e.g. rooted-kids-oct-2026), including its full weeks, days and interactive blocks.",
-      },
-      {
-        method: "GET",
-        path: "/api/reading-today",
-        title: "Today's reading",
-        description:
-          "Finds the day to open for a club's guided reading: exact date, then next upcoming, then the first day — returns a compact deep-link target.",
-      },
-    ],
-  },
   {
     name: "Reading Plans & Bible Study",
     endpoints: [
@@ -83,40 +55,12 @@ const endpointGroups: { name: string; endpoints: Endpoint[] }[] = [
   },
 ];
 
-const queryParams: { endpoint: string; params: { name: string; type: string; description: string }[] }[] = [
-  {
-    endpoint: "GET /api/publications",
-    params: [
-      { name: "club", type: "string", description: "Club slug (e.g. sprout-kids, anchors). Use relate for umbrella issues only." },
-      { name: "kind", type: "string", description: "magazine or bulletin." },
-      { name: "series", type: "string", description: "Series name (Relate, Rooted, Footsteps)." },
-      { name: "limit", type: "number", description: "Results per page, 1–100 (default 100)." },
-      { name: "offset", type: "number", description: "Skip N results for pagination (default 0)." },
-    ],
-  },
-  {
-    endpoint: "GET /api/reading-today",
-    params: [
-      { name: "tag", type: "string", description: "Club tag (defaults to RELATE, e.g. ANCHOR, SPROUT-KIDS)." },
-      { name: "date", type: "string", description: "YYYY-MM-DD — the day to resolve (defaults to today)." },
-    ],
-  },
-];
-
 const examples: { title: string; language: string; code: string }[] = [
   {
-    title: "curl — recent magazines",
+    title: "curl — every reading plan",
     language: "bash",
-    code: `curl "${BASE_URL}/api/publications?limit=3" \\
+    code: `curl "${BASE_URL}/api/reading-plans" \\
   -H "Accept: application/json"`,
-  },
-  {
-    title: "JavaScript — one publication",
-    language: "js",
-    code: `const res = await fetch(
-  \`${BASE_URL}/api/publications/rooted-kids-oct-2026\`
-);
-const magazine = await res.json(); // full weeks + days`,
   },
   {
     title: "JavaScript — a reading plan with sections",
@@ -129,24 +73,6 @@ const { plan, sections } = await res.json();`,
 ];
 
 const shapes: { title: string; json: string }[] = [
-  {
-    title: "Publication summary",
-    json: `{
-  "id": "rooted-kids-oct-2026",
-  "kind": "magazine",
-  "series": "Rooted",
-  "clubSlug": "sprout-kids",
-  "title": "Rooted Kids — October 2026",
-  "issue": "10",
-  "month": "October",
-  "year": 2026,
-  "cover": "https://…/cover.png",
-  "summary": "…",
-  "tags": ["SPROUT-KIDS"],
-  "season": { "label": "Autumn", "start": "2026-10-01", "end": "2026-11-30" },
-  "publishedAt": "2026-09-20T10:00:00.000Z"
-}`,
-  },
   {
     title: "Reading plan",
     json: `{
@@ -211,9 +137,8 @@ export default function DeveloperApiPage() {
             Relate World public API
           </h1>
           <p className="mx-auto max-w-xl text-gray-500">
-            Free, key-less access to Relate World&apos;s magazines, bulletins
-            and Bible reading plans. Reads are cached and safe for any app,
-            site or community tool.
+            Free, key-less access to Relate World&apos;s Bible reading plans.
+            Reads are cached and safe for any app, site or community tool.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
@@ -297,11 +222,10 @@ export default function DeveloperApiPage() {
               </header>
               <p className="text-sm leading-relaxed text-gray-600">
                 The Relate World API serves the content behind the Relate World
-                app and website: season study guides (magazines), one-off
-                bulletins, daily reading targets, and reading plans with
-                chapter-by-chapter Bible study sections. Everything is cached
-                for performance and served with open CORS, so you can call it
-                straight from a browser, a script, or a server.
+                app and website: reading plans with chapter-by-chapter Bible
+                study sections. Everything is cached for performance and served
+                with open CORS, so you can call it straight from a browser, a
+                script, or a server.
               </p>
               <div className="mt-4 space-y-2">
                 <p className="flex items-start gap-2 text-sm leading-relaxed text-gray-600">
@@ -382,55 +306,10 @@ export default function DeveloperApiPage() {
               </div>
             </article>
 
-            {/* Query params */}
-            <article id="params" className="scroll-mt-24 rounded-xl bg-white p-8 shadow-sm md:p-10">
-              <header className="mb-6">
-                <p className="mb-2 font-mono text-xs text-cyan">Section 05</p>
-                <h2 className="mb-2 text-xl font-semibold text-navy-dark md:text-2xl">
-                  Query parameters
-                </h2>
-              </header>
-              <div className="space-y-5">
-                {queryParams.map((group) => (
-                  <div key={group.endpoint}>
-                    <code className="font-mono text-xs font-semibold text-navy-dark">
-                      {group.endpoint}
-                    </code>
-                    <div className="mt-2 overflow-x-auto rounded-lg border border-gray-100">
-                      <table className="min-w-full text-left text-sm">
-                        <thead>
-                          <tr className="border-b border-gray-100 bg-alice-blue/60 text-[11px] font-semibold uppercase tracking-widest text-slate-gray">
-                            <th className="px-4 py-2.5">Param</th>
-                            <th className="px-4 py-2.5">Type</th>
-                            <th className="px-4 py-2.5">Description</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {group.params.map((p) => (
-                            <tr key={p.name} className="border-b border-gray-100 last:border-0">
-                              <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs font-semibold text-navy-dark">
-                                {p.name}
-                              </td>
-                              <td className="whitespace-nowrap px-4 py-2.5 text-xs text-slate-gray">
-                                {p.type}
-                              </td>
-                              <td className="px-4 py-2.5 text-sm text-gray-600">
-                                {p.description}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </article>
-
             {/* Examples */}
             <article id="examples" className="scroll-mt-24 rounded-xl bg-white p-8 shadow-sm md:p-10">
               <header className="mb-6">
-                <p className="mb-2 font-mono text-xs text-cyan">Section 06</p>
+                <p className="mb-2 font-mono text-xs text-cyan">Section 05</p>
                 <h2 className="mb-2 text-xl font-semibold text-navy-dark md:text-2xl">
                   Quick start
                 </h2>
@@ -454,7 +333,7 @@ export default function DeveloperApiPage() {
             {/* Response shapes */}
             <article id="data" className="scroll-mt-24 rounded-xl bg-white p-8 shadow-sm md:p-10">
               <header className="mb-6">
-                <p className="mb-2 font-mono text-xs text-cyan">Section 07</p>
+                <p className="mb-2 font-mono text-xs text-cyan">Section 06</p>
                 <h2 className="mb-2 text-xl font-semibold text-navy-dark md:text-2xl">
                   Response shapes
                 </h2>
@@ -475,7 +354,7 @@ export default function DeveloperApiPage() {
             {/* Limits */}
             <article id="limits" className="scroll-mt-24 rounded-xl bg-white p-8 shadow-sm md:p-10">
               <header className="mb-6">
-                <p className="mb-2 font-mono text-xs text-cyan">Section 08</p>
+                <p className="mb-2 font-mono text-xs text-cyan">Section 07</p>
                 <h2 className="mb-2 text-xl font-semibold text-navy-dark md:text-2xl">
                   Rate limits &amp; fair use
                 </h2>
@@ -508,7 +387,7 @@ export default function DeveloperApiPage() {
             {/* Support */}
             <article id="support" className="scroll-mt-24 rounded-xl bg-white p-8 shadow-sm md:p-10">
               <header className="mb-6">
-                <p className="mb-2 font-mono text-xs text-cyan">Section 09</p>
+                <p className="mb-2 font-mono text-xs text-cyan">Section 08</p>
                 <h2 className="mb-2 text-xl font-semibold text-navy-dark md:text-2xl">
                   Support &amp; stability
                 </h2>

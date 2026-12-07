@@ -115,16 +115,6 @@ function booleanValue(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
 }
 
-function parseTime(value: unknown): number | null {
-  if (typeof value !== "string") return null;
-  const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
-  return hours * 60 + minutes;
-}
-
 function localWallNow(now: Date, tzOffset: number): Date {
   return new Date(now.getTime() - tzOffset * 60_000);
 }
@@ -297,18 +287,6 @@ function buildEvents(
     });
   }
 
-  if (booleanValue(prefs.readingEnabled, true)) {
-    const readingMinute = parseTime(prefs.readingTime) ?? 19 * 60;
-    events.push({
-      type: "reading",
-      eventKey: "reading",
-      title: "Time to read today's magazine",
-      body: "Your club reading is waiting — open today's study when you're ready.",
-      data: { route: "/library", readingReminder: true },
-      dueAt: localDateTime(dayKey, readingMinute),
-    });
-  }
-
   return events;
 }
 
@@ -415,8 +393,6 @@ export async function runScheduledReminders(
       advanceMinutes: 1,
       disabled: 1,
       votdEnabled: 1,
-      readingEnabled: 1,
-      readingTime: 1,
     })
     .toArray();
   if (useCursor && !prefsDocs.length && Object.keys(cursorFilter).length) {
@@ -433,8 +409,6 @@ export async function runScheduledReminders(
         advanceMinutes: 1,
         disabled: 1,
         votdEnabled: 1,
-        readingEnabled: 1,
-        readingTime: 1,
       })
       .toArray();
   }

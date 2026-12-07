@@ -21,7 +21,6 @@ const MAX_LIMIT = 100;
 
 const CONTEXT_LIMITS: Record<string, number> = {
   series: 80,
-  publicationId: 120,
   title: 100,
 };
 

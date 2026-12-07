@@ -3,8 +3,8 @@ import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { requireAdmin, fetchParticipants } from "@/lib/community-auth";
 
-// Matches the mobile app's streak calculations (prayer_app/src/utils/streaks.ts
-// and prayer_app/src/services/reading-streak.ts).
+// Matches the mobile app's prayer-streak calculation
+// (mobile_app/src/utils/streaks.ts).
 const PRAYER_THRESHOLD = 3;
 const MAX_STREAK_DAYS = 3650;
 
@@ -32,21 +32,6 @@ function calcPrayerStreak(streaks: Record<string, Record<string, boolean>>): num
     const completed = Object.values(day).filter(Boolean).length;
     if (completed < PRAYER_THRESHOLD) break;
     streak++;
-  }
-  return streak;
-}
-
-function calcReadingStreak(days: string[]): number {
-  const set = new Set(days);
-  let streak = 0;
-  const cursor = new Date();
-  // If today isn't recorded yet, the streak can still be alive since yesterday.
-  if (!set.has(dateKey(cursor))) {
-    cursor.setDate(cursor.getDate() - 1);
-  }
-  while (set.has(dateKey(cursor))) {
-    streak++;
-    cursor.setDate(cursor.getDate() - 1);
   }
   return streak;
 }
@@ -109,13 +94,9 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: "User not found" }, { status: 404 });
       }
       const uid = uidOf(user);
-      const [prayerDoc, readingDoc] = await Promise.all([
-        db.collection("user_streaks").findOne({ userId: uid }),
-        db.collection("reading_streaks").findOne({ userId: uid }),
-      ]);
+      const prayerDoc = await db.collection("user_streaks").findOne({ userId: uid });
       const prayerStreaks: Record<string, Record<string, boolean>> =
         prayerDoc?.streaks && typeof prayerDoc.streaks === "object" ? prayerDoc.streaks : {};
-      const readingDays: string[] = Array.isArray(readingDoc?.days) ? readingDoc.days : [];
       return NextResponse.json({
         data: {
           user: {
@@ -127,9 +108,6 @@ export async function GET(request: NextRequest) {
           prayerStreak: calcPrayerStreak(prayerStreaks),
           prayerDayCount: Object.keys(prayerStreaks).length,
           prayerRecentDays: Object.keys(prayerStreaks).sort().reverse().slice(0, 14),
-          readingStreak: calcReadingStreak(readingDays),
-          readingDayCount: readingDays.length,
-          readingRecentDays: [...readingDays].sort().reverse().slice(0, 14),
         },
       });
     }
@@ -146,16 +124,10 @@ export async function GET(request: NextRequest) {
       .limit(10)
       .toArray();
     const ids = users.map(uidOf).filter(Boolean);
-    const [prayerDocs, readingDocs] = await Promise.all([
-      ids.length
-        ? db.collection("user_streaks").find({ userId: { $in: ids } }).toArray()
-        : Promise.resolve([]),
-      ids.length
-        ? db.collection("reading_streaks").find({ userId: { $in: ids } }).toArray()
-        : Promise.resolve([]),
-    ]);
+    const prayerDocs = ids.length
+      ? await db.collection("user_streaks").find({ userId: { $in: ids } }).toArray()
+      : [];
     const prayerMap = new Map<string, any>(prayerDocs.map((d: any) => [d.userId, d.streaks || {}]));
-    const readingMap = new Map<string, any>(readingDocs.map((d: any) => [d.userId, d.days || []]));
     const data = users.map((u: any) => {
       const uid = uidOf(u);
       return {
@@ -164,7 +136,6 @@ export async function GET(request: NextRequest) {
         email: u.email || "",
         image: u.image || null,
         prayerStreak: calcPrayerStreak(prayerMap.get(uid) || {}),
-        readingStreak: calcReadingStreak(readingMap.get(uid) || []),
       };
     });
     return NextResponse.json({ data });
@@ -249,49 +220,6 @@ export async function POST(request: NextRequest) {
             ? `Prayer streak restored to ${target} days`
             : "Prayer streak reset to 0 days",
         details: { target, streak: out.prayerStreak, dayCount: out.prayerDayCount },
-        createdAt: new Date(),
-      });
-    }
-
-    // Restore reading streak: add the last N date keys.
-    if (body.readingStreak !== undefined) {
-      const target = parseTarget(body.readingStreak);
-      if (target === null) {
-        return NextResponse.json(
-          { error: "readingStreak must be a whole number between 0 and 3650" },
-          { status: 400 },
-        );
-      }
-      let days: string[] = [];
-      if (target > 0) {
-        const existing = await db.collection("reading_streaks").findOne({ userId: uid });
-        days = Array.isArray(existing?.days) ? [...existing.days] : [];
-        const set = new Set(days);
-        for (let i = 0; i < target; i++) {
-          const d = new Date(now);
-          d.setDate(d.getDate() - i);
-          set.add(dateKey(d));
-        }
-        days = [...set];
-      }
-      await db.collection("reading_streaks").updateOne(
-        { userId: uid },
-        { $set: { days, updatedAt: new Date() } },
-        { upsert: true },
-      );
-      out.readingStreak = calcReadingStreak(days);
-      out.readingDayCount = days.length;
-      await db.collection("user_activity").insertOne({
-        userId: uid,
-        actorId: adminId,
-        type: "streak_restore",
-        section: "reading",
-        itemId: uid,
-        itemTitle:
-          target > 0
-            ? `Reading streak restored to ${target} days`
-            : "Reading streak reset to 0 days",
-        details: { target, streak: out.readingStreak, dayCount: out.readingDayCount },
         createdAt: new Date(),
       });
     }

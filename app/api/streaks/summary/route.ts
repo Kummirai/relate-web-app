@@ -5,7 +5,6 @@ import { withCpuTiming } from "@/lib/api-timing";
 
 type SummaryData = {
   streaks: Record<string, unknown>;
-  days: string[];
 };
 
 const summaryCache = new Map<string, { data: SummaryData; ts: number }>();
@@ -15,7 +14,7 @@ async function handleGet(request: NextRequest) {
   try {
     const userId = await resolveUser(request);
     if (!userId) {
-      return NextResponse.json({ data: { streaks: {}, days: [] } });
+      return NextResponse.json({ data: { streaks: {} } });
     }
 
     const cached = summaryCache.get(userId);
@@ -24,22 +23,18 @@ async function handleGet(request: NextRequest) {
     }
 
     const db = await getDb();
-    const [streakDoc, readingDoc] = await Promise.all([
-      db.collection("user_streaks").findOne({ userId }),
-      db.collection("reading_streaks").findOne({ userId }),
-    ]);
+    const streakDoc = await db.collection("user_streaks").findOne({ userId });
     const data: SummaryData = {
       streaks:
         streakDoc?.streaks && typeof streakDoc.streaks === "object"
           ? (streakDoc.streaks as Record<string, unknown>)
           : {},
-      days: Array.isArray(readingDoc?.days) ? readingDoc.days : [],
     };
     summaryCache.set(userId, { data, ts: Date.now() });
 
     return NextResponse.json({ data });
   } catch {
-    return NextResponse.json({ data: { streaks: {}, days: [] } });
+    return NextResponse.json({ data: { streaks: {} } });
   }
 }
 

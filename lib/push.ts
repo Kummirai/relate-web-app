@@ -53,7 +53,6 @@ function inferPath(data: Record<string, unknown>): string {
     jobs: "/app/skills",
     skills: "/app/skills",
     prayer: "/app/prayer-history",
-    reading: "/app/library",
     admin: "/app/dashboard",
     store: "/app/store",
     clubs: "/app/clubs",
@@ -68,7 +67,6 @@ function inferPath(data: Record<string, unknown>): string {
     community: "/app/community",
     skills: "/app/skills",
     store: "/app/store",
-    library: "/app/library",
     bible: "/app/bible",
   };
   if (tabPaths[tab]) return tabPaths[tab];

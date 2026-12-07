@@ -68,13 +68,3 @@ export async function resolveAccessContext(request: NextRequest): Promise<Access
   };
 }
 
-export function publicationAccessConditions(
-  clubSlug: string | null,
-): Record<string, unknown>[] {
-  const relate = {
-    clubSlug: { $exists: false },
-    $or: [{ kind: "magazine", tags: "RELATE" }, { kind: "bulletin" }],
-  };
-  if (!clubSlug) return [relate];
-  return [relate, { clubSlug }, { kind: "magazine", tags: clubSlug.toUpperCase() }];
-}

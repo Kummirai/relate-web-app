@@ -8,8 +8,6 @@ const DEFAULTS = {
   lat: -25.7,
   lng: 28.2,
   tzOffset: -120,
-  readingEnabled: true,
-  readingTime: "19:00",
   votdEnabled: true,
 };
 
@@ -27,10 +25,6 @@ function isNumberIn(value: unknown, min: number, max: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 }
 
-function isTime(value: unknown): value is string {
-  return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
-}
-
 function booleanValue(value: unknown, fallback: boolean) {
   return isBoolean(value) ? value : fallback;
 }
@@ -41,10 +35,6 @@ function integerValue(value: unknown, fallback: number, min: number, max: number
 
 function numberValue(value: unknown, fallback: number, min: number, max: number) {
   return isNumberIn(value, min, max) ? value : fallback;
-}
-
-function timeValue(value: unknown, fallback: string) {
-  return isTime(value) ? value : fallback;
 }
 
 export async function GET(request: NextRequest) {
@@ -62,8 +52,6 @@ export async function GET(request: NextRequest) {
       lat: numberValue(doc?.lat, DEFAULTS.lat, -90, 90),
       lng: numberValue(doc?.lng, DEFAULTS.lng, -180, 180),
       tzOffset: integerValue(doc?.tzOffset, DEFAULTS.tzOffset, -840, 840),
-      readingEnabled: booleanValue(doc?.readingEnabled, DEFAULTS.readingEnabled),
-      readingTime: timeValue(doc?.readingTime, DEFAULTS.readingTime),
       votdEnabled: booleanValue(doc?.votdEnabled, DEFAULTS.votdEnabled),
     });
   } catch {
@@ -91,12 +79,6 @@ export async function PUT(request: NextRequest) {
     if (body.tzOffset !== undefined && !isIntegerIn(body.tzOffset, -840, 840)) {
       return NextResponse.json({ error: "Invalid tzOffset" }, { status: 400 });
     }
-    if (body.readingEnabled !== undefined && !isBoolean(body.readingEnabled)) {
-      return NextResponse.json({ error: "Invalid readingEnabled" }, { status: 400 });
-    }
-    if (body.readingTime !== undefined && !isTime(body.readingTime)) {
-      return NextResponse.json({ error: "Invalid readingTime" }, { status: 400 });
-    }
     if (body.votdEnabled !== undefined && !isBoolean(body.votdEnabled)) {
       return NextResponse.json({ error: "Invalid votdEnabled" }, { status: 400 });
     }
@@ -111,8 +93,6 @@ export async function PUT(request: NextRequest) {
     if (body.lat !== undefined) update.lat = body.lat;
     if (body.lng !== undefined) update.lng = body.lng;
     if (body.tzOffset !== undefined) update.tzOffset = body.tzOffset;
-    if (body.readingEnabled !== undefined) update.readingEnabled = body.readingEnabled;
-    if (body.readingTime !== undefined) update.readingTime = body.readingTime;
     if (body.votdEnabled !== undefined) update.votdEnabled = body.votdEnabled;
     await db.collection("user_prayer_preferences").updateOne(
       { userId: user.id },

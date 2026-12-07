@@ -7,7 +7,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata = {
   title: "Relate World Developer API",
   description:
-    "Free, key-less public API for Relate World magazines, bulletins and Bible reading plans.",
+    "Free, key-less public API for Relate World clubs, skills and Bible reading plans.",
 };
 
 export default function RootLayout({ children }) {
