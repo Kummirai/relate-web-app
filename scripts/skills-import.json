@@ -718,6 +718,47 @@
               ]
             }
           ]
+        },
+        {
+          "id": "pulse_three_year_vision",
+          "name": "My Three-Year Vision",
+          "icon": "compass",
+          "type": "Compulsory",
+          "description": "Shape an individual three-year vision, set one measurable goal, and build accountability with at least two Pulse Club partners.",
+          "output": "A saved personal vision, one 36-month goal, a progress record, and two accepted Pulse accountability partners.",
+          "detail": {
+            "tools": ["Three-year vision builder", "36-month goal planner", "Accountability invitations", "Progress log"],
+            "appFeatures": ["Personal vision", "Three-year goal", "Pulse accountability partners"],
+            "learningProvider": "RelateWorld Pulse vision and goal curriculum"
+          },
+          "levels": [
+            {
+              "id": "2",
+              "name": "Vision & 3-Year Goals",
+              "levelNumber": 2,
+              "color": "#00B4D8",
+              "colorDark": "#0284C7",
+              "description": "Build an individual vision and work toward it with at least two Pulse accountability partners.",
+              "requirements": [
+                {
+                  "text": "Create a personal three-year vision.",
+                  "criteria": ["Writes an individual vision in their own words", "Chooses three or four guiding words"]
+                },
+                {
+                  "text": "Set one measurable 36-month goal.",
+                  "criteria": ["Names one goal and a target amount", "Links it to a guiding word", "Saves the goal with a 36-month target date"]
+                },
+                {
+                  "text": "Connect at least two accountability partners.",
+                  "criteria": ["Creates single-use invitation codes", "Links at least two active Pulse Club members"]
+                },
+                {
+                  "text": "Record progress toward the goal.",
+                  "criteria": ["Saves progress updates", "Reviews progress with accountability partners"]
+                }
+              ]
+            }
+          ]
         }
       ]
     },
