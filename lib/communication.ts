@@ -37,7 +37,20 @@ export type CommBlock = {
   items?: string[];
 };
 
-export type CommSource = { reference: string; text: string; translation: string };
+export type CommSource = {
+  reference: string;
+  text: string;
+  translation: string;
+  /** Source-library fields. Present when the lesson cites library entries. */
+  id?: string;
+  title?: string;
+  publisher?: string;
+  year?: string;
+  url?: string;
+  kind?: "web" | "scripture";
+  verse?: string;
+  lastChecked?: string;
+};
 
 export type CommQuestion = {
   id: string;
@@ -59,11 +72,60 @@ export type CommScenario = { id: string; label: string; script?: string; options
 
 export type CommBuilderField = { id: string; label: string; listId: string };
 
+export type CommSortGroup = { id: string; label: string };
+
+export type CommBalancerScenario = {
+  id: string;
+  label: string;
+  thoughtListId: string;
+  balancedListId: string;
+  habitListId?: string;
+  questionListId?: string;
+};
+
 export type CommStep =
   | { id: string; kind: "reading" }
   | { id: string; kind: "privateChoice"; title: string; questions: CommQuestion[] }
   | { id: string; kind: "agreement"; title: string; fields: CommAgreeField[] }
   | { id: string; kind: "exercise"; title: string; rounds: number; timerMinutes: number }
+  | {
+      id: string;
+      kind: "breathing";
+      title: string;
+      minutes: number;
+      safetyText: string;
+      prompt?: string;
+      /** Calm visual cue: breathe (circle grows and shrinks) or grounding (steady prompts). */
+      mode?: "breathe" | "grounding";
+    }
+  | {
+      id: string;
+      kind: "sort";
+      title: string;
+      instructions?: string;
+      /** Private-choice step whose picks supply the items (union of both spouses). */
+      sourceStepId: string;
+      sourceQuestionId?: string;
+      maxItems?: number;
+      groups: CommSortGroup[];
+    }
+  | {
+      id: string;
+      kind: "thoughtBalancer";
+      title: string;
+      instructions?: string;
+      scenarios: CommBalancerScenario[];
+    }
+  | {
+      id: string;
+      kind: "reflection";
+      title: string;
+      intro: string;
+      items: string[];
+      supportText: string;
+      /** Marks the item that opens the urgent-help screen immediately. */
+      urgentItem: string;
+    }
   | { id: string; kind: "scenario"; title: string; instructions?: string; scenarios: CommScenario[] }
   | {
       id: string;
@@ -97,6 +159,14 @@ export type CommCompletion = {
   builders?: string[];
   exchanges?: string[];
   scenarios?: string[];
+  /** Sort exercises that must be agreed by both spouses. */
+  sorts?: string[];
+  /** Thought-balancer exercises that both spouses must submit. */
+  balancers?: string[];
+  /** Guided exercises or breathing practices both spouses must finish. */
+  exercises?: string[];
+  /** Card-review steps both spouses must submit. */
+  reviews?: string[];
   card?: boolean;
   task?: boolean;
   exercise?: boolean;
@@ -117,6 +187,8 @@ export type CommLesson = {
   status: "published" | "coming_soon";
   reading?: { title: string; blocks: CommBlock[]; safetyNote?: string };
   sources?: CommSource[];
+  /** Ids from the shared source library, resolved when the lesson is served. */
+  sourceIds?: string[];
   steps?: CommStep[];
   task?: CommTask;
   monthlyCheck?: { questions: CommQuestion[] };
@@ -2032,6 +2104,118 @@ export function agreementView(state: LessonStateDoc | null, iAmA: boolean) {
   };
 }
 
+/** Items for a sort step: the union of both spouses' picks in the source step. */
+export function sortItems(
+  step: Extract<CommStep, { kind: "sort" }>,
+  states: LessonStateDoc[],
+  lists: CommLists,
+): CommOption[] {
+  const source = (step.sourceStepId ? findState(states, step.sourceStepId) : null) as any;
+  if (!source?.doneA || !source?.doneB) return [];
+  const questionId = step.sourceQuestionId;
+  const collect = (data: any): string[] => {
+    if (!data) return [];
+    if (questionId) return Array.isArray(data[questionId]) ? data[questionId].map(String) : [];
+    return Object.values(data).flatMap((value) =>
+      Array.isArray(value) ? value.map(String) : [],
+    );
+  };
+  const ids = Array.from(new Set([...collect(source.dataA), ...collect(source.dataB)]));
+  const limited = ids.slice(0, step.maxItems ?? 6);
+  return limited.map((id) => {
+    const match = Object.values(lists).find((list) => list.some((option) => option.id === id));
+    return { id, label: optionLabel(match, id) || id };
+  });
+}
+
+export function sortView(
+  step: Extract<CommStep, { kind: "sort" }>,
+  state: LessonStateDoc | null,
+  states: LessonStateDoc[],
+  lists: CommLists,
+  iAmA: boolean,
+) {
+  const mySide = iAmA ? "A" : "B";
+  return {
+    items: sortItems(step, states, lists),
+    values: state?.shared ? normalizeAgreementValues(state.shared.values) : null,
+    proposedByMe: Boolean(state?.shared && state.shared.proposedBy === mySide),
+    agreedByMe: Boolean(iAmA ? state?.agreedByA : state?.agreedByB),
+    agreedBySpouse: Boolean(iAmA ? state?.agreedByB : state?.agreedByA),
+    agreed: Boolean(state?.agreedByA && state?.agreedByB),
+  };
+}
+
+/** Validate a sort proposal: every item assigned to one of the step's groups. */
+export function cleanSort(
+  groups: CommOption[],
+  items: CommOption[],
+  input: unknown,
+): Record<string, string[]> | null {
+  if (!input || typeof input !== "object" || !items.length) return null;
+  const raw = input as Record<string, unknown>;
+  const validGroups = new Set(groups.map((group) => group.id));
+  const values: Record<string, string[]> = {};
+  for (const item of items) {
+    const group =
+      typeof raw[item.id] === "string"
+        ? String(raw[item.id])
+        : Array.isArray(raw[item.id])
+          ? String((raw[item.id] as unknown[])[0] ?? "")
+          : "";
+    if (!validGroups.has(group)) return null;
+    values[item.id] = [group];
+  }
+  return values;
+}
+
+/** Validate a thought-balancer submission against its scenarios and lists. */
+export function cleanBalancer(
+  step: Extract<CommStep, { kind: "thoughtBalancer" }>,
+  lists: CommLists,
+  input: unknown,
+): { chains: Record<string, string>[] } | null {
+  if (!input || typeof input !== "object") return null;
+  const raw = input as { chains?: unknown };
+  if (!Array.isArray(raw.chains)) return null;
+  const byScenario = new Map(step.scenarios.map((scenario) => [scenario.id, scenario]));
+  const chains: Record<string, string>[] = [];
+  for (const entry of raw.chains) {
+    if (!entry || typeof entry !== "object") return null;
+    const chain = entry as Record<string, unknown>;
+    const scenario = byScenario.get(String(chain.scenarioId));
+    if (!scenario) return null;
+    const valid = (listId: string | undefined, value: unknown) =>
+      Boolean(
+        (lists[listId || ""] || []).some((option) => option.id === String(value ?? "")),
+      );
+    const thought = valid(scenario.thoughtListId, chain.thought) ? String(chain.thought) : null;
+    const balanced = valid(scenario.balancedListId, chain.balanced) ? String(chain.balanced) : null;
+    const habit = scenario.habitListId
+      ? valid(scenario.habitListId, chain.habit)
+        ? String(chain.habit)
+        : null
+      : null;
+    const question = scenario.questionListId
+      ? valid(scenario.questionListId, chain.question)
+        ? String(chain.question)
+        : null
+      : null;
+    if (!thought || !balanced || (scenario.habitListId && !habit) || (scenario.questionListId && !question)) {
+      return null;
+    }
+    chains.push({
+      scenarioId: scenario.id,
+      thought,
+      balanced,
+      ...(habit ? { habit } : {}),
+      ...(question ? { question } : {}),
+    });
+  }
+  if (chains.length !== step.scenarios.length) return null;
+  return { chains };
+}
+
 /** Validate a private-choice submission against its question definitions. */
 export function cleanChoices(
   questions: CommQuestion[],
@@ -2326,6 +2510,22 @@ export function buildCardSections(
             .filter((label): label is string => Boolean(label)),
         }));
         sections.push({ key: `${lesson.id}:${entry.stepId}`, title: entry.title, kind: "shared", rows });
+      } else if (step.kind === "sort") {
+        if (!state.agreedByA || !state.agreedByB) continue;
+        const values = normalizeAgreementValues(state.shared?.values);
+        const items = sortItems(step, states, config.lists);
+        const rows = step.groups
+          .map((group) => ({
+            id: `${entry.stepId}:${group.id}`,
+            label: group.label,
+            shared: items
+              .filter((item) => (values[item.id] || [])[0] === group.id)
+              .map((item) => item.label),
+          }))
+          .filter((row) => row.shared.length);
+        if (rows.length) {
+          sections.push({ key: `${lesson.id}:${entry.stepId}`, title: entry.title, kind: "shared", rows });
+        }
       }
     }
   }
@@ -2496,6 +2696,15 @@ export async function evaluateCompletion(
   if (rules.builders?.length && !bothResponded(rules.builders)) complete = false;
   if (rules.exchanges?.length && !bothResponded(rules.exchanges)) complete = false;
   if (rules.scenarios?.length && !bothSubmitted(rules.scenarios)) complete = false;
+  if (rules.sorts?.length && !bothAgreed(rules.sorts)) complete = false;
+  if (rules.balancers?.length && !bothSubmitted(rules.balancers)) complete = false;
+  if (rules.reviews?.length && !bothSubmitted(rules.reviews)) complete = false;
+  if (rules.exercises?.length) {
+    for (const stepId of rules.exercises) {
+      const row = byStep.get(stepId);
+      if (!row?.doneA || !row?.doneB) complete = false;
+    }
+  }
   if (rules.card && !runtime.cardAgreed(card)) complete = false;
   if (rules.task && !taskDone(byStep.get("task") || null)) complete = false;
   if (rules.exercise) {

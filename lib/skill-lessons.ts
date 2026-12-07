@@ -15,20 +15,25 @@ import {
   buildCardSections,
   buildTrend,
   cleanAgreement,
+  cleanBalancer,
   cleanBuilder,
   cleanChoices,
+  cleanSort,
   evaluateCompletion,
   findState,
   getLesson,
   normalizeAgreementValues,
   resolveBuilderSituations,
   saveLessonSummary,
+  sortItems,
+  sortView,
   taskDone,
   visibleChoiceView,
   type CommConfig,
   type CommLesson,
   type LessonStateDoc,
 } from "./communication";
+import { resolveSources } from "./sources";
 import {
   LESSON_PROGRESS_COLLECTION,
   currentSeasonKey,
@@ -209,8 +214,49 @@ export async function skillLessonPOST(
         await notifyAction(db, spouseId, ctx, "agreed", lessonRoute, { title: lesson.title });
         break;
       }
+      case "proposeSort": {
+        if (step.kind !== "sort") return errorJson("Not a sorting step", 400);
+        const states = await lessonStates();
+        const items = sortItems(step, states, config.lists);
+        if (!items.length) return errorJson("Answer privately first, then sort together", 400);
+        const values = cleanSort(step.groups, items, body.values);
+        if (!values) return errorJson("Place every item in a group", 400);
+        const existing = await db.collection(LESSON_STATE_COLLECTION).findOne({ ...base, stepId: step.id });
+        const unchanged =
+          existing?.shared &&
+          JSON.stringify(normalizeAgreementValues(existing.shared.values)) === JSON.stringify(values);
+        await db.collection(LESSON_STATE_COLLECTION).updateOne(
+          { ...base, stepId: step.id },
+          {
+            $set: {
+              shared: { values, proposedBy: mySide },
+              agreedByA: unchanged ? Boolean(existing?.agreedByA) : mySide === "A",
+              agreedByB: unchanged ? Boolean(existing?.agreedByB) : mySide === "B",
+              updatedAt: now(),
+            },
+            $setOnInsert: { ...base, stepId: step.id, createdAt: now() },
+          },
+          { upsert: true },
+        );
+        await notifyAction(db, spouseId, ctx, "proposal", lessonRoute, { title: lesson.title });
+        break;
+      }
+      case "agreeSort": {
+        if (step.kind !== "sort") return errorJson("Not a sorting step", 400);
+        const existing = await db.collection(LESSON_STATE_COLLECTION).findOne({ ...base, stepId: step.id });
+        if (!existing?.shared) return errorJson("Nothing to agree to yet", 400);
+        if (existing.shared.proposedBy === mySide) return errorJson("Waiting for your spouse", 400);
+        await db.collection(LESSON_STATE_COLLECTION).updateOne(
+          { ...base, stepId: step.id },
+          { $set: { [iAmA ? "agreedByA" : "agreedByB"]: true, updatedAt: now() } },
+        );
+        await notifyAction(db, spouseId, ctx, "agreed", lessonRoute, { title: lesson.title });
+        break;
+      }
       case "confirmExercise": {
-        if (step.kind !== "exercise") return errorJson("Not an exercise step", 400);
+        if (step.kind !== "exercise" && step.kind !== "breathing") {
+          return errorJson("Not an exercise step", 400);
+        }
         const row = await upsertStep(db, base, step.id, {
           [dataKey]: { minutes: Number(body.minutes) || null },
           [doneKey]: true,
@@ -219,6 +265,26 @@ export async function skillLessonPOST(
         if (row?.doneA && row?.doneB) {
           await notifyAction(db, spouseId, ctx, "exercise", lessonRoute, { title: lesson.title });
         }
+        break;
+      }
+      case "submitBalancer": {
+        if (step.kind !== "thoughtBalancer") return errorJson("Not a thought-balancer step", 400);
+        const answers = cleanBalancer(step, config.lists, body.answers);
+        if (!answers) return errorJson("Build a chain for each scenario", 400);
+        const existing = await db.collection(LESSON_STATE_COLLECTION).findOne({ ...base, stepId: step.id });
+        if (existing?.doneA && existing?.doneB) {
+          return errorJson("These are already revealed", 400);
+        }
+        const row = await upsertStep(db, base, step.id, {
+          [dataKey]: answers,
+          [doneKey]: true,
+          [doneAtKey]: now(),
+        });
+        await maybeReveal(db, row);
+        await notifyAction(db, spouseId, ctx, "message", lessonRoute, {
+          both: Boolean(row?.doneA && row?.doneB),
+          title: lesson.title,
+        });
         break;
       }
       case "confirmScenario": {
@@ -523,7 +589,9 @@ async function buildDetail(
   const mySide = iAmA ? "A" : "B";
   const availability = lessonAvailability(lesson.month, now());
   const steps = lesson.steps || [];
-  const needsSeasonStates = steps.some((step) => step.kind === "trend" || step.kind === "review");
+  const needsSeasonStates = steps.some(
+    (step) => step.kind === "trend" || step.kind === "review" || step.kind === "sort",
+  );
 
   const [lessonRows, seasonRows, progress, card, spouseDoc] = await Promise.all([
     db
@@ -555,8 +623,10 @@ async function buildDetail(
       };
     } else if (
       step.kind === "exercise" ||
+      step.kind === "breathing" ||
       step.kind === "review" ||
-      step.kind === "textExchange"
+      step.kind === "textExchange" ||
+      step.kind === "thoughtBalancer"
     ) {
       stepState[step.id] = {
         ...stepViewForText(row, iAmA),
@@ -568,6 +638,10 @@ async function buildDetail(
         ...agreementView(row, iAmA),
         proposedByMe: row?.shared ? row.shared.proposedBy === mySide : false,
       };
+    } else if (step.kind === "sort") {
+      stepState[step.id] = sortView(step, row, allStates, config.lists, iAmA);
+    } else if (step.kind === "reflection") {
+      stepState[step.id] = { onDevice: true };
     } else if (step.kind === "task") {
       stepState[step.id] = {
         myDone: Boolean(iAmA ? row?.doneA : row?.doneB),
@@ -628,7 +702,7 @@ async function buildDetail(
       title: lesson.title,
       status: lesson.status,
       reading: lesson.reading || null,
-      sources: lesson.sources || [],
+      sources: lesson.sources?.length ? lesson.sources : await resolveSources(db, lesson.sourceIds),
       steps,
       task: lesson.task || null,
       monthlyCheck: lesson.monthlyCheck || null,
