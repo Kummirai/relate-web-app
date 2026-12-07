@@ -49,6 +49,8 @@ export type CommQuestion = {
   maxRating?: number;
   maxLength?: number;
   optional?: boolean;
+  /** Sensitive skills: a "Prefer not to answer now" option is offered. */
+  skippable?: boolean;
 };
 
 export type CommAgreeField = { id: string; label: string; listId: string; max?: number };
@@ -130,9 +132,20 @@ export type CommConfig = {
   skill: string;
   planYear: number;
   timerMinutes: number;
+  /** Shown in lists instead of the skill name when set (e.g. "Connection"). */
+  displayName?: string;
+  /** Enforces no free text, skip options, generic notifications and discreet display. */
+  sensitive?: boolean;
   lists: CommLists;
   help: { message: string; contacts: { label: string; detail: string }[] };
   lessons: CommLesson[];
+};
+
+/** Per-skill identifiers used by the shared completion and summary engine. */
+export type SkillRuntime = {
+  skill: string;
+  cardId: string;
+  cardAgreed: (card: any) => boolean;
 };
 
 /* ------------------------------------------------------------------ */
@@ -1967,6 +1980,27 @@ export function stepView(state: LessonStateDoc | null, iAmA: boolean) {
   };
 }
 
+/**
+ * Reveal view for choice questions with skip support. If either spouse
+ * skipped a question, neither answer is sent for that question, so the device
+ * cannot tell who skipped or what the other answered.
+ */
+export function visibleChoiceView(questions: CommQuestion[], state: LessonStateDoc | null, iAmA: boolean) {
+  const view = stepView(state, iAmA);
+  if (!view.revealed) return view;
+  const mine = { ...((view.myData || {}) as Record<string, unknown>) };
+  const theirs = { ...((view.theirData || {}) as Record<string, unknown>) };
+  for (const question of questions) {
+    const my = Array.isArray(mine[question.id]) && (mine[question.id] as unknown[]).length > 0;
+    const their = Array.isArray(theirs[question.id]) && (theirs[question.id] as unknown[]).length > 0;
+    if (!my || !their) {
+      delete mine[question.id];
+      delete theirs[question.id];
+    }
+  }
+  return { ...view, myData: mine, theirData: theirs };
+}
+
 /** Confirmed by both, or by one spouse and 7 days have passed since. */
 export function taskDone(state: LessonStateDoc | null): boolean {
   if (!state) return false;
@@ -2024,6 +2058,7 @@ export function cleanChoices(
       const rawValue = Array.isArray(raw[question.id])
         ? (raw[question.id] as unknown[])[0]
         : raw[question.id];
+      if ((rawValue == null || rawValue === "") && question.skippable) continue;
       const value = Number(rawValue);
       const min = question.minRating ?? 1;
       const max = question.maxRating ?? 5;
@@ -2038,6 +2073,7 @@ export function cleanChoices(
       : [];
     const unique = Array.from(new Set(picked));
     const limit = question.max ?? 1;
+    if (!unique.length && question.skippable) continue;
     if (unique.length < 1 || unique.length > limit) return null;
     if (limit === 1 && unique.length !== 1) return null;
     answers[question.id] = unique;
@@ -2151,6 +2187,12 @@ export function cardAgreed(card: CommCardDoc | null): boolean {
       card.bestTimeAgreedByB,
   );
 }
+
+export const COMMUNICATION_RUNTIME: SkillRuntime = {
+  skill: COMMUNICATION_SKILL,
+  cardId: COMMUNICATION_CARD,
+  cardAgreed: (card: any) => cardAgreed(card as CommCardDoc | null),
+};
 
 /** Fill the card's profile + heard-when fields from revealed lesson answers. */
 export async function syncCardFromAnswers(
@@ -2269,7 +2311,7 @@ export function buildCardSections(
             mine: labelsFor(question, iAmA ? state.dataA : state.dataB, config.lists),
             theirs: labelsFor(question, iAmA ? state.dataB : state.dataA, config.lists),
           }))
-          .filter((row) => (row.mine?.length || row.theirs?.length));
+          .filter((row) => row.mine?.length && row.theirs?.length);
         if (rows.length) {
           sections.push({ key: `${lesson.id}:${entry.stepId}`, title: entry.title, kind: "individual", rows });
         }
@@ -2335,14 +2377,17 @@ export function buildTrend(
       checkStep.id,
     );
     if (!state?.doneA || !state?.doneB) continue;
-    const checks = lesson.monthlyCheck.questions.map((question) => ({
-      text: question.text,
-      kind: question.kind,
-      listId: question.listId,
-      maxRating: question.maxRating,
-      mine: labelsFor(question, iAmA ? state.dataA : state.dataB, config.lists),
-      theirs: labelsFor(question, iAmA ? state.dataB : state.dataA, config.lists),
-    }));
+    const checks = lesson.monthlyCheck.questions
+      .map((question) => ({
+        text: question.text,
+        kind: question.kind,
+        listId: question.listId,
+        maxRating: question.maxRating,
+        mine: labelsFor(question, iAmA ? state.dataA : state.dataB, config.lists),
+        theirs: labelsFor(question, iAmA ? state.dataB : state.dataA, config.lists),
+      }))
+      .filter((check) => check.mine.length && check.theirs.length);
+    if (!checks.length) continue;
     entries.push({
       lessonId: lesson.id,
       title: lesson.title,
@@ -2364,11 +2409,10 @@ export function buildTrend(
       if (step.kind === "privateChoice" && state.doneA && state.doneB) {
         for (const question of step.questions) {
           if (question.kind === "text") continue;
-          rows.push({
-            label: question.text,
-            mine: labelsFor(question, iAmA ? state.dataA : state.dataB, config.lists),
-            theirs: labelsFor(question, iAmA ? state.dataB : state.dataA, config.lists),
-          });
+          const mine = labelsFor(question, iAmA ? state.dataA : state.dataB, config.lists);
+          const theirs = labelsFor(question, iAmA ? state.dataB : state.dataA, config.lists);
+          if (!mine.length || !theirs.length) continue;
+          rows.push({ label: question.text, mine, theirs });
         }
       } else if (step.kind === "agreement" && state.agreedByA && state.agreedByB) {
         const values = normalizeAgreementValues(state.shared?.values);
@@ -2415,15 +2459,16 @@ export async function evaluateCompletion(
   coupleId: string,
   season: string,
   lesson: CommLesson,
+  runtime: SkillRuntime = COMMUNICATION_RUNTIME,
 ): Promise<boolean> {
   const rules = lesson.completion;
   if (!rules) return false;
   const [states, card, progress] = await Promise.all([
     db
       .collection<LessonStateDoc>(LESSON_STATE_COLLECTION)
-      .find({ coupleId, skill: COMMUNICATION_SKILL, season, lessonId: lesson.id })
+      .find({ coupleId, skill: runtime.skill, season, lessonId: lesson.id })
       .toArray(),
-    db.collection<CommCardDoc>(SKILL_ARTIFACTS_COLLECTION).findOne({ coupleId, artifactId: COMMUNICATION_CARD }),
+    db.collection(SKILL_ARTIFACTS_COLLECTION).findOne({ coupleId, artifactId: runtime.cardId }),
     db.collection(LESSON_PROGRESS_COLLECTION).findOne({ coupleId, lessonId: lesson.id, season }),
   ]);
   if (progress?.status === LESSON_STATUS.COMPLETED) return true;
@@ -2451,7 +2496,7 @@ export async function evaluateCompletion(
   if (rules.builders?.length && !bothResponded(rules.builders)) complete = false;
   if (rules.exchanges?.length && !bothResponded(rules.exchanges)) complete = false;
   if (rules.scenarios?.length && !bothSubmitted(rules.scenarios)) complete = false;
-  if (rules.card && !cardAgreed(card)) complete = false;
+  if (rules.card && !runtime.cardAgreed(card)) complete = false;
   if (rules.task && !taskDone(byStep.get("task") || null)) complete = false;
   if (rules.exercise) {
     const exercise = byStep.get("exercise");
@@ -2476,6 +2521,7 @@ export async function saveLessonSummary(
   lesson: CommLesson,
   allStates: LessonStateDoc[],
   iAmA: boolean,
+  runtime: SkillRuntime = COMMUNICATION_RUNTIME,
 ): Promise<void> {
   if (!lesson.summary) return;
   const trendStep = (lesson.steps || []).find((step) => step.kind === "trend");
@@ -2489,11 +2535,10 @@ export async function saveLessonSummary(
     if (!state) continue;
     if (step.kind === "privateChoice" && state.doneA && state.doneB) {
       for (const question of step.questions) {
-        reflections.push({
-          label: question.text,
-          mine: labelsFor(question, iAmA ? state.dataA : state.dataB, config.lists),
-          theirs: labelsFor(question, iAmA ? state.dataB : state.dataA, config.lists),
-        });
+        const mine = labelsFor(question, iAmA ? state.dataA : state.dataB, config.lists);
+        const theirs = labelsFor(question, iAmA ? state.dataB : state.dataA, config.lists);
+        if (!mine.length || !theirs.length) continue;
+        reflections.push({ label: question.text, mine, theirs });
       }
     } else if (step.kind === "agreement" && state.agreedByA && state.agreedByB) {
       const values = normalizeAgreementValues(state.shared?.values);
@@ -2510,7 +2555,7 @@ export async function saveLessonSummary(
 
   const payload = {
     coupleId,
-    skill: COMMUNICATION_SKILL,
+    skill: runtime.skill,
     season,
     artifactId: lesson.summary,
     lessonId: lesson.id,
@@ -2526,12 +2571,12 @@ export async function saveLessonSummary(
   if (lesson.summary === SEASON_SUMMARY) {
     const card = (await db
       .collection(SKILL_ARTIFACTS_COLLECTION)
-      .findOne({ coupleId, artifactId: COMMUNICATION_CARD })) as unknown as CommCardDoc | null;
+      .findOne({ coupleId, artifactId: runtime.cardId })) as unknown as CommCardDoc | null;
     const next: any = {
       ...(card || {}),
       coupleId,
-      artifactId: COMMUNICATION_CARD,
-      skill: COMMUNICATION_SKILL,
+      artifactId: runtime.cardId,
+      skill: runtime.skill,
       season: card?.season || season,
       version: (card?.version || 1) + 1,
     };
@@ -2544,6 +2589,6 @@ export async function saveLessonSummary(
     ];
     await db
       .collection(SKILL_ARTIFACTS_COLLECTION)
-      .replaceOne({ coupleId, artifactId: COMMUNICATION_CARD }, next, { upsert: true });
+      .replaceOne({ coupleId, artifactId: runtime.cardId }, next, { upsert: true });
   }
 }
