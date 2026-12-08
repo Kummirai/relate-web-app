@@ -12,6 +12,7 @@ import {
   notifyBoardMembers,
   pickText,
   sanitizeMinutesSections,
+  serializeAttendance,
   serializeMinutes,
 } from "@/lib/board-governance";
 
@@ -44,7 +45,19 @@ export async function GET(
       return NextResponse.json({ error: "Minutes not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ data: serializeMinutes(minutes, admin.id) });
+    const meetingId = String(minutes.meetingId || "");
+    const meeting = ObjectId.isValid(meetingId)
+      ? await db
+          .collection("board_meetings")
+          .findOne({ _id: new ObjectId(meetingId) })
+      : null;
+
+    return NextResponse.json({
+      data: {
+        ...serializeMinutes(minutes, admin.id),
+        attendance: serializeAttendance(meeting),
+      },
+    });
   } catch {
     return NextResponse.json(
       { error: "Failed to load the minutes" },

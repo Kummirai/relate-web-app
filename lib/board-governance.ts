@@ -257,16 +257,20 @@ export function serializeMeetingCard(doc: any) {
   };
 }
 
+/** The register as stored on a meeting, normalised for the client. */
+export function serializeRsvps(value: unknown): BoardRsvp[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((r: any) => ({
+    userId: String(r.userId || ""),
+    name: r.name || "Board member",
+    role: r.role || "admin",
+    status: isRsvpStatus(r.status) ? r.status : "PENDING",
+    reason: pickText(r.reason, 300),
+  }));
+}
+
 export function serializeMeeting(doc: any) {
-  const rsvps: BoardRsvp[] = Array.isArray(doc?.rsvps)
-    ? doc.rsvps.map((r: any) => ({
-        userId: String(r.userId || ""),
-        name: r.name || "Board member",
-        role: r.role || "admin",
-        status: isRsvpStatus(r.status) ? r.status : "PENDING",
-        reason: pickText(r.reason, 300),
-      }))
-    : [];
+  const rsvps: BoardRsvp[] = serializeRsvps(doc?.rsvps);
 
   return {
     _id: doc._id.toString(),
@@ -354,6 +358,23 @@ export function serializeMinutesSummary(doc: any) {
     publishedAt: iso(doc.publishedAt),
     within48h: doc.within48h !== false,
     counts: { total, done, open: total - done },
+  };
+}
+
+/**
+ * Who was at the sitting, read live from the meeting's register so the minutes
+ * record stands on its own without opening the meeting again.
+ */
+export function serializeAttendance(doc: any) {
+  if (!doc) return null;
+  const rsvps = serializeRsvps(doc.rsvps);
+  return {
+    meetingId: doc._id.toString(),
+    title: doc.title || "Board meeting",
+    scheduledDate: iso(doc.scheduledDate),
+    status: isMeetingStatus(doc.status) ? doc.status : "SCHEDULED",
+    rsvps,
+    counts: rsvpCounts(rsvps),
   };
 }
 
