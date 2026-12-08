@@ -759,6 +759,76 @@
               ]
             }
           ]
+        },
+        {
+          "id": "pulse_stress_wellbeing",
+          "name": "Stress & Emotional Wellbeing",
+          "icon": "leaf",
+          "type": "Compulsory",
+          "description": "Nine monthly lessons with one accountability partner: notice stress early, learn what calms you, and build a shared Stress Card.",
+          "output": "A shared Stress Card, a calming habit, a support plan, and a monthly check-in rhythm with one Pulse accountability partner.",
+          "detail": {
+            "tools": ["Monthly lessons", "Shared Stress Card", "Accountability partner invitation", "Monthly check-in"],
+            "appFeatures": ["Monthly lessons", "Stress Card", "Pulse accountability partner", "Support options"],
+            "learningProvider": "RelateWorld Pulse stress and wellbeing curriculum"
+          },
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#00B4D8",
+              "colorDark": "#0284C7",
+              "description": "Notice stress and learn what calms each of you, with one accountability partner.",
+              "requirements": [
+                {
+                  "text": "Notice: recognise your stress signs and sources.",
+                  "criteria": ["Names 2 body signs of stress", "Names 1 regular stress source", "Agrees a monthly check-in"]
+                },
+                {
+                  "text": "Calm: practise a calming skill and protect rest.",
+                  "criteria": ["Practises 1 calming skill weekly", "Plans 1 rest block", "Chooses 1 thing to let go of"]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#22D3EE",
+              "colorDark": "#0E7490",
+              "description": "Understand thinking patterns and protect limits together.",
+              "requirements": [
+                {
+                  "text": "Reflect: notice thinking patterns kindly.",
+                  "criteria": ["Catches 1 unhelpful thought weekly", "Balances it with a truer thought", "Names 1 thinking habit"]
+                },
+                {
+                  "text": "Balance: protect time and limits together.",
+                  "criteria": ["Agrees 1 weekly rest block", "Sets 1 limit on work or screens", "Reviews drains and recharges monthly"]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#5EEAD4",
+              "colorDark": "#134E4A",
+              "description": "Support each other well and seek help early.",
+              "requirements": [
+                {
+                  "text": "Support: ask for and offer support.",
+                  "criteria": ["Shares how to support them", "Offers support weekly", "Knows when to get outside help"]
+                },
+                {
+                  "text": "Sustain: keep a simple wellbeing rhythm.",
+                  "criteria": ["Keeps a daily calming habit", "Checks in on stress monthly", "Updates the Stress Card as life changes"]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/pulse-stress-wellbeing.webp"
         }
       ]
     },

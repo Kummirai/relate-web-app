@@ -55,9 +55,17 @@ export type SkillLessonContext = {
   routeBase: string;
   /** Notification `type` value. */
   notifyType: string;
+  /** Skill-specific season summary that bumps the card version when saved. */
+  seasonSummaryId?: string;
   ensureDefaults: (db: Db) => Promise<void>;
   getConfig: (db: Db) => Promise<CommConfig>;
   cardAgreed: (card: any) => boolean;
+  /**
+   * Resolves the acting pair. Defaults to the Spark couple link. Pulse skills
+   * pass a resolver that maps an accountability-partner pair onto the same
+   * two-sided engine.
+   */
+  resolve?: (request: NextRequest) => Promise<Resolved | null>;
 };
 
 type Resolved = NonNullable<Awaited<ReturnType<typeof requireSparkCouple>>>;
@@ -69,8 +77,8 @@ export async function skillLessonGET(
 ) {
   try {
     const { lessonId } = await params;
-    const resolved = await requireSparkCouple(request);
-    if (!resolved) return errorJson("Sign in and link a couple", 401);
+    const resolved = await (ctx.resolve ?? requireSparkCouple)(request);
+    if (!resolved) return errorJson("Sign in and link an accountability partner", 401);
     const { db } = resolved;
 
     await ctx.ensureDefaults(db);
@@ -94,8 +102,8 @@ export async function skillLessonPOST(
 ) {
   try {
     const { lessonId } = await params;
-    const resolved = await requireSparkCouple(request);
-    if (!resolved) return errorJson("Sign in and link a couple", 401);
+    const resolved = await (ctx.resolve ?? requireSparkCouple)(request);
+    if (!resolved) return errorJson("Sign in and link an accountability partner", 401);
     const { db, coupleId, iAmA, spouseId } = resolved;
 
     await ctx.ensureDefaults(db);
@@ -498,7 +506,12 @@ export async function skillLessonPOST(
 }
 
 function runtimeOf(ctx: SkillLessonContext) {
-  return { skill: ctx.skill, cardId: ctx.cardId, cardAgreed: ctx.cardAgreed };
+  return {
+    skill: ctx.skill,
+    cardId: ctx.cardId,
+    cardAgreed: ctx.cardAgreed,
+    seasonSummaryId: ctx.seasonSummaryId,
+  };
 }
 
 type NotifyEvent =
@@ -529,7 +542,7 @@ async function notifyAction(
         ? { title: "This month's lesson is complete", body: "Open the app when you have a moment." }
         : event === "proposal" || event === "agreed"
           ? { title: "Something is waiting for you", body: "Open the app to continue." }
-          : { title: "Your spouse has submitted", body: "Open the app to continue." };
+          : { title: "Your partner has submitted", body: "Open the app to continue." };
     await notifyUser(db, spouseId, {
       type: ctx.notifyType,
       ...copy,

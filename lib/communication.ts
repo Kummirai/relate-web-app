@@ -218,6 +218,8 @@ export type SkillRuntime = {
   skill: string;
   cardId: string;
   cardAgreed: (card: any) => boolean;
+  /** Summary whose save should record a new card version. */
+  seasonSummaryId?: string;
 };
 
 /* ------------------------------------------------------------------ */
@@ -2777,7 +2779,7 @@ export async function saveLessonSummary(
     .collection(SKILL_ARTIFACTS_COLLECTION)
     .replaceOne({ coupleId, artifactId: lesson.summary }, payload, { upsert: true });
 
-  if (lesson.summary === SEASON_SUMMARY) {
+  if (lesson.summary === SEASON_SUMMARY || lesson.summary === runtime.seasonSummaryId) {
     const card = (await db
       .collection(SKILL_ARTIFACTS_COLLECTION)
       .findOne({ coupleId, artifactId: runtime.cardId })) as unknown as CommCardDoc | null;
