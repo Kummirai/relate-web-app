@@ -7,8 +7,7 @@
  * the same linking pattern as My Three-Year Vision.
  */
 
-import { MongoServerError, ObjectId, type Db } from "mongodb";
-import { randomInt } from "node:crypto";
+import type { Db } from "mongodb";
 import type { NextRequest } from "next/server";
 import {
   LESSON_STATE_COLLECTION,
@@ -19,26 +18,27 @@ import {
   type CommLesson,
   type LessonStateDoc,
 } from "./communication";
-import { currentSeasonKey, now, resolveUserDoc, userDisplayName } from "./couple";
-import { resolveSession } from "./community-auth";
-import { getDb } from "./mongodb";
-import { getLatestMembership } from "./club-join";
+import { currentSeasonKey, now } from "./couple";
 import { ensureSourceDefaults } from "./sources";
-import { errorJson } from "./spark-routine";
+import {
+  acceptPulseInvite,
+  cancelPulseInvite,
+  createPulseInvite,
+  getPulsePairState,
+  requirePulseMember,
+  removePulsePartner,
+  resolvePulsePair,
+} from "./pulse-partners";
 
 export const PULSE_STRESS_SKILL = "pulse_stress";
 export const PULSE_STRESS_CARD = "pulse_stress_card";
 export const PULSE_STRESS_CONFIG_COLLECTION = "pulse_stress_config";
-export const PULSE_STRESS_PAIRS = "pulse_stress_pairs";
-export const PULSE_STRESS_INVITES = "pulse_stress_invites";
 export const PULSE_STRESS_NUDGE_COLLECTION = "pulse_stress_nudge";
 export const PULSE_STRESS_MID_SEASON_SUMMARY = "pulse_stress_mid_season_summary";
 export const PULSE_STRESS_SEASON_SUMMARY = "pulse_stress_season_summary";
 
 const CONFIG_ID = "pulse_stress_config";
 const CONTENT_VERSION = 3;
-const INVITE_DAYS = 7;
-const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 /* ------------------------------------------------------------------ */
 /* Content                                                            */
@@ -1861,6 +1861,10 @@ export async function ensurePulseStressDefaults(db: Db): Promise<void> {
   if (ensured) return;
   try {
     await ensureSourceDefaults(db);
+    await db
+      .collection(PULSE_STRESS_NUDGE_COLLECTION)
+      .createIndex({ coupleId: 1, userId: 1 }, { unique: true })
+      .catch(() => undefined);
     const collection = db.collection(PULSE_STRESS_CONFIG_COLLECTION);
     const doc = (await collection.findOne({ _id: CONFIG_ID as any })) as any;
     if (!doc) {
@@ -1919,258 +1923,28 @@ export async function getPulseStressConfig(db: Db): Promise<CommConfig> {
 }
 
 /* ------------------------------------------------------------------ */
-/* Accountability pairs                                               */
+/* Accountability pair — shared across Pulse Club skills              */
 /* ------------------------------------------------------------------ */
-
-let indexesReady: Promise<void> | null = null;
-
-async function ensurePairIndexes(db: Db): Promise<void> {
-  if (!indexesReady) {
-    const attempt = Promise.all([
-      db.collection(PULSE_STRESS_PAIRS).createIndex({ memberA: 1, status: 1 }),
-      db.collection(PULSE_STRESS_PAIRS).createIndex({ memberB: 1, status: 1 }),
-      db.collection(PULSE_STRESS_INVITES).createIndex({ code: 1 }, { unique: true }),
-      db.collection(PULSE_STRESS_INVITES).createIndex({ ownerId: 1, status: 1 }),
-      db.collection(PULSE_STRESS_INVITES).createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-      db
-        .collection(PULSE_STRESS_NUDGE_COLLECTION)
-        .createIndex({ coupleId: 1, userId: 1 }, { unique: true }),
-    ])
-      .then(() => undefined)
-      .catch(() => {
-        // Index creation is best-effort; retry on the next request.
-        indexesReady = null;
-      });
-    indexesReady = attempt;
-  }
-  await indexesReady;
-}
-
-function createInviteCode() {
-  return Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join("");
-}
 
 export type PulseStressUser = { db: Db; user: any };
 
+/** Pulse membership and pairing are club-wide, so they live in
+ *  lib/pulse-partners and every Pulse skill resolves the same partner. */
 export async function requirePulseStressUser(
   request: NextRequest,
 ): Promise<PulseStressUser | { response: Response }> {
-  const session = await resolveSession(request);
-  if (!session) return { response: errorJson("Sign in to use this skill.", 401) };
-  const db = await getDb();
-  const user = await resolveUserDoc(db, session.id);
-  if (!user) return { response: errorJson("Your account could not be found.", 401) };
-  const membership = await getLatestMembership(user._id.toString());
-  if (membership?.status !== "active" || membership.clubSlug !== "pulse") {
-    return { response: errorJson("This skill is for active Pulse Club members.", 403) };
-  }
-  await ensurePulseStressDefaults(db);
-  await ensurePairIndexes(db);
-  return { db, user };
+  const base = await requirePulseMember(request);
+  if ("response" in base) return base;
+  await ensurePulseStressDefaults(base.db);
+  return base;
 }
 
-async function pairForUser(db: Db, userId: string) {
-  return db.collection(PULSE_STRESS_PAIRS).findOne({
-    status: "active",
-    $or: [{ memberA: userId }, { memberB: userId }],
-  }) as Promise<any>;
-}
-
-async function activePairCount(db: Db, userId: string) {
-  return db.collection(PULSE_STRESS_PAIRS).countDocuments({
-    status: "active",
-    $or: [{ memberA: userId }, { memberB: userId }],
-  });
-}
-
-/** Put a claimed code back so the member can try again after a failed link. */
-async function releaseInvite(db: Db, invitationId: any, userId: string) {
-  const invites = db.collection(PULSE_STRESS_INVITES);
-  const invite = (await invites.findOne({
-    _id: invitationId,
-    status: "accepted",
-    acceptedBy: userId,
-  })) as any;
-  if (!invite) return;
-  const expired = new Date(invite.expiresAt).getTime() <= now().getTime();
-  await invites.updateOne(
-    { _id: invitationId, status: "accepted", acceptedBy: userId },
-    {
-      $set: { status: expired ? "expired" : "pending" },
-      $unset: { acceptedBy: "", acceptedAt: "" },
-    },
-  );
-}
-
-export async function getPulseStressPairState(db: Db, user: any) {
-  const me = user._id.toString();
-  const pair = await pairForUser(db, me);
-  let partnerName: string | null = null;
-  if (pair) {
-    const iAmA = pair.memberA === me;
-    const partnerId = iAmA ? pair.memberB : pair.memberA;
-    const partner = await resolveUserDoc(db, partnerId);
-    partnerName = partner ? userDisplayName(partner) : "Your partner";
-  }
-  const invites = await db
-    .collection(PULSE_STRESS_INVITES)
-    .find({ ownerId: me, status: "pending", expiresAt: { $gt: now() } })
-    .toArray();
-  return {
-    linked: Boolean(pair),
-    pairId: pair ? pair._id.toString() : null,
-    iAmA: pair ? pair.memberA === me : true,
-    partnerName,
-    pendingInvitations: invites.map((invite: any) => ({
-      invitationId: invite._id.toString(),
-      code: invite.code,
-      expiresAt: invite.expiresAt,
-    })),
-  };
-}
-
-/** Resolver used by the shared lesson engine. Mirrors requireSparkCouple. */
-export async function resolvePulseStressPair(request: NextRequest) {
-  const base = await requirePulseStressUser(request);
-  if ("response" in base) return null;
-  const { db, user } = base;
-  const me = user._id.toString();
-  const pair = await pairForUser(db, me);
-  if (!pair) return null;
-  const iAmA = pair.memberA === me;
-  return {
-    db,
-    user,
-    couple: pair,
-    me,
-    iAmA,
-    spouseId: (iAmA ? pair.memberB : pair.memberA) as string,
-    coupleId: pair._id.toString(),
-  };
-}
-
-export async function createPulseStressInvite(db: Db, userId: string): Promise<string> {
-  if (await pairForUser(db, userId)) {
-    throw new Error("You already have an accountability partner for this skill.");
-  }
-  const invites = db.collection(PULSE_STRESS_INVITES);
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const code = createInviteCode();
-    const created = now();
-    try {
-      await invites.insertOne({
-        code,
-        ownerId: userId,
-        status: "pending",
-        createdAt: created,
-        expiresAt: new Date(created.getTime() + INVITE_DAYS * 24 * 60 * 60 * 1000),
-      });
-      return code;
-    } catch (error) {
-      if (error instanceof MongoServerError && error.code === 11000) continue;
-      throw error;
-    }
-  }
-  throw new Error("Could not create a code. Please try again.");
-}
-
-export async function acceptPulseStressInvite(
-  db: Db,
-  user: any,
-  rawCode: string,
-): Promise<{ ownerName: string }> {
-  const invites = db.collection(PULSE_STRESS_INVITES);
-  const pairs = db.collection(PULSE_STRESS_PAIRS);
-  const code = String(rawCode || "").replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 6);
-  if (code.length !== 6) throw new Error("Enter the six-character code from a Pulse member.");
-  const me = user._id.toString();
-
-  const pending = (await invites.findOne({ code, status: "pending" })) as any;
-  if (!pending) throw new Error("That code was not found or has already been used.");
-  if (pending.ownerId === me) throw new Error("You cannot accept your own invitation.");
-  if (new Date(pending.expiresAt).getTime() <= now().getTime()) {
-    await invites.updateOne({ _id: pending._id }, { $set: { status: "expired" } });
-    throw new Error("That code has expired. Ask your partner for a new one.");
-  }
-
-  // Claim the code atomically so two people cannot use it at once.
-  const claimAt = now();
-  const invite = (await invites.findOneAndUpdate(
-    { _id: pending._id, status: "pending", expiresAt: { $gt: claimAt } },
-    { $set: { status: "accepted", acceptedBy: me, acceptedAt: claimAt } },
-    { returnDocument: "after" },
-  )) as any;
-  if (!invite) throw new Error("That code has expired or has already been used.");
-
-  let pairCreated = false;
-  try {
-    const ownerId = String(invite.ownerId);
-    const ownerMembership = await getLatestMembership(ownerId);
-    if (ownerMembership?.status !== "active" || ownerMembership.clubSlug !== "pulse") {
-      throw new Error("The inviter must be an active Pulse Club member.");
-    }
-    if (await pairForUser(db, me)) {
-      throw new Error("You already have an accountability partner for this skill.");
-    }
-    if (await pairForUser(db, ownerId)) {
-      throw new Error("That member already has an accountability partner for this skill.");
-    }
-
-    const owner = await resolveUserDoc(db, ownerId);
-    const ownerName = owner ? userDisplayName(owner) : "your partner";
-    const pairId = new ObjectId();
-    await pairs.insertOne({
-      _id: pairId,
-      memberA: ownerId,
-      memberB: me,
-      status: "active",
-      createdAt: now(),
-    });
-    pairCreated = true;
-
-    // Guard against two invites from the same member being accepted at once.
-    const [ownerPairs, myPairs] = await Promise.all([
-      activePairCount(db, ownerId),
-      activePairCount(db, me),
-    ]);
-    if (ownerPairs > 1 || myPairs > 1) {
-      await pairs.deleteOne({ _id: pairId });
-      pairCreated = false;
-      throw new Error("That member just linked with someone else. Please try again.");
-    }
-
-    // Any other codes either member shared are now moot.
-    void invites
-      .updateMany(
-        { _id: { $ne: invite._id }, status: "pending", ownerId: { $in: [ownerId, me] } },
-        { $set: { status: "cancelled" } },
-      )
-      .catch(() => undefined);
-
-    return { ownerName };
-  } catch (error) {
-    if (!pairCreated) await releaseInvite(db, invite._id, me);
-    throw error;
-  }
-}
-
-export async function cancelPulseStressInvite(db: Db, userId: string, invitationId: string): Promise<void> {
-  if (!ObjectId.isValid(invitationId)) throw new Error("Invitation id is invalid.");
-  const result = await db.collection(PULSE_STRESS_INVITES).updateOne(
-    { _id: new ObjectId(invitationId), ownerId: userId, status: "pending" },
-    { $set: { status: "cancelled" } },
-  );
-  if (result.matchedCount !== 1) throw new Error("Invitation not found or no longer pending.");
-}
-
-export async function removePulseStressPartner(db: Db, userId: string): Promise<void> {
-  const pair = await pairForUser(db, userId);
-  if (!pair) throw new Error("No accountability partner link found.");
-  await db.collection(PULSE_STRESS_PAIRS).updateOne(
-    { _id: pair._id },
-    { $set: { status: "ended", endedAt: now(), endedBy: userId } },
-  );
-}
+export const getPulseStressPairState = getPulsePairState;
+export const resolvePulseStressPair = resolvePulsePair;
+export const createPulseStressInvite = createPulseInvite;
+export const acceptPulseStressInvite = acceptPulseInvite;
+export const cancelPulseStressInvite = cancelPulseInvite;
+export const removePulseStressPartner = removePulsePartner;
 
 /* ------------------------------------------------------------------ */
 /* Our Stress Card                                                    */

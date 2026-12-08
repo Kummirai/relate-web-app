@@ -5,9 +5,9 @@ import {
   type CommLesson,
   type LessonStateDoc,
 } from "@/lib/communication";
+import { getPulsePairRow } from "@/lib/pulse-partners";
 import {
   PULSE_STRESS_CARD,
-  PULSE_STRESS_PAIRS,
   PULSE_STRESS_SKILL,
   ensurePulseStressDefaults,
   getPulseStressConfig,
@@ -41,11 +41,8 @@ export async function GET(request: NextRequest) {
 
     const iAmA = pair.iAmA;
     const me = user._id.toString();
-    const pairRow = await db.collection(PULSE_STRESS_PAIRS).findOne({
-      status: "active",
-      $or: [{ memberA: me }, { memberB: me }],
-    });
-    const coupleId = pairRow?._id.toString() as string;
+    const pairRow = await getPulsePairRow(db, me);
+    const coupleId = pairRow!._id.toString();
     const partnerId = iAmA ? pairRow?.memberB : pairRow?.memberA;
 
     const lessonIds = config.lessons.map((lesson) => lesson.id);

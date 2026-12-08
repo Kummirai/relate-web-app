@@ -829,6 +829,76 @@
             }
           ],
           "image": "https://relateworld.org/images/skills/pulse-stress-wellbeing.webp"
+        },
+        {
+          "id": "pulse_networking",
+          "name": "Networking",
+          "icon": "people",
+          "type": "Compulsory",
+          "description": "Nine monthly lessons with one accountability partner: reconnect with contacts you already have, keep a real professional contact list, and build a shared Network Card.",
+          "output": "An organised professional contact list, a clear self-introduction, a follow-up rhythm, and an Our Network Card agreed with one Pulse accountability partner.",
+          "detail": {
+            "tools": ["Monthly lessons", "Shared Network Card", "Accountability partner invitation", "Monthly check-in"],
+            "appFeatures": ["Monthly lessons", "Network Card", "Pulse accountability partner", "Sources and further reading"],
+            "learningProvider": "RelateWorld Pulse networking curriculum"
+          },
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#00B4D8",
+              "colorDark": "#0284C7",
+              "description": "Value genuine two-way relationships, reconnect with people you know, and organise your contacts.",
+              "requirements": [
+                {
+                  "text": "Reconnect: rebuild the professional relationships you already have.",
+                  "criteria": ["Lists 5 professional contacts they already know", "Sends 2 warm check-ins without a pitch", "Agrees a monthly check-in rhythm"]
+                },
+                {
+                  "text": "Organise: keep a contact list you can actually use.",
+                  "criteria": ["Records who each contact is and how they know them", "Tracks useful context for their main circles", "Names one gap in their own circle"]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#22D3EE",
+              "colorDark": "#0E7490",
+              "description": "Introduce yourself clearly, widen your circle on purpose, and give value before asking.",
+              "requirements": [
+                {
+                  "text": "Present: say who you are and what you are building.",
+                  "criteria": ["Shares a clear self-introduction with their partner", "Practises it once and takes feedback", "Names 2 strengths they can offer"]
+                },
+                {
+                  "text": "Expand and give: reach one new circle and help first.",
+                  "criteria": ["Takes 1 realistic step into a new circle", "Offers 1 genuine piece of help with nothing attached", "Checks the result in with their partner"]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#5EEAD4",
+              "colorDark": "#134E4A",
+              "description": "Stay present with follow-ups, ask well, and keep one light habit through the break.",
+              "requirements": [
+                {
+                  "text": "Follow up: keep connections warm without pressure.",
+                  "criteria": ["Keeps a follow-up rhythm for a month", "Sends short follow-ups that reference the last conversation", "Reviews which contacts went quiet"]
+                },
+                {
+                  "text": "Ask: make clear asks that are easy to decline.",
+                  "criteria": ["Makes 1 specific ask with an easy no", "Thanks people whether they helped or not", "Chooses 1 habit to keep over summer"]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/pulse-networking.webp"
         }
       ]
     },

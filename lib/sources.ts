@@ -189,6 +189,70 @@ export const DEFAULT_SOURCES: SourceDoc[] = [
   scripture("SC15", "Proverbs 11:14 (there is safety in many advisers)"),
   scripture("SC16", "Philippians 3:13 to 14 (press on)"),
   scripture("SC17", "Psalm 103:2 (do not forget all his benefits)"),
+
+  /* Networking (Pulse Club) */
+  web(
+    "N1",
+    "Learn to Love Networking (Even People Who Find It Repugnant Can Do It Effectively)",
+    "Tiziana Casciaro, Francesca Gino and Maryam Kouchaki (Harvard Business Review / HBS)",
+    "",
+    "https://www.hbs.edu/faculty/Pages/item.aspx?num=51004",
+  ),
+  web(
+    "N2",
+    "The strength of weak ties",
+    "Stanford Report (Mark Granovetter research)",
+    "2023",
+    "https://news.stanford.edu/stories/2023/07/strength-weak-ties",
+  ),
+  web(
+    "N3",
+    "Networking: The Strength of Weak Ties",
+    "Office of Intramural Training & Education (NIH)",
+    "",
+    "https://www.training.nih.gov/oite-careers-blog/networking-the-strength-of-weak-ties/",
+  ),
+  web(
+    "N4",
+    "Networking & Informational Interviewing Tips",
+    "Goucher College Career Education Office",
+    "",
+    "https://www.goucher.edu/career-education-office/documents/Networking-and-Informational-Interview.pdf",
+  ),
+  web(
+    "N5",
+    "Informational Interviewing & Networking",
+    "Community College of Vermont (CCV) Career Guide",
+    "",
+    "http://ccv.edu/document_archive/networking-informational-interviewing.pdf",
+  ),
+  web(
+    "N6",
+    '"Knowing Me, Knowing You" the Importance of Networking for Freelancers\' Careers',
+    "Sofie Jacobs, Ans De Vos, David Stuer and Beatrice I. J. M. Van der Heijden (Frontiers in Psychology / PMC)",
+    "",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6751263/",
+  ),
+  web(
+    "N7",
+    "Can job seekers achieve more through networking? The role of networking intensity, self-efficacy, and proximal benefits",
+    "Career & Organizational Psychology Literature",
+    "",
+    "https://www.researchgate.net/publication/337636811_Can_job_seekers_achieve_more_through_networking_The_role_of_networking_intensity_self-efficacy_and_proximal_benefits",
+  ),
+  web(
+    "N8",
+    "A network approach to the relationship between career adaptability",
+    "Journal of Vocational Behavior / PMC",
+    "",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10119006/",
+  ),
+  scripture("NC1", "Proverbs 27:17 (iron sharpens iron)"),
+  scripture("NC2", "Proverbs 15:22 (plans succeed with many advisers)"),
+  scripture("NC3", "Philippians 2:4 (looking out for the interests of others)"),
+  scripture("NC4", "Ecclesiastes 4:9–10 (two are better than one)"),
+  scripture("NC5", "Luke 16:10 (faithfulness in small things)"),
+  scripture("NC6", "Colossians 3:23 (working wholeheartedly)"),
 ];
 
 let ensured = false;
