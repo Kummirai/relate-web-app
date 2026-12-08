@@ -25,6 +25,7 @@ import { now } from "./couple";
 import { ensureSourceDefaults } from "./sources";
 import {
   acceptPulseInvite,
+  type PartnerClub,
   cancelPulseInvite,
   createPulseInvite,
   getPulsePairState,
@@ -1909,7 +1910,7 @@ export async function getPulseNetworkConfig(db: Db): Promise<CommConfig> {
 /* Accountability pair — shared across Pulse Club skills              */
 /* ------------------------------------------------------------------ */
 
-export type PulseNetworkUser = { db: Db; user: any };
+export type PulseNetworkUser = { db: Db; user: any; club: PartnerClub };
 
 export async function requirePulseNetworkUser(
   request: Parameters<typeof requirePulseMember>[0],

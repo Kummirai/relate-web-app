@@ -22,6 +22,7 @@ import { currentSeasonKey, now } from "./couple";
 import { ensureSourceDefaults } from "./sources";
 import {
   acceptPulseInvite,
+  type PartnerClub,
   cancelPulseInvite,
   createPulseInvite,
   getPulsePairState,
@@ -1926,7 +1927,7 @@ export async function getPulseStressConfig(db: Db): Promise<CommConfig> {
 /* Accountability pair — shared across Pulse Club skills              */
 /* ------------------------------------------------------------------ */
 
-export type PulseStressUser = { db: Db; user: any };
+export type PulseStressUser = { db: Db; user: any; club: PartnerClub };
 
 /** Pulse membership and pairing are club-wide, so they live in
  *  lib/pulse-partners and every Pulse skill resolves the same partner. */

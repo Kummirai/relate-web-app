@@ -909,112 +909,206 @@
       "skills": [
         {
           "id": "prime_smart_saver",
-          "name": "Smart Saver: Family Resilience",
+          "name": "Smart Saver",
           "icon": "wallet",
           "type": "Compulsory",
-          "description": "Stretch limited household income, eliminate high-cost debt traps, build accessible emergency cushions, and leverage trusted community savings structures without falling victim to bank fees or financial scams.",
-          "output": "A 30-day family survival budget map, an active emergency cushion, a debt clearance roadmap, and an organised family vital-document audit.",
+          "description": "Nine short, self-paced lessons that turn tracking into a budget, a safety net and a 12-month plan.",
+          "image": "https://relateworld.org/images/skills/smart-saver-hands.jpg",
+          "output": "A saved budget, a payday savings amount, a R1,000 emergency fund plan, one short-term goal and a December pot.",
           "detail": {
             "tools": [
-              "60/20/20 Budget Map",
-              "Emergency Cushion Tracker",
-              "Stokvel Health Check",
-              "Debt Snowball Roadmap"
+              "30-day spending tracker",
+              "Budget builder",
+              "Goal and pot builders",
+              "Monthly check-in"
             ],
-            "learningProvider": "RelateWorld Smart Saver curriculum",
             "appFeatures": [
-              "30-Day Survival Budget Map",
-              "Emergency Cushion Tracker",
-              "Stokvel Checklist",
-              "Debt Tracker"
-            ]
+              "Spending tracker",
+              "My plan",
+              "Badge progress"
+            ],
+            "learningProvider": "RelateWorld Smart Saver curriculum"
           },
-          "modules": [
-            {
-              "id": "prime_smart_saver_m1",
-              "trackCategory": "smart_saver",
-              "title": "Tight Household Cash Flow & Emergency Cushions",
-              "description": "Apply the 60/20/20 survival budget when essentials consume most income, buffer irregular earnings across lean months, build a R500–R1,500 emergency cushion in zero-fee accounts, and plug micro-leaks like store-card fees and costly money transfers.",
-              "order": 1,
-              "durationMinutes": 120,
-              "deliverableDescription": "30-day family survival budget map with an active Emergency Cushion target configured in the app."
-            },
-            {
-              "id": "prime_smart_saver_m2",
-              "trackCategory": "smart_saver",
-              "title": "Stokvels, Savings Clubs & Community Safety Nets",
-              "description": "Choose and audit local savings groups — stokvels, burial societies, grocery clubs — with clear payout rotation rules, written record-keeping and fraud protection, and structure grocery clubs for year-end bulk-buying discounts.",
-              "order": 2,
-              "durationMinutes": 90,
-              "deliverableDescription": "A stokvel/savings club health assessment checklist."
-            },
-            {
-              "id": "prime_smart_saver_m3",
-              "trackCategory": "smart_saver",
-              "title": "Debt Defense & Micro-Loan Shielding",
-              "description": "Identify mashonisas, predatory micro-finance lenders and aggressive store accounts; apply the debt snowball on low income while keeping food, rent and utilities secured; negotiate with creditors before default.",
-              "order": 3,
-              "durationMinutes": 90,
-              "deliverableDescription": "A step-by-step debt clearance roadmap."
-            },
-            {
-              "id": "prime_smart_saver_m4",
-              "trackCategory": "smart_saver",
-              "title": "Asset Protection & Family Continuity",
-              "description": "Compare affordable funeral cover and community support funds against high-cost commercial insurance, write simple family agreements for housing, land and assets, and store vital documents safely from fire, flood and loss.",
-              "order": 4,
-              "durationMinutes": 90,
-              "deliverableDescription": "Family Vital Document & Asset Organization Audit."
-            }
-          ],
           "levels": [
             {
               "id": "1",
-              "name": "Learning",
+              "name": "Smart Saver",
               "levelNumber": 1,
-              "color": "#F59E0B",
-              "colorDark": "#92400E",
-              "description": "Learn the core skills — tracked module by module.",
-              "requirements": []
+              "color": "#6C2BD9",
+              "colorDark": "#4A148C",
+              "description": "Work through the nine Smart Saver lessons at your own pace.",
+              "requirements": [
+                {
+                  "text": "Start the course.",
+                  "criteria": [
+                    "Opens Lesson 1",
+                    "Saves a guess of income and spending",
+                    "Starts the 30-day tracker"
+                  ]
+                },
+                {
+                  "text": "Track spending for 30 days.",
+                  "criteria": [
+                    "Logs spending on 30 days",
+                    "Tags each entry Need or Want"
+                  ]
+                },
+                {
+                  "text": "Build and save a budget.",
+                  "criteria": [
+                    "Confirms income and expenses",
+                    "Saves a Needs/Wants/Savings plan"
+                  ]
+                },
+                {
+                  "text": "Pay yourself first.",
+                  "criteria": [
+                    "Chooses a monthly savings amount",
+                    "Confirms a payday transfer"
+                  ]
+                },
+                {
+                  "text": "Set a short-term goal.",
+                  "criteria": [
+                    "Names a goal with an amount and date",
+                    "The monthly amount fits the budget"
+                  ]
+                },
+                {
+                  "text": "Start and grow an emergency fund.",
+                  "criteria": [
+                    "Sets the R1,000 first milestone",
+                    "Confirms one month of essentials",
+                    "Keeps the money separate"
+                  ]
+                },
+                {
+                  "text": "Plan for costs you can see coming.",
+                  "criteria": [
+                    "Ticks the planned costs that apply",
+                    "Creates a pot for each with a monthly amount"
+                  ]
+                },
+                {
+                  "text": "Review every month.",
+                  "criteria": [
+                    "Runs the 30-day results",
+                    "Picks a check-in day",
+                    "Confirms the 12-month plan"
+                  ]
+                }
+              ]
             }
-          ],
-          "image": "https://relateworld.org/images/skills/budgeting.jpg"
+          ]
         },
         {
-          "id": "financial-freedom",
-          "name": "Financial Freedom",
-          "icon": "wallet",
-          "description": "Build net worth, passive income, and long-term wealth.",
+          "id": "prime_three_year_vision",
+          "name": "My Three-Year Vision",
+          "icon": "compass",
+          "type": "Compulsory",
+          "description": "Shape an individual three-year vision, set one measurable goal, and build accountability with at least two Prime Club partners.",
+          "output": "A saved personal vision, one 36-month goal, a progress record, and two accepted Prime accountability partners.",
+          "detail": {
+            "tools": [
+              "Three-year vision builder",
+              "36-month goal planner",
+              "Accountability invitations",
+              "Progress log"
+            ],
+            "appFeatures": [
+              "Personal vision",
+              "Three-year goal",
+              "Prime accountability partners"
+            ],
+            "learningProvider": "RelateWorld Prime vision and goal curriculum"
+          },
+          "levels": [
+            {
+              "id": "2",
+              "name": "Vision & 3-Year Goals",
+              "levelNumber": 2,
+              "color": "#6C2BD9",
+              "colorDark": "#4A148C",
+              "description": "Build an individual vision and work toward it with at least two Prime accountability partners.",
+              "requirements": [
+                {
+                  "text": "Create a personal three-year vision.",
+                  "criteria": [
+                    "Writes an individual vision in their own words",
+                    "Chooses three or four guiding words"
+                  ]
+                },
+                {
+                  "text": "Set one measurable 36-month goal.",
+                  "criteria": [
+                    "Names one goal and a target amount",
+                    "Links it to a guiding word",
+                    "Saves the goal with a 36-month target date"
+                  ]
+                },
+                {
+                  "text": "Connect at least two accountability partners.",
+                  "criteria": [
+                    "Creates single-use invitation codes",
+                    "Links at least two active Prime Club members"
+                  ]
+                },
+                {
+                  "text": "Record progress toward the goal.",
+                  "criteria": [
+                    "Saves progress updates",
+                    "Reviews progress with accountability partners"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "prime_stress_wellbeing",
+          "name": "Stress & Emotional Wellbeing",
+          "icon": "leaf",
+          "type": "Compulsory",
+          "description": "Nine monthly lessons with one accountability partner: notice stress early, learn what calms you, and build a shared Stress Card.",
+          "output": "A shared Stress Card, a calming habit, a support plan, and a monthly check-in rhythm with one Prime accountability partner.",
+          "detail": {
+            "tools": [
+              "Monthly lessons",
+              "Shared Stress Card",
+              "Accountability partner invitation",
+              "Monthly check-in"
+            ],
+            "appFeatures": [
+              "Monthly lessons",
+              "Stress Card",
+              "Prime accountability partner",
+              "Support options"
+            ],
+            "learningProvider": "RelateWorld Prime stress and wellbeing curriculum"
+          },
           "levels": [
             {
               "id": "1",
               "name": "Level 1",
               "levelNumber": 1,
-              "color": "#F59E0B",
-              "colorDark": "#92400E",
+              "color": "#6C2BD9",
+              "colorDark": "#4A148C",
+              "description": "Notice stress and learn what calms each of you, with one accountability partner.",
               "requirements": [
                 {
-                  "text": "Net worth: calculate and track your financial position.",
+                  "text": "Notice: recognise your stress signs and sources.",
                   "criteria": [
-                    "Lists all assets and liabilities",
-                    "Calculates net worth",
-                    "Sets a 12-month growth target"
+                    "Names 2 body signs of stress",
+                    "Names 1 regular stress source",
+                    "Agrees a monthly check-in"
                   ]
                 },
                 {
-                  "text": "Cash flow: build a surplus budget.",
+                  "text": "Calm: practise a calming skill and protect rest.",
                   "criteria": [
-                    "Tracks monthly cash flow",
-                    "Creates a surplus budget",
-                    "Increases savings rate by 5%"
-                  ]
-                },
-                {
-                  "text": "Protection: safeguard income and family.",
-                  "criteria": [
-                    "Reviews insurance coverage",
-                    "Creates an emergency fund",
-                    "Writes a basic will"
+                    "Practises 1 calming skill weekly",
+                    "Plans 1 rest block",
+                    "Chooses 1 thing to let go of"
                   ]
                 }
               ]
@@ -1023,31 +1117,24 @@
               "id": "2",
               "name": "Level 2",
               "levelNumber": 2,
-              "color": "#FBBF24",
-              "colorDark": "#78350F",
+              "color": "#8B5CF6",
+              "colorDark": "#5B21B6",
+              "description": "Understand thinking patterns and protect limits together.",
               "requirements": [
                 {
-                  "text": "Passive income: create income that does not require active work.",
+                  "text": "Reflect: notice thinking patterns kindly.",
                   "criteria": [
-                    "Identifies 2 passive income streams",
-                    "Builds 1 stream",
-                    "Tracks monthly passive income"
+                    "Catches 1 unhelpful thought weekly",
+                    "Balances it with a truer thought",
+                    "Names 1 thinking habit"
                   ]
                 },
                 {
-                  "text": "Debt freedom: eliminate high-interest debt.",
+                  "text": "Balance: protect time and limits together.",
                   "criteria": [
-                    "Lists all debts",
-                    "Chooses a payoff method",
-                    "Pays off 1 small debt"
-                  ]
-                },
-                {
-                  "text": "Investing: allocate income to long-term growth.",
-                  "criteria": [
-                    "Invests 15% of income",
-                    "Builds a diversified portfolio",
-                    "Reviews quarterly"
+                    "Agrees 1 weekly rest block",
+                    "Sets 1 limit on work or screens",
+                    "Reviews drains and recharges monthly"
                   ]
                 }
               ]
@@ -1056,73 +1143,76 @@
               "id": "3",
               "name": "Level 3",
               "levelNumber": 3,
-              "color": "#FCD34D",
-              "colorDark": "#92400E",
+              "color": "#A855F7",
+              "colorDark": "#6D28D9",
+              "description": "Support each other well and seek help early.",
               "requirements": [
                 {
-                  "text": "Real estate: explore property investment.",
+                  "text": "Support: ask for and offer support.",
                   "criteria": [
-                    "Researches property investment",
-                    "Calculates ROI on 1 property",
-                    "Considers REITs"
+                    "Shares how to support them",
+                    "Offers support weekly",
+                    "Knows when to get outside help"
                   ]
                 },
                 {
-                  "text": "Business: start or invest in a business.",
+                  "text": "Sustain: keep a simple wellbeing rhythm.",
                   "criteria": [
-                    "Starts or invests in a business",
-                    "Tracks business metrics",
-                    "Reinvests 30% of profits"
-                  ]
-                },
-                {
-                  "text": "Legacy: plan for generational wealth.",
-                  "criteria": [
-                    "Sets legacy goals",
-                    "Establishes a trust or fund",
-                    "Documents values for heirs"
+                    "Keeps a daily calming habit",
+                    "Checks in on stress monthly",
+                    "Updates the Stress Card as life changes"
                   ]
                 }
               ]
             }
           ],
-          "image": "https://relateworld.org/images/skills/financial-freedom.jpg"
+          "image": "https://relateworld.org/images/skills/pulse-stress-wellbeing.webp"
         },
         {
-          "id": "investing",
-          "name": "Investing",
-          "icon": "trending-up",
-          "description": "Master valuation, portfolio construction, and tax optimisation.",
+          "id": "prime_networking",
+          "name": "Networking",
+          "icon": "people",
+          "type": "Compulsory",
+          "description": "Nine monthly lessons with one accountability partner: reconnect with contacts you already have, keep a real professional contact list, and build a shared Network Card.",
+          "output": "An organised professional contact list, a clear self-introduction, a follow-up rhythm, and an Our Network Card agreed with one Prime accountability partner.",
+          "detail": {
+            "tools": [
+              "Monthly lessons",
+              "Shared Network Card",
+              "Accountability partner invitation",
+              "Monthly check-in"
+            ],
+            "appFeatures": [
+              "Monthly lessons",
+              "Network Card",
+              "Prime accountability partner",
+              "Sources and further reading"
+            ],
+            "learningProvider": "RelateWorld Prime networking curriculum"
+          },
           "levels": [
             {
               "id": "1",
               "name": "Level 1",
               "levelNumber": 1,
-              "color": "#F59E0B",
-              "colorDark": "#92400E",
+              "color": "#6C2BD9",
+              "colorDark": "#4A148C",
+              "description": "Value genuine two-way relationships, reconnect with people you know, and organise your contacts.",
               "requirements": [
                 {
-                  "text": "Markets: understand how stock markets work.",
+                  "text": "Reconnect: rebuild the professional relationships you already have.",
                   "criteria": [
-                    "Explains how stock markets work",
-                    "Identifies 3 major indices",
-                    "Reads stock prices"
+                    "Lists 5 professional contacts they already know",
+                    "Sends 2 warm check-ins without a pitch",
+                    "Agrees a monthly check-in rhythm"
                   ]
                 },
                 {
-                  "text": "Asset allocation: spread risk across asset classes.",
+                  "text": "Organise: keep a contact list you can actually use.",
                   "criteria": [
-                    "Defines 4 asset classes",
-                    "Allocates a portfolio across classes",
-                    "Rebalances quarterly"
-                  ]
-                },
-                {
-                  "text": "Risk management: protect capital.",
-                  "criteria": [
-                    "Defines 5 investment risks",
-                    "Uses diversification",
-                    "Sets a maximum loss limit"
+                    "Records who each contact is and how they know them",
+                    "Tracks useful context for their main circles",
+                    "Names one gap in their own circle"
                   ]
                 }
               ]
@@ -1131,538 +1221,56 @@
               "id": "2",
               "name": "Level 2",
               "levelNumber": 2,
-              "color": "#FBBF24",
-              "colorDark": "#78350F",
+              "color": "#8B5CF6",
+              "colorDark": "#5B21B6",
+              "description": "Introduce yourself clearly, widen your circle on purpose, and give value before asking.",
               "requirements": [
                 {
-                  "text": "Valuation: compare stocks using fundamentals.",
+                  "text": "Present: say who you are and what you are building.",
                   "criteria": [
-                    "Calculates P/E ratio",
-                    "Compares 2 stocks",
-                    "Values a simple company"
+                    "Shares a clear self-introduction with their partner",
+                    "Practises it once and takes feedback",
+                    "Names 2 strengths they can offer"
                   ]
                 },
                 {
-                  "text": "Portfolio construction: build a diversified portfolio.",
+                  "text": "Expand and give: reach one new circle and help first.",
                   "criteria": [
-                    "Builds a 10-stock portfolio",
-                    "Monitors correlation",
-                    "Targets a Sharpe ratio"
-                  ]
-                },
-                {
-                  "text": "Tax optimization: reduce tax drag on returns.",
-                  "criteria": [
-                    "Uses tax-advantaged accounts",
-                    "Harvests tax losses",
-                    "Reviews tax implications annually"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/investing.jpg"
-        },
-        {
-          "id": "career-growth",
-          "name": "Career Growth",
-          "icon": "briefcase",
-          "description": "Advance in your career through visibility, performance, and development.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#F59E0B",
-              "colorDark": "#92400E",
-              "requirements": [
-                {
-                  "text": "Performance: exceed KPIs and document achievements.",
-                  "criteria": [
-                    "Exceeds KPIs for 1 quarter",
-                    "Documents 3 achievements",
-                    "Requests a review meeting"
-                  ]
-                },
-                {
-                  "text": "Visibility: raise your profile at work.",
-                  "criteria": [
-                    "Presents in 2 team meetings",
-                    "Writes 1 internal article",
-                    "Volunteers for a cross-team project"
-                  ]
-                },
-                {
-                  "text": "Development: keep skills current.",
-                  "criteria": [
-                    "Completes 1 online course",
-                    "Attends 1 industry event",
-                    "Updates LinkedIn with 1 new skill"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/career-growth.jpg"
-        },
-        {
-          "id": "health-wellness",
-          "name": "Health & Wellness",
-          "icon": "fitness",
-          "description": "Build sustainable habits for physical and mental health.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#F59E0B",
-              "colorDark": "#92400E",
-              "requirements": [
-                {
-                  "text": "Exercise: meet WHO activity guidelines.",
-                  "criteria": [
-                    "Exercises 150 minutes per week",
-                    "Tracks workouts for 4 weeks",
-                    "Completes a fitness assessment"
-                  ]
-                },
-                {
-                  "text": "Nutrition: plan and track healthy meals.",
-                  "criteria": [
-                    "Plans 5 healthy meals",
-                    "Tracks macros for 1 week",
-                    "Reduces sugar intake by 50%"
-                  ]
-                },
-                {
-                  "text": "Sleep: establish a consistent sleep routine.",
-                  "criteria": [
-                    "Sleeps 7-9 hours nightly for 2 weeks",
-                    "Tracks sleep quality",
-                    "Establishes a bedtime routine"
+                    "Takes 1 realistic step into a new circle",
+                    "Offers 1 genuine piece of help with nothing attached",
+                    "Checks the result in with their partner"
                   ]
                 }
               ]
             },
             {
-              "id": "2",
-              "name": "Level 2",
-              "levelNumber": 2,
-              "color": "#FBBF24",
-              "colorDark": "#78350F",
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A855F7",
+              "colorDark": "#6D28D9",
+              "description": "Stay present with follow-ups, ask well, and keep one light habit through the break.",
               "requirements": [
                 {
-                  "text": "Stress management: build daily resilience habits.",
+                  "text": "Follow up: keep connections warm without pressure.",
                   "criteria": [
-                    "Practises meditation for 10 minutes daily for 2 weeks",
-                    "Uses box breathing during stress",
-                    "Tracks mood daily"
+                    "Keeps a follow-up rhythm for a month",
+                    "Sends short follow-ups that reference the last conversation",
+                    "Reviews which contacts went quiet"
                   ]
                 },
                 {
-                  "text": "Work-life balance: set and keep boundaries.",
+                  "text": "Ask: make clear asks that are easy to decline.",
                   "criteria": [
-                    "Sets boundaries on work hours",
-                    "Takes all annual leave",
-                    "Has 1 hobby outside work"
-                  ]
-                },
-                {
-                  "text": "Preventive care: stay on top of health checks.",
-                  "criteria": [
-                    "Schedules a medical checkup",
-                    "Completes 2 screenings",
-                    "Follows a vaccination schedule"
+                    "Makes 1 specific ask with an easy no",
+                    "Thanks people whether they helped or not",
+                    "Chooses 1 habit to keep over summer"
                   ]
                 }
               ]
             }
           ],
-          "image": "https://relateworld.org/images/skills/health-wellness.jpg"
-        },
-        {
-          "id": "cooking",
-          "name": "Cooking",
-          "icon": "restaurant",
-          "description": "Learn kitchen fundamentals and advance to entertaining.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#F59E0B",
-              "colorDark": "#92400E",
-              "requirements": [
-                {
-                  "text": "Knife skills: chop safely and efficiently.",
-                  "criteria": [
-                    "Dices an onion in under 3 minutes",
-                    "Juliennes a carrot",
-                    "Holds knife safely for 5 minutes"
-                  ]
-                },
-                {
-                  "text": "Techniques: master basic cooking methods.",
-                  "criteria": [
-                    "Boils, sautés, and roasts vegetables",
-                    "Makes a basic vinaigrette",
-                    "Cooks rice perfectly"
-                  ]
-                },
-                {
-                  "text": "Meal planning: plan and cook 3 dinners.",
-                  "criteria": [
-                    "Plans 3 dinners for a week",
-                    "Creates a shopping list",
-                    "Cooks 3 planned meals"
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "2",
-              "name": "Level 2",
-              "levelNumber": 2,
-              "color": "#FBBF24",
-              "colorDark": "#78350F",
-              "requirements": [
-                {
-                  "text": "Proteins: cook meat and plant-based proteins well.",
-                  "criteria": [
-                    "Cooks chicken to 74°C",
-                    "Makes a pan sauce",
-                    "Rest meat before serving"
-                  ]
-                },
-                {
-                  "text": "Baking: bake from scratch.",
-                  "criteria": [
-                    "Bakes bread from scratch",
-                    "Makes a cake with frosting",
-                    "Follows a recipe exactly"
-                  ]
-                },
-                {
-                  "text": "Entertaining: host a small dinner.",
-                  "criteria": [
-                    "Plans a 3-course dinner for 4",
-                    "Prepares 1 dish ahead",
-                    "Cleans as you cook"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/cooking.jpg"
-        },
-        {
-          "id": "home-management",
-          "name": "Home Management",
-          "icon": "home",
-          "description": "Maintain and organise a home efficiently.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#F59E0B",
-              "colorDark": "#92400E",
-              "requirements": [
-                {
-                  "text": "Cleaning: deep clean and schedule upkeep.",
-                  "criteria": [
-                    "Deep cleans 1 room in 1 hour",
-                    "Creates a cleaning schedule",
-                    "Uses 5 cleaning products correctly"
-                  ]
-                },
-                {
-                  "text": "Maintenance: handle basic home repairs.",
-                  "criteria": [
-                    "Changes a light bulb safely",
-                    "Unblocks a drain",
-                    "Resets a tripped breaker"
-                  ]
-                },
-                {
-                  "text": "Organisation: declutter and label storage.",
-                  "criteria": [
-                    "Declutters 1 closet",
-                    "Labels storage containers",
-                    "Implements a one-in-one-out rule for 1 month"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/home-management.jpg"
-        },
-        {
-          "id": "digital-skills-prime",
-          "name": "Digital Skills",
-          "icon": "laptop",
-          "description": "Use cloud tools, manage projects, and automate workflows.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#F59E0B",
-              "colorDark": "#92400E",
-              "requirements": [
-                {
-                  "text": "Online safety: protect accounts and data.",
-                  "criteria": [
-                    "Creates strong passwords for 3 accounts",
-                    "Enables 2FA",
-                    "Identifies 3 phishing signs"
-                  ]
-                },
-                {
-                  "text": "Cloud tools: collaborate online.",
-                  "criteria": [
-                    "Uses Google Drive for file sharing",
-                    "Collaborates on a shared doc",
-                    "Manages folder permissions"
-                  ]
-                },
-                {
-                  "text": "Communication: run effective virtual meetings.",
-                  "criteria": [
-                    "Schedules a Zoom meeting with 3 people",
-                    "Shares screen and annotates",
-                    "Records and shares a meeting"
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "2",
-              "name": "Level 2",
-              "levelNumber": 2,
-              "color": "#FBBF24",
-              "colorDark": "#78350F",
-              "requirements": [
-                {
-                  "text": "Project management: track work with boards and lists.",
-                  "criteria": [
-                    "Sets up a Trello/Asana board",
-                    "Creates 3 task lists with deadlines",
-                    "Tracks 1 project to completion"
-                  ]
-                },
-                {
-                  "text": "Data analysis: turn data into insights.",
-                  "criteria": [
-                    "Creates a pivot table in Excel",
-                    "Builds a chart in Google Sheets",
-                    "Writes a 1-page insight report"
-                  ]
-                },
-                {
-                  "text": "Automation: save time with workflows.",
-                  "criteria": [
-                    "Creates 1 Zapier/Zap automation",
-                    "Builds 1 email template",
-                    "Schedules 1 recurring task"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/digital-skills-prime.jpg"
-        },
-        {
-          "id": "leadership-prime",
-          "name": "Leadership",
-          "icon": "star",
-          "description": "Develop self-leadership and the ability to guide others.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#F59E0B",
-              "colorDark": "#92400E",
-              "requirements": [
-                {
-                  "text": "Goal setting: write and track SMART goals.",
-                  "criteria": [
-                    "Writes 3 SMART goals",
-                    "Tracks progress weekly",
-                    "Adjusts 1 goal after 4 weeks"
-                  ]
-                },
-                {
-                  "text": "Time management: use prioritisation frameworks.",
-                  "criteria": [
-                    "Uses Eisenhower matrix for 1 week",
-                    "Blocks deep-work time",
-                    "Says no to 1 low-priority request"
-                  ]
-                },
-                {
-                  "text": "Emotional intelligence: recognise and manage emotions.",
-                  "criteria": [
-                    "Keeps a 1-week emotion journal",
-                    "Identifies 3 emotional triggers",
-                    "Practises active listening in 2 conversations"
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "2",
-              "name": "Level 2",
-              "levelNumber": 2,
-              "color": "#FBBF24",
-              "colorDark": "#78350F",
-              "requirements": [
-                {
-                  "text": "Delegation: assign and follow up on tasks.",
-                  "criteria": [
-                    "Delegates 2 tasks to peers",
-                    "Provides clear instructions and deadlines",
-                    "Follows up on outcomes"
-                  ]
-                },
-                {
-                  "text": "Conflict resolution: mediate peer disputes.",
-                  "criteria": [
-                    "Mediates 1 peer dispute",
-                    "Uses neutral language",
-                    "Documents agreed actions"
-                  ]
-                },
-                {
-                  "text": "Project management: deliver a small project on time.",
-                  "criteria": [
-                    "Plans a project with milestones",
-                    "Tracks progress with a Kanban board",
-                    "Delivers final outcome on time"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/leadership-prime.jpg"
-        },
-        {
-          "id": "mentoring-prime",
-          "name": "Mentoring",
-          "icon": "heart",
-          "description": "Support others with active listening, feedback, and goal setting.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#F59E0B",
-              "colorDark": "#92400E",
-              "requirements": [
-                {
-                  "text": "Active listening: listen without fixing.",
-                  "criteria": [
-                    "Practises reflective listening in 3 conversations",
-                    "Avoids interrupting for 10 minutes",
-                    "Summarizes back what was heard"
-                  ]
-                },
-                {
-                  "text": "Goal setting with mentee: help someone set SMART goals.",
-                  "criteria": [
-                    "Helps a mentee set 2 SMART goals",
-                    "Reviews progress weekly",
-                    "Celebrates 1 milestone"
-                  ]
-                },
-                {
-                  "text": "Feedback: give and receive constructive feedback.",
-                  "criteria": [
-                    "Gives feedback using SBI model",
-                    "Receives feedback without defensiveness",
-                    "Implements 1 piece of feedback"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/mentoring-prime.jpg"
-        },
-        {
-          "id": "faith-foundations",
-          "name": "Faith Foundations",
-          "icon": "spiritual",
-          "description": "Grow in prayer, scripture, and spiritual community.",
-          "levels": [
-            {
-              "id": "1",
-              "name": "Level 1",
-              "levelNumber": 1,
-              "color": "#F59E0B",
-              "colorDark": "#92400E",
-              "requirements": [
-                {
-                  "text": "Prayer: establish a daily prayer habit.",
-                  "criteria": [
-                    "Prays daily for 30 days",
-                    "Uses a prayer journal",
-                    "Prays with 1 partner weekly"
-                  ]
-                },
-                {
-                  "text": "Scripture: read and memorise the Bible regularly.",
-                  "criteria": [
-                    "Reads the Bible 5 days a week",
-                    "Memorizes 5 verses",
-                    "Joins a Bible study group"
-                  ]
-                },
-                {
-                  "text": "Worship: gather and serve regularly.",
-                  "criteria": [
-                    "Attends weekly service",
-                    "Participates in worship",
-                    "Serves in 1 ministry"
-                  ]
-                }
-              ]
-            },
-            {
-              "id": "2",
-              "name": "Level 2",
-              "levelNumber": 2,
-              "color": "#FBBF24",
-              "colorDark": "#78350F",
-              "requirements": [
-                {
-                  "text": "Doctrine: study core Christian teachings.",
-                  "criteria": [
-                    "Studies 3 core doctrines",
-                    "Explains grace in 1 sentence",
-                    "Discusses theology with 2 others"
-                  ]
-                },
-                {
-                  "text": "Service: put faith into action.",
-                  "criteria": [
-                    "Volunteers 10 hours",
-                    "Helps 1 person in need",
-                    "Documents service experiences"
-                  ]
-                },
-                {
-                  "text": "Community: grow in accountability.",
-                  "criteria": [
-                    "Joins a small group",
-                    "Submits to accountability",
-                    "Mentors 1 new believer"
-                  ]
-                }
-              ]
-            }
-          ],
-          "image": "https://relateworld.org/images/skills/faith-foundations.jpg"
+          "image": "https://relateworld.org/images/skills/pulse-networking.webp"
         }
       ]
     },

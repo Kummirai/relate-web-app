@@ -26,9 +26,9 @@ export async function GET(request: NextRequest) {
   try {
     const base = await requirePulseStressUser(request);
     if ("response" in base) return base.response;
-    const { db, user } = base;
+    const { db, user, club } = base;
 
-    const pair = await getPulseStressPairState(db, user);
+    const pair = await getPulseStressPairState(db, user, club);
     if (!pair.linked) {
       return errorJson("Link an accountability partner to start this skill.", 409);
     }
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 
     const iAmA = pair.iAmA;
     const me = user._id.toString();
-    const pairRow = await getPulsePairRow(db, me);
+    const pairRow = await getPulsePairRow(db, me, club);
     const coupleId = pairRow!._id.toString();
     const partnerId = iAmA ? pairRow?.memberB : pairRow?.memberA;
 

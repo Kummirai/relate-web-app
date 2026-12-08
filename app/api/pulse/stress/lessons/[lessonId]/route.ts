@@ -19,6 +19,7 @@ const context: SkillLessonContext = {
   cardId: PULSE_STRESS_CARD,
   sensitive: true,
   routeBase: "/pulse/stress",
+  primeRouteBase: "/prime/stress",
   notifyType: "pulse_stress",
   seasonSummaryId: PULSE_STRESS_SEASON_SUMMARY,
   ensureDefaults: ensurePulseStressDefaults,

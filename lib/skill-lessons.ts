@@ -53,6 +53,12 @@ export type SkillLessonContext = {
   sensitive: boolean;
   /** Mobile route prefix, e.g. "/spark/communication". */
   routeBase: string;
+  /**
+   * Prefix for the same skill run by another club. Prime members work through
+   * identical lessons on their own screens, so their notifications have to
+   * point at `/prime/...` rather than `/pulse/...`.
+   */
+  primeRouteBase?: string;
   /** Notification `type` value. */
   notifyType: string;
   /** Skill-specific season summary that bumps the card version when saved. */
@@ -69,6 +75,15 @@ export type SkillLessonContext = {
 };
 
 type Resolved = NonNullable<Awaited<ReturnType<typeof requireSparkCouple>>>;
+
+/**
+ * Which club's screens a pair's notifications open. The Pulse pair resolver
+ * reports the club it authenticated, so a Prime pair never lands on Pulse.
+ */
+function routeBaseOf(ctx: SkillLessonContext, resolved: Resolved): string {
+  const club = (resolved as { club?: string }).club;
+  return club === "prime" && ctx.primeRouteBase ? ctx.primeRouteBase : ctx.routeBase;
+}
 
 export async function skillLessonGET(
   request: NextRequest,
@@ -144,7 +159,7 @@ export async function skillLessonPOST(
     const doneAtKey = iAmA ? "doneAtA" : "doneAtB";
     const dataKey = iAmA ? "dataA" : "dataB";
     const extraKey = iAmA ? "extraA" : "extraB";
-    const lessonRoute = `${ctx.routeBase}/lesson/${lesson.id}`;
+    const lessonRoute = `${routeBaseOf(ctx, resolved)}/lesson/${lesson.id}`;
 
     const wasComplete = Boolean(
       await db
@@ -847,6 +862,6 @@ async function maybeRemindChallenge(
           title: "Appreciation challenge",
           body: "Today's appreciation is waiting — tell your spouse one specific thing you noticed.",
         }),
-    data: { route: `${ctx.routeBase}/lesson/${lesson.id}` },
+    data: { route: `${routeBaseOf(ctx, resolved)}/lesson/${lesson.id}` },
   });
 }

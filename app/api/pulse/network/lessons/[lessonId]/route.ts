@@ -19,6 +19,7 @@ const context: SkillLessonContext = {
   cardId: PULSE_NETWORK_CARD,
   sensitive: true,
   routeBase: "/pulse/network",
+  primeRouteBase: "/prime/network",
   notifyType: "pulse_network",
   seasonSummaryId: PULSE_NETWORK_SEASON_SUMMARY,
   ensureDefaults: ensurePulseNetworkDefaults,

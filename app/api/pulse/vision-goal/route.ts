@@ -34,8 +34,25 @@ function addThreeYears(date: Date) {
   ));
 }
 
-function memberName(user: any): string {
-  return user?.name ?? "Pulse member";
+/** Prime runs the same vision flow on its own partner links; the client says
+ *  which club it is acting for and the membership gate proves it. */
+type VisionClub = "pulse" | "prime";
+
+function visionClubOf(request: NextRequest): VisionClub {
+  return request.nextUrl.searchParams.get("club") === "prime" ? "prime" : "pulse";
+}
+
+/** Links written before clubs existed are Pulse rows. */
+function clubFilter(club: VisionClub) {
+  return club === "pulse" ? { $in: ["pulse", null] } : club;
+}
+
+function memberLabel(club: VisionClub) {
+  return club === "prime" ? "Prime" : "Pulse";
+}
+
+function memberName(user: any, club: VisionClub): string {
+  return user?.name ?? `${memberLabel(club)} member`;
 }
 
 function createInviteCode() {
@@ -79,6 +96,7 @@ function errorJson(error: string, status: number, headers: Record<string, string
 }
 
 async function requirePulseMember(request: NextRequest) {
+  const club = visionClubOf(request);
   const session = await resolveSession(request);
   if (!session) return { response: errorJson("Sign in to use this skill.", 401) };
 
@@ -87,14 +105,17 @@ async function requirePulseMember(request: NextRequest) {
   if (!user) return { response: errorJson("Your account could not be found.", 401) };
 
   const membership = await getLatestMembership(user._id.toString());
-  if (membership?.status !== "active" || membership.clubSlug !== "pulse") {
+  if (membership?.status !== "active" || membership.clubSlug !== club) {
     return {
-      response: errorJson("You and your accountability partners must be active Pulse Club members.", 403),
+      response: errorJson(
+        `You and your accountability partners must be active ${memberLabel(club)} Club members.`,
+        403,
+      ),
     };
   }
 
   await ensureIndexes(db);
-  return { db, user };
+  return { db, user, club };
 }
 
 function serializePlan(doc: any) {
@@ -140,17 +161,18 @@ export async function GET(request: NextRequest) {
     const access = await requirePulseMember(request);
     if ("response" in access) return access.response;
 
-    const { db, user } = access;
+    const { db, user, club } = access;
     const userId = user._id.toString();
     const [plan, links, invitations, incoming] = await Promise.all([
       db.collection(PLAN_COLLECTION).findOne({ userId }),
-      db.collection(LINK_COLLECTION).find({ ownerId: userId, status: "accepted" }).toArray(),
+      db.collection(LINK_COLLECTION).find({ ownerId: userId, status: "accepted", club: clubFilter(club) }).toArray(),
       db.collection(LINK_COLLECTION).find({
         ownerId: userId,
         status: "pending",
+        club: clubFilter(club),
         expiresAt: { $gt: now() },
       }).sort({ createdAt: 1 }).toArray(),
-      db.collection(LINK_COLLECTION).find({ partnerId: userId, status: "accepted" }).toArray(),
+      db.collection(LINK_COLLECTION).find({ partnerId: userId, status: "accepted", club: clubFilter(club) }).toArray(),
     ]);
 
     const partners = await Promise.all(
@@ -159,7 +181,7 @@ export async function GET(request: NextRequest) {
         return {
           linkId: String(link._id),
           userId: link.partnerId,
-          name: memberName(partner),
+          name: memberName(partner, club),
           acceptedAt: link.acceptedAt,
         };
       }),
@@ -173,7 +195,7 @@ export async function GET(request: NextRequest) {
         ]);
         return {
           linkId: String(link._id),
-          ownerName: memberName(owner),
+          ownerName: memberName(owner, club),
           plan: serializePlan(ownerPlan),
         };
       }),
@@ -201,7 +223,7 @@ export async function POST(request: NextRequest) {
     const access = await requirePulseMember(request);
     if ("response" in access) return access.response;
 
-    const { db, user } = access;
+    const { db, user, club } = access;
     const userId = user._id.toString();
     const body = (await request.json().catch(() => ({}))) as {
       action?: string;
@@ -325,7 +347,11 @@ export async function POST(request: NextRequest) {
         return errorJson("Save your vision and guiding words before completing the lesson.", 409);
       }
       if (body.lessonId === "goal") {
-        const partnerCount = await links.countDocuments({ ownerId: userId, status: "accepted" });
+        const partnerCount = await links.countDocuments({
+          ownerId: userId,
+          status: "accepted",
+          club: clubFilter(club),
+        });
         if (!currentPlan?.goal || partnerCount < 2) {
           return errorJson("Save your three-year goal and link at least two Pulse accountability partners first.", 409);
         }
@@ -353,6 +379,7 @@ export async function POST(request: NextRequest) {
           _id: new ObjectId(),
           ownerId: userId,
           code: createInviteCode(),
+          club,
           status: "pending",
           createdAt: timestamp,
           expiresAt,
@@ -382,18 +409,23 @@ export async function POST(request: NextRequest) {
       const invitation = await links.findOne({
         code,
         status: "pending",
+        club: clubFilter(club),
         expiresAt: { $gt: timestamp },
       });
       if (!invitation) return errorJson("This code is invalid, expired, or already used.", 404);
       if (invitation.ownerId === userId) return errorJson("You cannot accept your own invitation.", 400);
       const inviterMembership = await getLatestMembership(invitation.ownerId);
-      if (inviterMembership?.status !== "active" || inviterMembership.clubSlug !== "pulse") {
-        return errorJson("The inviter must be an active Pulse Club member.", 403);
+      if (inviterMembership?.status !== "active" || inviterMembership.clubSlug !== club) {
+        return errorJson(
+          `The inviter must be an active ${memberLabel(club)} Club member.`,
+          403,
+        );
       }
       const existingLink = await links.findOne({
         ownerId: invitation.ownerId,
         partnerId: userId,
         status: "accepted",
+        club: clubFilter(club),
       });
       if (existingLink) return errorJson("You are already this member's accountability partner.", 409);
       let result;
@@ -422,7 +454,10 @@ export async function POST(request: NextRequest) {
       if (result.modifiedCount !== 1) {
         return errorJson("This invitation has already been used or expired.", 409);
       }
-      return json({ accepted: true, ownerName: memberName(await resolveUserDoc(db, invitation.ownerId)) });
+      return json({
+        accepted: true,
+        ownerName: memberName(await resolveUserDoc(db, invitation.ownerId), club),
+      });
     }
 
     if (action === "cancelInvite") {
@@ -433,6 +468,7 @@ export async function POST(request: NextRequest) {
           _id: new ObjectId(invitationId),
           ownerId: userId,
           status: "pending",
+          club: clubFilter(club),
         },
         { $set: { status: "cancelled", updatedAt: timestamp } },
       );
@@ -446,13 +482,15 @@ export async function POST(request: NextRequest) {
       const link = await links.findOne({
         _id: new ObjectId(linkId),
         status: "accepted",
+        club: clubFilter(club),
         $or: [{ ownerId: userId }, { partnerId: userId }],
-      }, { projection: { ownerId: 1 } });
+      }, { projection: { ownerId: 1, club: 1 } });
       if (!link) return errorJson("Partner link not found.", 404);
       const result = await links.updateOne(
         {
           _id: new ObjectId(linkId),
           status: "accepted",
+          club: clubFilter(club),
           $or: [{ ownerId: userId }, { partnerId: userId }],
         },
         { $set: { status: "revoked", revokedAt: timestamp, updatedAt: timestamp } },
@@ -461,6 +499,7 @@ export async function POST(request: NextRequest) {
       const remainingPartners = await links.countDocuments({
         ownerId: link.ownerId,
         status: "accepted",
+        club: clubFilter(club),
       });
       if (remainingPartners < 2) {
         await plans.updateOne(

@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   try {
     const base = await requirePulseStressUser(request);
     if ("response" in base) return base.response;
-    const pair = await getPulseStressPairState(base.db, base.user);
+    const pair = await getPulseStressPairState(base.db, base.user, base.club);
     return json({ data: pair });
   } catch (error) {
     console.error("GET /api/pulse/stress/partners error:", error);
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
   try {
     const base = await requirePulseStressUser(request);
     if ("response" in base) return base.response;
-    const { db, user } = base;
+    const { db, user, club } = base;
     const me = user._id.toString();
 
     const body = (await request.json().catch(() => ({}))) as {
@@ -39,19 +39,19 @@ export async function POST(request: NextRequest) {
     const action = typeof body.action === "string" ? body.action : "";
 
     if (action === "createInvite") {
-      const code = await createPulseStressInvite(db, me);
+      const code = await createPulseStressInvite(db, me, club);
       return json({ data: { ok: true, code } });
     }
     if (action === "acceptInvite") {
-      const result = await acceptPulseStressInvite(db, user, String(body.code ?? ""));
+      const result = await acceptPulseStressInvite(db, user, String(body.code ?? ""), club);
       return json({ data: { ok: true, ownerName: result.ownerName } });
     }
     if (action === "cancelInvite") {
-      await cancelPulseStressInvite(db, me, String(body.invitationId ?? ""));
+      await cancelPulseStressInvite(db, me, String(body.invitationId ?? ""), club);
       return json({ data: { ok: true } });
     }
     if (action === "removePartner") {
-      await removePulseStressPartner(db, me);
+      await removePulseStressPartner(db, me, club);
       return json({ data: { ok: true } });
     }
 
