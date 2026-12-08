@@ -4,6 +4,7 @@ import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/community-auth";
 import {
   applyAttendance,
+  canEditMinutes,
   composeMinutesSummary,
   formatBoardDate,
   listBoardMembers,
@@ -43,7 +44,7 @@ export async function GET(
       return NextResponse.json({ error: "Minutes not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ data: serializeMinutes(minutes) });
+    return NextResponse.json({ data: serializeMinutes(minutes, admin.id) });
   } catch {
     return NextResponse.json(
       { error: "Failed to load the minutes" },
@@ -80,6 +81,13 @@ export async function PATCH(
       .findOne({ _id: new ObjectId(id) });
     if (!minutes) {
       return NextResponse.json({ error: "Minutes not found" }, { status: 404 });
+    }
+
+    if (!canEditMinutes(minutes, admin.id)) {
+      return NextResponse.json(
+        { error: "Only the secretary who published these minutes can edit them." },
+        { status: 403 },
+      );
     }
 
     const body = await request.json().catch(() => ({}));
@@ -158,7 +166,7 @@ export async function PATCH(
       .collection("board_minutes")
       .findOne({ _id: minutes._id });
 
-    return NextResponse.json({ data: serializeMinutes(updated) });
+    return NextResponse.json({ data: serializeMinutes(updated, admin.id) });
   } catch {
     return NextResponse.json(
       { error: "Failed to update the minutes" },
@@ -194,6 +202,13 @@ export async function DELETE(
       .findOne({ _id: new ObjectId(id) });
     if (!minutes) {
       return NextResponse.json({ error: "Minutes not found" }, { status: 404 });
+    }
+
+    if (!canEditMinutes(minutes, admin.id)) {
+      return NextResponse.json(
+        { error: "Only the secretary who published these minutes can remove them." },
+        { status: 403 },
+      );
     }
 
     await db.collection("board_minutes").deleteOne({ _id: minutes._id });

@@ -292,7 +292,17 @@ export function taskCounts(items: BoardActionItem[]) {
   };
 }
 
-export function serializeMinutes(doc: any) {
+/**
+ * Minutes are the publisher's record: only the admin who logged them may
+ * correct or withdraw them. Rows written before the publisher was recorded
+ * have no owner, so they stay open to the board instead of locking the archive.
+ */
+export function canEditMinutes(doc: any, viewerId: string): boolean {
+  const owner = String(doc?.publishedBy || "");
+  return !owner || owner === viewerId;
+}
+
+export function serializeMinutes(doc: any, viewerId: string) {
   const actionItems: BoardActionItem[] = Array.isArray(doc?.actionItems)
     ? doc.actionItems.map((t: any) => ({
         taskId: String(t.taskId || ""),
@@ -321,6 +331,7 @@ export function serializeMinutes(doc: any) {
     actionItems,
     createdAt: iso(doc.createdAt),
     updatedAt: iso(doc.updatedAt),
+    canEdit: canEditMinutes(doc, viewerId),
     counts: taskCounts(actionItems),
   };
 }

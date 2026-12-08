@@ -104,7 +104,7 @@ export async function PATCH(
               status: updatedTask.status,
             }
           : null,
-        counts: serializeMinutes(updated).counts,
+        counts: serializeMinutes(updated, session.id).counts,
       },
     });
   } catch {

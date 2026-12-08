@@ -1,0 +1,4668 @@
+{
+  "_id": "6ac3e886bd8056f339950982",
+  "id": "framework",
+  "clubs": [
+    {
+      "slug": "surge",
+      "name": "Surge",
+      "ageRange": "17–21 yrs",
+      "skills": [
+        {
+          "id": "surge_01_money_mastery",
+          "name": "Smart Saver: The Launch Fund",
+          "icon": "wallet",
+          "type": "Compulsory",
+          "description": "Learn to manage real income from Relate Projects and route it into a locked savings fund for university, college, or accredited certifications.",
+          "output": "An active bank account with a dedicated University Fund, a working monthly budget, and a completed CV.",
+          "detail": {
+            "learningProvider": "RelateWorld Smart Saver curriculum",
+            "appFeatures": [
+              "University Tuition Calculator",
+              "Locked Savings Tracker (Goal vs. Saved)",
+              "Real-World Budget Planner",
+              "Income Routing (Auto-transfer project earnings)"
+            ],
+            "launchFund": {
+              "goalName": "University Fund",
+              "targetAmount": 8000,
+              "autoRouting": "100% of earnings from Relate Projects are routed here.",
+              "disbursementRule": "Requires proof of university/certificate registration."
+            },
+            "pathways": {
+              "sproutGraduate": "Advanced budgeting, understanding payslips, opening a dedicated University Savings Account, tracking projected tuition costs.",
+              "directEntrant": "Needs vs wants, basic budgeting, opening a bank account, and setting up the University Savings Account."
+            }
+          },
+          "levels": [
+            {
+              "id": "1",
+              "name": "Learning",
+              "levelNumber": 1,
+              "color": "#3B82F6",
+              "colorDark": "#1E40AF",
+              "description": "Learn the core skills — tracked module by module.",
+              "requirements": [
+                {
+                  "text": "Money mastery: budgeting, payslips and cash-flow basics.",
+                  "criteria": [
+                    "Completes the budgeting module",
+                    "Explains needs vs wants with own examples",
+                    "Builds a monthly budget from a real payslip"
+                  ]
+                },
+                {
+                  "text": "University Savings Account: open and fund it.",
+                  "criteria": [
+                    "Opens a dedicated savings account",
+                    "Sets a tuition goal with target amount and date",
+                    "Records the first deposit into the University Fund"
+                  ]
+                },
+                {
+                  "text": "Tuition & certification planning.",
+                  "criteria": [
+                    "Lists 3 possible courses or certifications with costs",
+                    "Tracks projected tuition in the Tuition Calculator",
+                    "Knows the withdrawal rule: proof of registration"
+                  ]
+                },
+                {
+                  "text": "Income routing & real-world budget.",
+                  "criteria": [
+                    "Routes project earnings automatically",
+                    "Updates the Real-World Budget Planner monthly",
+                    "Compares actual vs planned spending"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/smart-saver.jpg"
+        },
+        {
+          "id": "surge_02_freelance_design",
+          "name": "Graphic Design (Affinity)",
+          "icon": "document-text",
+          "type": "Elective",
+          "description": "Learn design, apply skills through paid Relate Projects, and route earnings to the University Fund.",
+          "output": "Professional portfolio, proof of paid client work, and a boosted University Fund.",
+          "detail": {
+            "tools": [
+              "Affinity Designer"
+            ],
+            "learningProvider": "Affinity Designer curriculum",
+            "appFeatures": [
+              "Fast-Track Bridge Tracker",
+              "Client Brief Board",
+              "Invoice Generator",
+              "Portfolio Publisher"
+            ],
+            "projects": [
+              {
+                "title": "Design flyers for RelateWorld sports events",
+                "tier": "Tier 1 (Beginner)",
+                "fee": "R150"
+              },
+              {
+                "title": "RelateWorld branding project",
+                "tier": "Tier 2 (Intermediate)",
+                "fee": "R500"
+              },
+              {
+                "title": "Mentor junior Sprout designers",
+                "tier": "Tier 2 (Intermediate)",
+                "fee": "R350"
+              }
+            ],
+            "unlockRule": "Complete the Learning phase to unlock paid client projects.",
+            "launchFund": {
+              "goalName": "University Fund",
+              "targetAmount": 8000,
+              "autoRouting": "100% of earnings from Relate Projects are routed here.",
+              "disbursementRule": "Requires proof of university/certificate registration."
+            },
+            "pathways": {
+              "sproutGraduate": "Bridge skipped — advanced Affinity, pricing, contracts, portfolio curation. Unlocks the RelateWorld branding project and mentoring junior Sprout designers.",
+              "directEntrant": "Fast-track bridge first (6 weeks): Affinity basics, colour theory, typography — then pricing, contracts and portfolio curation. Unlocks designing flyers for RelateWorld sports events."
+            }
+          },
+          "levels": [
+            {
+              "id": "1",
+              "name": "Learning",
+              "levelNumber": 1,
+              "color": "#3B82F6",
+              "colorDark": "#1E40AF",
+              "description": "Learn the core skills — tracked module by module.",
+              "requirements": [
+                {
+                  "text": "Affinity foundations: vector tools, shapes and layers.",
+                  "criteria": [
+                    "Draws shapes with the pen and shape tools",
+                    "Builds a composition using layers",
+                    "Exports a design as PNG and SVG"
+                  ]
+                },
+                {
+                  "text": "Colour theory & typography.",
+                  "criteria": [
+                    "Builds a 2-colour palette with a contrast check",
+                    "Sets a type scale for headings and body",
+                    "Applies both to a sample poster"
+                  ]
+                },
+                {
+                  "text": "Pricing, contracts & portfolio curation.",
+                  "criteria": [
+                    "Writes a simple rate card",
+                    "Uses a one-page client contract",
+                    "Publishes 3 portfolio pieces"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Relate Projects",
+              "levelNumber": 2,
+              "color": "#60A5FA",
+              "colorDark": "#1E3A8A",
+              "description": "Apply skills on real paid Relate Projects.",
+              "requirements": [
+                {
+                  "text": "Design flyers for RelateWorld sports events.",
+                  "criteria": [
+                    "Designs 2 event flyers",
+                    "Gets sign-off from the club lead",
+                    "Delivers print-ready files"
+                  ]
+                },
+                {
+                  "text": "RelateWorld branding project.",
+                  "criteria": [
+                    "Delivers a logo and brand kit",
+                    "Documents colours, fonts and usage",
+                    "Gets sign-off from the club lead"
+                  ]
+                },
+                {
+                  "text": "Mentor junior Sprout designers.",
+                  "criteria": [
+                    "Runs 2 mentoring sessions",
+                    "Reviews 2 junior designs with written feedback",
+                    "Logs the sessions with the club leader"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Launch",
+              "levelNumber": 3,
+              "color": "#93C5FD",
+              "colorDark": "#2563EB",
+              "description": "Launch: qualification, registration, or paying work.",
+              "requirements": [
+                {
+                  "text": "Register the design business or enrol in a design qualification.",
+                  "criteria": [
+                    "Chooses CIPC registration or a course",
+                    "Compiles the needed documents",
+                    "Completes registration or enrolment"
+                  ]
+                },
+                {
+                  "text": "First paying client outside RelateWorld.",
+                  "criteria": [
+                    "Pitches to 1 external client",
+                    "Delivers the paid brief",
+                    "Routes the fee to the University Fund"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/web-design.jpg"
+        },
+        {
+          "id": "surge_03_build_and_ship",
+          "name": "Software & Web Development",
+          "icon": "code-slash",
+          "type": "Elective",
+          "description": "Learn to code, build live tools, and route earnings to the University Fund.",
+          "output": "A functioning, deployed technical tool, and a boosted University Fund.",
+          "detail": {
+            "tools": [
+              "The Odin Project",
+              "VS Code",
+              "GitHub",
+              "Next.js",
+              "PostgreSQL"
+            ],
+            "learningProvider": "The Odin Project (Full Stack JavaScript)",
+            "appFeatures": [
+              "Fast-Track Bridge Tracker",
+              "GitHub Portfolio Sync",
+              "Bug Bounty Board",
+              "Deployment Checklist"
+            ],
+            "projects": [
+              {
+                "title": "Build a landing page for a local business",
+                "tier": "Tier 2 (Advanced)",
+                "fee": "R800"
+              },
+              {
+                "title": "Build the sports fixture generator",
+                "tier": "Tier 2 (Advanced)",
+                "fee": "R500"
+              },
+              {
+                "title": "Fix RelateWorld app bugs",
+                "tier": "Tier 1 (Beginner)",
+                "fee": "R150"
+              }
+            ],
+            "unlockRule": "Complete the Learning phase to unlock paid build projects.",
+            "launchFund": {
+              "goalName": "University Fund",
+              "targetAmount": 8000,
+              "autoRouting": "100% of earnings from Relate Projects are routed here.",
+              "disbursementRule": "Requires proof of university/certificate registration."
+            },
+            "pathways": {
+              "sproutGraduate": "Bridge skipped — Git/GitHub, advanced JS, React/Node, deployment. Unlocks the sports fixture generator and RelateWorld bug fixes.",
+              "directEntrant": "Fast-track bridge first (8 weeks): HTML, CSS, basic JavaScript — then Git/GitHub, React/Node and deployment. Unlocks a landing page for a local business."
+            }
+          },
+          "levels": [
+            {
+              "id": "1",
+              "name": "Learning",
+              "levelNumber": 1,
+              "color": "#3B82F6",
+              "colorDark": "#1E40AF",
+              "description": "Learn the core skills — tracked module by module.",
+              "requirements": [
+                {
+                  "text": "HTML, CSS & JavaScript foundations.",
+                  "criteria": [
+                    "Builds a multi-page layout",
+                    "Writes functions and arrays in JS",
+                    "Styles a page with responsive CSS"
+                  ]
+                },
+                {
+                  "text": "Git/GitHub & collaborative code.",
+                  "criteria": [
+                    "Creates and branches a repo",
+                    "Merges a pull request",
+                    "Pushes a finished project to GitHub"
+                  ]
+                },
+                {
+                  "text": "React/Node & deployment.",
+                  "criteria": [
+                    "Builds a React component with state",
+                    "Serves data from a Node endpoint",
+                    "Deploys the app and shares the live URL"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Relate Projects",
+              "levelNumber": 2,
+              "color": "#60A5FA",
+              "colorDark": "#1E3A8A",
+              "description": "Apply skills on real paid Relate Projects.",
+              "requirements": [
+                {
+                  "text": "Build a landing page for a local business.",
+                  "criteria": [
+                    "Collects the client brief",
+                    "Builds and deploys the page",
+                    "Gets client sign-off"
+                  ]
+                },
+                {
+                  "text": "Build the sports fixture generator.",
+                  "criteria": [
+                    "Models the fixture data",
+                    "Generates a full round of fixtures",
+                    "Shares the tool with the club"
+                  ]
+                },
+                {
+                  "text": "Fix RelateWorld app bugs.",
+                  "criteria": [
+                    "Reproduces 2 reported bugs",
+                    "Ships the fixes with a pull request",
+                    "Confirms the fixes in production"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Launch",
+              "levelNumber": 3,
+              "color": "#93C5FD",
+              "colorDark": "#2563EB",
+              "description": "Launch: qualification, registration, or paying work.",
+              "requirements": [
+                {
+                  "text": "Deployment checklist: ship and monitor.",
+                  "criteria": [
+                    "Sets up a custom domain or subdomain",
+                    "Configures error monitoring",
+                    "Documents the setup for handover"
+                  ]
+                },
+                {
+                  "text": "Portfolio & pathway next step.",
+                  "criteria": [
+                    "Publishes 3 GitHub projects",
+                    "Presents the deployed tool",
+                    "Routes earnings to the University Fund"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/software-engineer.jpg"
+        },
+        {
+          "id": "surge_04_data_for_decisions",
+          "name": "Data Science",
+          "icon": "trending-up",
+          "type": "Elective",
+          "description": "Learn data analysis, solve real problems, and route earnings to the University Fund.",
+          "output": "A real analysis presented to the club, and a boosted University Fund.",
+          "detail": {
+            "tools": [
+              "Python",
+              "pandas",
+              "Google Sheets",
+              "Data visualization"
+            ],
+            "learningProvider": "Cisco NetAcad · Introduction to Data Science (free)",
+            "learningUrl": "https://www.netacad.com/courses/introduction-data-science?courseLang=en-US",
+            "appFeatures": [
+              "Fast-Track Bridge Tracker",
+              "Survey Builder",
+              "Report Template Generator"
+            ],
+            "projects": [
+              {
+                "title": "Analyse sports league attendance",
+                "tier": "Tier 1 (Beginner)",
+                "fee": "R150"
+              },
+              {
+                "title": "Track and analyse Smart Saver trends for Sprout",
+                "tier": "Tier 1 (Beginner)",
+                "fee": "R150"
+              },
+              {
+                "title": "Build sponsor impact reports",
+                "tier": "Tier 2 (Advanced)",
+                "fee": "R500"
+              }
+            ],
+            "unlockRule": "Complete the Learning phase to unlock paid data projects.",
+            "launchFund": {
+              "goalName": "University Fund",
+              "targetAmount": 8000,
+              "autoRouting": "100% of earnings from Relate Projects are routed here.",
+              "disbursementRule": "Requires proof of university/certificate registration."
+            },
+            "pathways": {
+              "sproutGraduate": "Bridge skipped — advanced Python (pandas), data cleaning, visualization. Unlocks sports league attendance analysis and sponsor impact reports.",
+              "directEntrant": "Fast-track bridge first (6 weeks): spreadsheet formulas, basic statistics, intro to Python — then data cleaning and visualization (matplotlib). Unlocks Smart Saver trend tracking."
+            }
+          },
+          "levels": [
+            {
+              "id": "1",
+              "name": "Learning",
+              "levelNumber": 1,
+              "color": "#3B82F6",
+              "colorDark": "#1E40AF",
+              "description": "Learn the core skills — tracked module by module.",
+              "requirements": [
+                {
+                  "text": "Spreadsheets & basic statistics.",
+                  "criteria": [
+                    "Builds pivot tables and charts",
+                    "Calculates mean, median and spread",
+                    "Explains one misleading chart"
+                  ]
+                },
+                {
+                  "text": "Python data cleaning with pandas.",
+                  "criteria": [
+                    "Loads a CSV into pandas",
+                    "Cleans missing and duplicate rows",
+                    "Filters and aggregates a dataset"
+                  ]
+                },
+                {
+                  "text": "Visualization & presenting insights.",
+                  "criteria": [
+                    "Builds 3 chart types with matplotlib",
+                    "Writes a 3-sentence takeaway per chart",
+                    "Presents findings to a partner"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Relate Projects",
+              "levelNumber": 2,
+              "color": "#60A5FA",
+              "colorDark": "#1E3A8A",
+              "description": "Apply skills on real paid Relate Projects.",
+              "requirements": [
+                {
+                  "text": "Analyse sports league attendance.",
+                  "criteria": [
+                    "Collects attendance data",
+                    "Finds 2 trends in the data",
+                    "Shares a one-page summary"
+                  ]
+                },
+                {
+                  "text": "Track and analyse Smart Saver trends for Sprout.",
+                  "criteria": [
+                    "Compiles the savings data",
+                    "Identifies seasonal patterns",
+                    "Recommends 1 savings change"
+                  ]
+                },
+                {
+                  "text": "Build sponsor impact reports.",
+                  "criteria": [
+                    "Calculates the key sponsor metrics",
+                    "Builds the report template",
+                    "Delivers the report to sponsors"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Launch",
+              "levelNumber": 3,
+              "color": "#93C5FD",
+              "colorDark": "#2563EB",
+              "description": "Launch: qualification, registration, or paying work.",
+              "requirements": [
+                {
+                  "text": "Real analysis presented to the club.",
+                  "criteria": [
+                    "Frames a business question",
+                    "Delivers the analysis deck",
+                    "Receives club feedback"
+                  ]
+                },
+                {
+                  "text": "Accredited certificate or paid data work.",
+                  "criteria": [
+                    "Completes the Cisco NetAcad course",
+                    "Earns the certificate or completes a paid brief",
+                    "Routes earnings to the University Fund"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/python.jpg"
+        },
+        {
+          "id": "surge_05_video_editing",
+          "name": "Video Editing & YouTube Channel Production",
+          "icon": "videocam",
+          "type": "Elective",
+          "description": "Create and grow a small team YouTube channel through storytelling, filming, editing, publishing, analytics, and responsible monetisation.",
+          "output": "A verified team YouTube channel, one published show or series, three edited videos, and a repeatable monthly production plan.",
+          "detail": {
+            "tools": [
+              "CapCut",
+              "Adobe Premiere Pro",
+              "DaVinci Resolve",
+              "YouTube Studio",
+              "Google Workspace"
+            ],
+            "learningProvider": "YouTube Creator Academy",
+            "learningUrl": "https://creatoracademy.youtube.com/",
+            "appFeatures": [
+              "Channel Focus Selector",
+              "Team Production Board",
+              "Video Publishing Checklist",
+              "Copyright and Safety Check",
+              "YouTube Analytics Review"
+            ],
+            "projects": [
+              {
+                "title": "Produce a three-video club series",
+                "tier": "Tier 1 (Beginner)",
+                "fee": "R150 per published video"
+              },
+              {
+                "title": "Create an event highlight reel",
+                "tier": "Tier 2 (Intermediate)",
+                "fee": "R350"
+              },
+              {
+                "title": "Build and manage a sponsor-ready channel",
+                "tier": "Tier 3 (Advanced)",
+                "fee": "R750"
+              }
+            ],
+            "unlockRule": "Complete the learning and safety checks before publishing a public channel.",
+            "launchFund": {
+              "goalName": "University Fund",
+              "targetAmount": 8000,
+              "autoRouting": "Eligible project earnings are routed according to the Smart Saver 60/40 payout rules.",
+              "disbursementRule": "Requires proof of university or accredited certificate registration."
+            },
+            "pathways": {
+              "sproutGraduate": "Advanced storytelling, editing workflows, audience retention, thumbnails, analytics, sponsorships, and team leadership.",
+              "directEntrant": "Fast-track bridge first: camera basics, file organisation, simple cuts, titles, captions, copyright, and safe publishing."
+            }
+          },
+          "levels": [
+            {
+              "id": "1",
+              "name": "Learning",
+              "levelNumber": 1,
+              "color": "#3B82F6",
+              "colorDark": "#1E40AF",
+              "description": "Learn safe, repeatable video production and run a four-to-five-member channel team.",
+              "requirements": [
+                {
+                  "text": "Choose a channel focus and audience.",
+                  "criteria": [
+                    "Selects a channel niche such as sport, education, lifestyle, culture, comedy, gaming, news, music, or entrepreneurship",
+                    "Defines a target audience and weekly value promise",
+                    "Records the focus and two content pillars in the team production plan"
+                  ]
+                },
+                {
+                  "text": "Learn the edit and publish workflow.",
+                  "criteria": [
+                    "Creates a rough cut with clear story structure",
+                    "Adds clean titles, music, transitions, captions, and safe thumbnails",
+                    "Publishes one video only after passing the content and copyright checklist"
+                  ]
+                },
+                {
+                  "text": "Create responsibly with a small team.",
+                  "criteria": [
+                    "Joins a channel team of four to five verified club members",
+                    "Completes assigned roles for scripting, filming, editing, and publishing",
+                    "Obtains consent before recording or publishing identifiable people"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Production",
+              "levelNumber": 2,
+              "color": "#F59E0B",
+              "colorDark": "#B45309",
+              "description": "Produce consistent videos for the channel and real RelateWorld projects.",
+              "requirements": [
+                {
+                  "text": "Run a repeatable production cycle.",
+                  "criteria": [
+                    "Plans at least three videos in advance",
+                    "Tracks scripts, files, feedback, approvals, and publish dates",
+                    "Completes the series on schedule"
+                  ]
+                },
+                {
+                  "text": "Improve quality and audience retention.",
+                  "criteria": [
+                    "Reviews watch time, retention, traffic, and viewer feedback",
+                    "Tests a better hook, thumbnail, or title",
+                    "Explains two data-backed improvements for the next video"
+                  ]
+                },
+                {
+                  "text": "Deliver paid project work.",
+                  "criteria": [
+                    "Accepts a role or brief through RelateWorld",
+                    "Passes the client review",
+                    "Records project earnings and routes the approved payout split"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Channel leadership",
+              "levelNumber": 3,
+              "color": "#22C55E",
+              "colorDark": "#15803D",
+              "description": "Lead a sustainable channel team and earn through approved channel work.",
+              "requirements": [
+                {
+                  "text": "Build a brand and monthly schedule.",
+                  "criteria": [
+                    "Defines channel positioning and visual identity",
+                    "Creates a 30-day content calendar",
+                    "Sets upload frequency the team can sustain"
+                  ]
+                },
+                {
+                  "text": "Manage the team and channel assets.",
+                  "criteria": [
+                    "Assigns producer, editor, script, presenter, and thumbnail owners",
+                    "Uses approved access and shared asset-storage practices",
+                    "Documents handover and account recovery information"
+                  ]
+                },
+                {
+                  "text": "Complete the monetisation pathway.",
+                  "criteria": [
+                    "Uses only original or licensed assets",
+                    "Separates channel, sponsorship, and member income records",
+                    "Publishes three approved videos and presents a channel growth report"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/video-editing.jpg"
+        }
+      ]
+    },
+    {
+      "slug": "pulse",
+      "name": "Pulse",
+      "ageRange": "21–33 yrs",
+      "skills": [
+        {
+          "id": "pulse_smart_saver",
+          "name": "Smart Saver",
+          "icon": "wallet",
+          "type": "Compulsory",
+          "description": "Nine short, self-paced lessons that turn tracking into a budget, a safety net and a 12-month plan.",
+          "image": "https://relateworld.org/images/skills/smart-saver-hands.jpg",
+          "output": "A saved budget, a payday savings amount, a R1,000 emergency fund plan, one short-term goal and a December pot.",
+          "detail": {
+            "tools": [
+              "30-day spending tracker",
+              "Budget builder",
+              "Goal and pot builders",
+              "Monthly check-in"
+            ],
+            "appFeatures": [
+              "Spending tracker",
+              "My plan",
+              "Badge progress"
+            ],
+            "learningProvider": "RelateWorld Smart Saver curriculum"
+          },
+          "levels": [
+            {
+              "id": "1",
+              "name": "Smart Saver",
+              "levelNumber": 1,
+              "color": "#00B4D8",
+              "colorDark": "#0284C7",
+              "description": "Work through the nine Smart Saver lessons at your own pace.",
+              "requirements": [
+                {
+                  "text": "Start the course.",
+                  "criteria": [
+                    "Opens Lesson 1",
+                    "Saves a guess of income and spending",
+                    "Starts the 30-day tracker"
+                  ]
+                },
+                {
+                  "text": "Track spending for 30 days.",
+                  "criteria": [
+                    "Logs spending on 30 days",
+                    "Tags each entry Need or Want"
+                  ]
+                },
+                {
+                  "text": "Build and save a budget.",
+                  "criteria": [
+                    "Confirms income and expenses",
+                    "Saves a Needs/Wants/Savings plan"
+                  ]
+                },
+                {
+                  "text": "Pay yourself first.",
+                  "criteria": [
+                    "Chooses a monthly savings amount",
+                    "Confirms a payday transfer"
+                  ]
+                },
+                {
+                  "text": "Set a short-term goal.",
+                  "criteria": [
+                    "Names a goal with an amount and date",
+                    "The monthly amount fits the budget"
+                  ]
+                },
+                {
+                  "text": "Start and grow an emergency fund.",
+                  "criteria": [
+                    "Sets the R1,000 first milestone",
+                    "Confirms one month of essentials",
+                    "Keeps the money separate"
+                  ]
+                },
+                {
+                  "text": "Plan for costs you can see coming.",
+                  "criteria": [
+                    "Ticks the planned costs that apply",
+                    "Creates a pot for each with a monthly amount"
+                  ]
+                },
+                {
+                  "text": "Review every month.",
+                  "criteria": [
+                    "Runs the 30-day results",
+                    "Picks a check-in day",
+                    "Confirms the 12-month plan"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pulse_three_year_vision",
+          "name": "My Three-Year Vision",
+          "icon": "compass",
+          "type": "Compulsory",
+          "description": "Shape an individual three-year vision, set one measurable goal, and build accountability with at least two Pulse Club partners.",
+          "output": "A saved personal vision, one 36-month goal, a progress record, and two accepted Pulse accountability partners.",
+          "detail": {
+            "tools": [
+              "Three-year vision builder",
+              "36-month goal planner",
+              "Accountability invitations",
+              "Progress log"
+            ],
+            "appFeatures": [
+              "Personal vision",
+              "Three-year goal",
+              "Pulse accountability partners"
+            ],
+            "learningProvider": "RelateWorld Pulse vision and goal curriculum"
+          },
+          "levels": [
+            {
+              "id": "2",
+              "name": "Vision & 3-Year Goals",
+              "levelNumber": 2,
+              "color": "#00B4D8",
+              "colorDark": "#0284C7",
+              "description": "Build an individual vision and work toward it with at least two Pulse accountability partners.",
+              "requirements": [
+                {
+                  "text": "Create a personal three-year vision.",
+                  "criteria": [
+                    "Writes an individual vision in their own words",
+                    "Chooses three or four guiding words"
+                  ]
+                },
+                {
+                  "text": "Set one measurable 36-month goal.",
+                  "criteria": [
+                    "Names one goal and a target amount",
+                    "Links it to a guiding word",
+                    "Saves the goal with a 36-month target date"
+                  ]
+                },
+                {
+                  "text": "Connect at least two accountability partners.",
+                  "criteria": [
+                    "Creates single-use invitation codes",
+                    "Links at least two active Pulse Club members"
+                  ]
+                },
+                {
+                  "text": "Record progress toward the goal.",
+                  "criteria": [
+                    "Saves progress updates",
+                    "Reviews progress with accountability partners"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pulse_stress_wellbeing",
+          "name": "Stress & Emotional Wellbeing",
+          "icon": "leaf",
+          "type": "Compulsory",
+          "description": "Nine monthly lessons with one accountability partner: notice stress early, learn what calms you, and build a shared Stress Card.",
+          "output": "A shared Stress Card, a calming habit, a support plan, and a monthly check-in rhythm with one Pulse accountability partner.",
+          "detail": {
+            "tools": [
+              "Monthly lessons",
+              "Shared Stress Card",
+              "Accountability partner invitation",
+              "Monthly check-in"
+            ],
+            "appFeatures": [
+              "Monthly lessons",
+              "Stress Card",
+              "Pulse accountability partner",
+              "Support options"
+            ],
+            "learningProvider": "RelateWorld Pulse stress and wellbeing curriculum"
+          },
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#00B4D8",
+              "colorDark": "#0284C7",
+              "description": "Notice stress and learn what calms each of you, with one accountability partner.",
+              "requirements": [
+                {
+                  "text": "Notice: recognise your stress signs and sources.",
+                  "criteria": [
+                    "Names 2 body signs of stress",
+                    "Names 1 regular stress source",
+                    "Agrees a monthly check-in"
+                  ]
+                },
+                {
+                  "text": "Calm: practise a calming skill and protect rest.",
+                  "criteria": [
+                    "Practises 1 calming skill weekly",
+                    "Plans 1 rest block",
+                    "Chooses 1 thing to let go of"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#22D3EE",
+              "colorDark": "#0E7490",
+              "description": "Understand thinking patterns and protect limits together.",
+              "requirements": [
+                {
+                  "text": "Reflect: notice thinking patterns kindly.",
+                  "criteria": [
+                    "Catches 1 unhelpful thought weekly",
+                    "Balances it with a truer thought",
+                    "Names 1 thinking habit"
+                  ]
+                },
+                {
+                  "text": "Balance: protect time and limits together.",
+                  "criteria": [
+                    "Agrees 1 weekly rest block",
+                    "Sets 1 limit on work or screens",
+                    "Reviews drains and recharges monthly"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#5EEAD4",
+              "colorDark": "#134E4A",
+              "description": "Support each other well and seek help early.",
+              "requirements": [
+                {
+                  "text": "Support: ask for and offer support.",
+                  "criteria": [
+                    "Shares how to support them",
+                    "Offers support weekly",
+                    "Knows when to get outside help"
+                  ]
+                },
+                {
+                  "text": "Sustain: keep a simple wellbeing rhythm.",
+                  "criteria": [
+                    "Keeps a daily calming habit",
+                    "Checks in on stress monthly",
+                    "Updates the Stress Card as life changes"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/pulse-stress-wellbeing.webp"
+        },
+        {
+          "id": "pulse_networking",
+          "name": "Networking",
+          "icon": "people",
+          "type": "Compulsory",
+          "description": "Nine monthly lessons with one accountability partner: reconnect with contacts you already have, keep a real professional contact list, and build a shared Network Card.",
+          "output": "An organised professional contact list, a clear self-introduction, a follow-up rhythm, and an Our Network Card agreed with one Pulse accountability partner.",
+          "detail": {
+            "tools": [
+              "Monthly lessons",
+              "Shared Network Card",
+              "Accountability partner invitation",
+              "Monthly check-in"
+            ],
+            "appFeatures": [
+              "Monthly lessons",
+              "Network Card",
+              "Pulse accountability partner",
+              "Sources and further reading"
+            ],
+            "learningProvider": "RelateWorld Pulse networking curriculum"
+          },
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#00B4D8",
+              "colorDark": "#0284C7",
+              "description": "Value genuine two-way relationships, reconnect with people you know, and organise your contacts.",
+              "requirements": [
+                {
+                  "text": "Reconnect: rebuild the professional relationships you already have.",
+                  "criteria": [
+                    "Lists 5 professional contacts they already know",
+                    "Sends 2 warm check-ins without a pitch",
+                    "Agrees a monthly check-in rhythm"
+                  ]
+                },
+                {
+                  "text": "Organise: keep a contact list you can actually use.",
+                  "criteria": [
+                    "Records who each contact is and how they know them",
+                    "Tracks useful context for their main circles",
+                    "Names one gap in their own circle"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#22D3EE",
+              "colorDark": "#0E7490",
+              "description": "Introduce yourself clearly, widen your circle on purpose, and give value before asking.",
+              "requirements": [
+                {
+                  "text": "Present: say who you are and what you are building.",
+                  "criteria": [
+                    "Shares a clear self-introduction with their partner",
+                    "Practises it once and takes feedback",
+                    "Names 2 strengths they can offer"
+                  ]
+                },
+                {
+                  "text": "Expand and give: reach one new circle and help first.",
+                  "criteria": [
+                    "Takes 1 realistic step into a new circle",
+                    "Offers 1 genuine piece of help with nothing attached",
+                    "Checks the result in with their partner"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#5EEAD4",
+              "colorDark": "#134E4A",
+              "description": "Stay present with follow-ups, ask well, and keep one light habit through the break.",
+              "requirements": [
+                {
+                  "text": "Follow up: keep connections warm without pressure.",
+                  "criteria": [
+                    "Keeps a follow-up rhythm for a month",
+                    "Sends short follow-ups that reference the last conversation",
+                    "Reviews which contacts went quiet"
+                  ]
+                },
+                {
+                  "text": "Ask: make clear asks that are easy to decline.",
+                  "criteria": [
+                    "Makes 1 specific ask with an easy no",
+                    "Thanks people whether they helped or not",
+                    "Chooses 1 habit to keep over summer"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/pulse-networking.webp"
+        }
+      ]
+    },
+    {
+      "slug": "prime",
+      "name": "Prime",
+      "ageRange": "33+",
+      "skills": [
+        {
+          "id": "prime_smart_saver",
+          "name": "Smart Saver: Family Resilience",
+          "icon": "wallet",
+          "type": "Compulsory",
+          "description": "Stretch limited household income, eliminate high-cost debt traps, build accessible emergency cushions, and leverage trusted community savings structures without falling victim to bank fees or financial scams.",
+          "output": "A 30-day family survival budget map, an active emergency cushion, a debt clearance roadmap, and an organised family vital-document audit.",
+          "detail": {
+            "tools": [
+              "60/20/20 Budget Map",
+              "Emergency Cushion Tracker",
+              "Stokvel Health Check",
+              "Debt Snowball Roadmap"
+            ],
+            "learningProvider": "RelateWorld Smart Saver curriculum",
+            "appFeatures": [
+              "30-Day Survival Budget Map",
+              "Emergency Cushion Tracker",
+              "Stokvel Checklist",
+              "Debt Tracker"
+            ]
+          },
+          "modules": [
+            {
+              "id": "prime_smart_saver_m1",
+              "trackCategory": "smart_saver",
+              "title": "Tight Household Cash Flow & Emergency Cushions",
+              "description": "Apply the 60/20/20 survival budget when essentials consume most income, buffer irregular earnings across lean months, build a R500–R1,500 emergency cushion in zero-fee accounts, and plug micro-leaks like store-card fees and costly money transfers.",
+              "order": 1,
+              "durationMinutes": 120,
+              "deliverableDescription": "30-day family survival budget map with an active Emergency Cushion target configured in the app."
+            },
+            {
+              "id": "prime_smart_saver_m2",
+              "trackCategory": "smart_saver",
+              "title": "Stokvels, Savings Clubs & Community Safety Nets",
+              "description": "Choose and audit local savings groups — stokvels, burial societies, grocery clubs — with clear payout rotation rules, written record-keeping and fraud protection, and structure grocery clubs for year-end bulk-buying discounts.",
+              "order": 2,
+              "durationMinutes": 90,
+              "deliverableDescription": "A stokvel/savings club health assessment checklist."
+            },
+            {
+              "id": "prime_smart_saver_m3",
+              "trackCategory": "smart_saver",
+              "title": "Debt Defense & Micro-Loan Shielding",
+              "description": "Identify mashonisas, predatory micro-finance lenders and aggressive store accounts; apply the debt snowball on low income while keeping food, rent and utilities secured; negotiate with creditors before default.",
+              "order": 3,
+              "durationMinutes": 90,
+              "deliverableDescription": "A step-by-step debt clearance roadmap."
+            },
+            {
+              "id": "prime_smart_saver_m4",
+              "trackCategory": "smart_saver",
+              "title": "Asset Protection & Family Continuity",
+              "description": "Compare affordable funeral cover and community support funds against high-cost commercial insurance, write simple family agreements for housing, land and assets, and store vital documents safely from fire, flood and loss.",
+              "order": 4,
+              "durationMinutes": 90,
+              "deliverableDescription": "Family Vital Document & Asset Organization Audit."
+            }
+          ],
+          "levels": [
+            {
+              "id": "1",
+              "name": "Learning",
+              "levelNumber": 1,
+              "color": "#F59E0B",
+              "colorDark": "#92400E",
+              "description": "Learn the core skills — tracked module by module.",
+              "requirements": []
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/budgeting.jpg"
+        },
+        {
+          "id": "financial-freedom",
+          "name": "Financial Freedom",
+          "icon": "wallet",
+          "description": "Build net worth, passive income, and long-term wealth.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#F59E0B",
+              "colorDark": "#92400E",
+              "requirements": [
+                {
+                  "text": "Net worth: calculate and track your financial position.",
+                  "criteria": [
+                    "Lists all assets and liabilities",
+                    "Calculates net worth",
+                    "Sets a 12-month growth target"
+                  ]
+                },
+                {
+                  "text": "Cash flow: build a surplus budget.",
+                  "criteria": [
+                    "Tracks monthly cash flow",
+                    "Creates a surplus budget",
+                    "Increases savings rate by 5%"
+                  ]
+                },
+                {
+                  "text": "Protection: safeguard income and family.",
+                  "criteria": [
+                    "Reviews insurance coverage",
+                    "Creates an emergency fund",
+                    "Writes a basic will"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#FBBF24",
+              "colorDark": "#78350F",
+              "requirements": [
+                {
+                  "text": "Passive income: create income that does not require active work.",
+                  "criteria": [
+                    "Identifies 2 passive income streams",
+                    "Builds 1 stream",
+                    "Tracks monthly passive income"
+                  ]
+                },
+                {
+                  "text": "Debt freedom: eliminate high-interest debt.",
+                  "criteria": [
+                    "Lists all debts",
+                    "Chooses a payoff method",
+                    "Pays off 1 small debt"
+                  ]
+                },
+                {
+                  "text": "Investing: allocate income to long-term growth.",
+                  "criteria": [
+                    "Invests 15% of income",
+                    "Builds a diversified portfolio",
+                    "Reviews quarterly"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#FCD34D",
+              "colorDark": "#92400E",
+              "requirements": [
+                {
+                  "text": "Real estate: explore property investment.",
+                  "criteria": [
+                    "Researches property investment",
+                    "Calculates ROI on 1 property",
+                    "Considers REITs"
+                  ]
+                },
+                {
+                  "text": "Business: start or invest in a business.",
+                  "criteria": [
+                    "Starts or invests in a business",
+                    "Tracks business metrics",
+                    "Reinvests 30% of profits"
+                  ]
+                },
+                {
+                  "text": "Legacy: plan for generational wealth.",
+                  "criteria": [
+                    "Sets legacy goals",
+                    "Establishes a trust or fund",
+                    "Documents values for heirs"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/financial-freedom.jpg"
+        },
+        {
+          "id": "investing",
+          "name": "Investing",
+          "icon": "trending-up",
+          "description": "Master valuation, portfolio construction, and tax optimisation.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#F59E0B",
+              "colorDark": "#92400E",
+              "requirements": [
+                {
+                  "text": "Markets: understand how stock markets work.",
+                  "criteria": [
+                    "Explains how stock markets work",
+                    "Identifies 3 major indices",
+                    "Reads stock prices"
+                  ]
+                },
+                {
+                  "text": "Asset allocation: spread risk across asset classes.",
+                  "criteria": [
+                    "Defines 4 asset classes",
+                    "Allocates a portfolio across classes",
+                    "Rebalances quarterly"
+                  ]
+                },
+                {
+                  "text": "Risk management: protect capital.",
+                  "criteria": [
+                    "Defines 5 investment risks",
+                    "Uses diversification",
+                    "Sets a maximum loss limit"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#FBBF24",
+              "colorDark": "#78350F",
+              "requirements": [
+                {
+                  "text": "Valuation: compare stocks using fundamentals.",
+                  "criteria": [
+                    "Calculates P/E ratio",
+                    "Compares 2 stocks",
+                    "Values a simple company"
+                  ]
+                },
+                {
+                  "text": "Portfolio construction: build a diversified portfolio.",
+                  "criteria": [
+                    "Builds a 10-stock portfolio",
+                    "Monitors correlation",
+                    "Targets a Sharpe ratio"
+                  ]
+                },
+                {
+                  "text": "Tax optimization: reduce tax drag on returns.",
+                  "criteria": [
+                    "Uses tax-advantaged accounts",
+                    "Harvests tax losses",
+                    "Reviews tax implications annually"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/investing.jpg"
+        },
+        {
+          "id": "career-growth",
+          "name": "Career Growth",
+          "icon": "briefcase",
+          "description": "Advance in your career through visibility, performance, and development.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#F59E0B",
+              "colorDark": "#92400E",
+              "requirements": [
+                {
+                  "text": "Performance: exceed KPIs and document achievements.",
+                  "criteria": [
+                    "Exceeds KPIs for 1 quarter",
+                    "Documents 3 achievements",
+                    "Requests a review meeting"
+                  ]
+                },
+                {
+                  "text": "Visibility: raise your profile at work.",
+                  "criteria": [
+                    "Presents in 2 team meetings",
+                    "Writes 1 internal article",
+                    "Volunteers for a cross-team project"
+                  ]
+                },
+                {
+                  "text": "Development: keep skills current.",
+                  "criteria": [
+                    "Completes 1 online course",
+                    "Attends 1 industry event",
+                    "Updates LinkedIn with 1 new skill"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/career-growth.jpg"
+        },
+        {
+          "id": "health-wellness",
+          "name": "Health & Wellness",
+          "icon": "fitness",
+          "description": "Build sustainable habits for physical and mental health.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#F59E0B",
+              "colorDark": "#92400E",
+              "requirements": [
+                {
+                  "text": "Exercise: meet WHO activity guidelines.",
+                  "criteria": [
+                    "Exercises 150 minutes per week",
+                    "Tracks workouts for 4 weeks",
+                    "Completes a fitness assessment"
+                  ]
+                },
+                {
+                  "text": "Nutrition: plan and track healthy meals.",
+                  "criteria": [
+                    "Plans 5 healthy meals",
+                    "Tracks macros for 1 week",
+                    "Reduces sugar intake by 50%"
+                  ]
+                },
+                {
+                  "text": "Sleep: establish a consistent sleep routine.",
+                  "criteria": [
+                    "Sleeps 7-9 hours nightly for 2 weeks",
+                    "Tracks sleep quality",
+                    "Establishes a bedtime routine"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#FBBF24",
+              "colorDark": "#78350F",
+              "requirements": [
+                {
+                  "text": "Stress management: build daily resilience habits.",
+                  "criteria": [
+                    "Practises meditation for 10 minutes daily for 2 weeks",
+                    "Uses box breathing during stress",
+                    "Tracks mood daily"
+                  ]
+                },
+                {
+                  "text": "Work-life balance: set and keep boundaries.",
+                  "criteria": [
+                    "Sets boundaries on work hours",
+                    "Takes all annual leave",
+                    "Has 1 hobby outside work"
+                  ]
+                },
+                {
+                  "text": "Preventive care: stay on top of health checks.",
+                  "criteria": [
+                    "Schedules a medical checkup",
+                    "Completes 2 screenings",
+                    "Follows a vaccination schedule"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/health-wellness.jpg"
+        },
+        {
+          "id": "cooking",
+          "name": "Cooking",
+          "icon": "restaurant",
+          "description": "Learn kitchen fundamentals and advance to entertaining.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#F59E0B",
+              "colorDark": "#92400E",
+              "requirements": [
+                {
+                  "text": "Knife skills: chop safely and efficiently.",
+                  "criteria": [
+                    "Dices an onion in under 3 minutes",
+                    "Juliennes a carrot",
+                    "Holds knife safely for 5 minutes"
+                  ]
+                },
+                {
+                  "text": "Techniques: master basic cooking methods.",
+                  "criteria": [
+                    "Boils, sautés, and roasts vegetables",
+                    "Makes a basic vinaigrette",
+                    "Cooks rice perfectly"
+                  ]
+                },
+                {
+                  "text": "Meal planning: plan and cook 3 dinners.",
+                  "criteria": [
+                    "Plans 3 dinners for a week",
+                    "Creates a shopping list",
+                    "Cooks 3 planned meals"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#FBBF24",
+              "colorDark": "#78350F",
+              "requirements": [
+                {
+                  "text": "Proteins: cook meat and plant-based proteins well.",
+                  "criteria": [
+                    "Cooks chicken to 74°C",
+                    "Makes a pan sauce",
+                    "Rest meat before serving"
+                  ]
+                },
+                {
+                  "text": "Baking: bake from scratch.",
+                  "criteria": [
+                    "Bakes bread from scratch",
+                    "Makes a cake with frosting",
+                    "Follows a recipe exactly"
+                  ]
+                },
+                {
+                  "text": "Entertaining: host a small dinner.",
+                  "criteria": [
+                    "Plans a 3-course dinner for 4",
+                    "Prepares 1 dish ahead",
+                    "Cleans as you cook"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/cooking.jpg"
+        },
+        {
+          "id": "home-management",
+          "name": "Home Management",
+          "icon": "home",
+          "description": "Maintain and organise a home efficiently.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#F59E0B",
+              "colorDark": "#92400E",
+              "requirements": [
+                {
+                  "text": "Cleaning: deep clean and schedule upkeep.",
+                  "criteria": [
+                    "Deep cleans 1 room in 1 hour",
+                    "Creates a cleaning schedule",
+                    "Uses 5 cleaning products correctly"
+                  ]
+                },
+                {
+                  "text": "Maintenance: handle basic home repairs.",
+                  "criteria": [
+                    "Changes a light bulb safely",
+                    "Unblocks a drain",
+                    "Resets a tripped breaker"
+                  ]
+                },
+                {
+                  "text": "Organisation: declutter and label storage.",
+                  "criteria": [
+                    "Declutters 1 closet",
+                    "Labels storage containers",
+                    "Implements a one-in-one-out rule for 1 month"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/home-management.jpg"
+        },
+        {
+          "id": "digital-skills-prime",
+          "name": "Digital Skills",
+          "icon": "laptop",
+          "description": "Use cloud tools, manage projects, and automate workflows.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#F59E0B",
+              "colorDark": "#92400E",
+              "requirements": [
+                {
+                  "text": "Online safety: protect accounts and data.",
+                  "criteria": [
+                    "Creates strong passwords for 3 accounts",
+                    "Enables 2FA",
+                    "Identifies 3 phishing signs"
+                  ]
+                },
+                {
+                  "text": "Cloud tools: collaborate online.",
+                  "criteria": [
+                    "Uses Google Drive for file sharing",
+                    "Collaborates on a shared doc",
+                    "Manages folder permissions"
+                  ]
+                },
+                {
+                  "text": "Communication: run effective virtual meetings.",
+                  "criteria": [
+                    "Schedules a Zoom meeting with 3 people",
+                    "Shares screen and annotates",
+                    "Records and shares a meeting"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#FBBF24",
+              "colorDark": "#78350F",
+              "requirements": [
+                {
+                  "text": "Project management: track work with boards and lists.",
+                  "criteria": [
+                    "Sets up a Trello/Asana board",
+                    "Creates 3 task lists with deadlines",
+                    "Tracks 1 project to completion"
+                  ]
+                },
+                {
+                  "text": "Data analysis: turn data into insights.",
+                  "criteria": [
+                    "Creates a pivot table in Excel",
+                    "Builds a chart in Google Sheets",
+                    "Writes a 1-page insight report"
+                  ]
+                },
+                {
+                  "text": "Automation: save time with workflows.",
+                  "criteria": [
+                    "Creates 1 Zapier/Zap automation",
+                    "Builds 1 email template",
+                    "Schedules 1 recurring task"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/digital-skills-prime.jpg"
+        },
+        {
+          "id": "leadership-prime",
+          "name": "Leadership",
+          "icon": "star",
+          "description": "Develop self-leadership and the ability to guide others.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#F59E0B",
+              "colorDark": "#92400E",
+              "requirements": [
+                {
+                  "text": "Goal setting: write and track SMART goals.",
+                  "criteria": [
+                    "Writes 3 SMART goals",
+                    "Tracks progress weekly",
+                    "Adjusts 1 goal after 4 weeks"
+                  ]
+                },
+                {
+                  "text": "Time management: use prioritisation frameworks.",
+                  "criteria": [
+                    "Uses Eisenhower matrix for 1 week",
+                    "Blocks deep-work time",
+                    "Says no to 1 low-priority request"
+                  ]
+                },
+                {
+                  "text": "Emotional intelligence: recognise and manage emotions.",
+                  "criteria": [
+                    "Keeps a 1-week emotion journal",
+                    "Identifies 3 emotional triggers",
+                    "Practises active listening in 2 conversations"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#FBBF24",
+              "colorDark": "#78350F",
+              "requirements": [
+                {
+                  "text": "Delegation: assign and follow up on tasks.",
+                  "criteria": [
+                    "Delegates 2 tasks to peers",
+                    "Provides clear instructions and deadlines",
+                    "Follows up on outcomes"
+                  ]
+                },
+                {
+                  "text": "Conflict resolution: mediate peer disputes.",
+                  "criteria": [
+                    "Mediates 1 peer dispute",
+                    "Uses neutral language",
+                    "Documents agreed actions"
+                  ]
+                },
+                {
+                  "text": "Project management: deliver a small project on time.",
+                  "criteria": [
+                    "Plans a project with milestones",
+                    "Tracks progress with a Kanban board",
+                    "Delivers final outcome on time"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/leadership-prime.jpg"
+        },
+        {
+          "id": "mentoring-prime",
+          "name": "Mentoring",
+          "icon": "heart",
+          "description": "Support others with active listening, feedback, and goal setting.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#F59E0B",
+              "colorDark": "#92400E",
+              "requirements": [
+                {
+                  "text": "Active listening: listen without fixing.",
+                  "criteria": [
+                    "Practises reflective listening in 3 conversations",
+                    "Avoids interrupting for 10 minutes",
+                    "Summarizes back what was heard"
+                  ]
+                },
+                {
+                  "text": "Goal setting with mentee: help someone set SMART goals.",
+                  "criteria": [
+                    "Helps a mentee set 2 SMART goals",
+                    "Reviews progress weekly",
+                    "Celebrates 1 milestone"
+                  ]
+                },
+                {
+                  "text": "Feedback: give and receive constructive feedback.",
+                  "criteria": [
+                    "Gives feedback using SBI model",
+                    "Receives feedback without defensiveness",
+                    "Implements 1 piece of feedback"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/mentoring-prime.jpg"
+        },
+        {
+          "id": "faith-foundations",
+          "name": "Faith Foundations",
+          "icon": "spiritual",
+          "description": "Grow in prayer, scripture, and spiritual community.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#F59E0B",
+              "colorDark": "#92400E",
+              "requirements": [
+                {
+                  "text": "Prayer: establish a daily prayer habit.",
+                  "criteria": [
+                    "Prays daily for 30 days",
+                    "Uses a prayer journal",
+                    "Prays with 1 partner weekly"
+                  ]
+                },
+                {
+                  "text": "Scripture: read and memorise the Bible regularly.",
+                  "criteria": [
+                    "Reads the Bible 5 days a week",
+                    "Memorizes 5 verses",
+                    "Joins a Bible study group"
+                  ]
+                },
+                {
+                  "text": "Worship: gather and serve regularly.",
+                  "criteria": [
+                    "Attends weekly service",
+                    "Participates in worship",
+                    "Serves in 1 ministry"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#FBBF24",
+              "colorDark": "#78350F",
+              "requirements": [
+                {
+                  "text": "Doctrine: study core Christian teachings.",
+                  "criteria": [
+                    "Studies 3 core doctrines",
+                    "Explains grace in 1 sentence",
+                    "Discusses theology with 2 others"
+                  ]
+                },
+                {
+                  "text": "Service: put faith into action.",
+                  "criteria": [
+                    "Volunteers 10 hours",
+                    "Helps 1 person in need",
+                    "Documents service experiences"
+                  ]
+                },
+                {
+                  "text": "Community: grow in accountability.",
+                  "criteria": [
+                    "Joins a small group",
+                    "Submits to accountability",
+                    "Mentors 1 new believer"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/faith-foundations.jpg"
+        }
+      ]
+    },
+    {
+      "slug": "anchor",
+      "name": "Anchor",
+      "ageRange": "Single Parents",
+      "skills": [
+        {
+          "id": "parenting",
+          "name": "Parenting",
+          "icon": "people",
+          "description": "Build a nurturing, structured environment for children.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#10B981",
+              "colorDark": "#065F46",
+              "requirements": [
+                {
+                  "text": "Child development: understand age-appropriate milestones.",
+                  "criteria": [
+                    "Reads 1 book on child development",
+                    "Identifies 3 developmental milestones",
+                    "Applies 1 technique daily"
+                  ]
+                },
+                {
+                  "text": "Boundaries: set and enforce clear house rules.",
+                  "criteria": [
+                    "Sets 3 clear house rules",
+                    "Enforces consequences consistently",
+                    "Praises good behaviour daily"
+                  ]
+                },
+                {
+                  "text": "Connection: build a strong parent-child bond.",
+                  "criteria": [
+                    "Has 30 minutes of 1:1 time daily",
+                    "Reads together nightly",
+                    "Shares feelings openly"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#34D399",
+              "colorDark": "#064E3B",
+              "requirements": [
+                {
+                  "text": "Positive discipline: guide behaviour without shouting.",
+                  "criteria": [
+                    "Uses time-out correctly",
+                    "Avoids shouting for 1 week",
+                    "Rewards positive behaviour"
+                  ]
+                },
+                {
+                  "text": "Routines: create predictable daily and nightly rhythms.",
+                  "criteria": [
+                    "Creates a morning routine",
+                    "Creates a bedtime routine",
+                    "Uses a visual schedule"
+                  ]
+                },
+                {
+                  "text": "Emotional coaching: help children name and manage feelings.",
+                  "criteria": [
+                    "Names emotions for the child",
+                    "Validates feelings",
+                    "Teaches coping strategies"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#6EE7B7",
+              "colorDark": "#065F46",
+              "requirements": [
+                {
+                  "text": "Special needs awareness: recognise and support diverse needs.",
+                  "criteria": [
+                    "Identifies 3 common special needs",
+                    "Adapts communication style",
+                    "Advocates at school"
+                  ]
+                },
+                {
+                  "text": "Co-parenting: communicate effectively with a co-parent.",
+                  "criteria": [
+                    "Communicates effectively with co-parent",
+                    "Keeps conflict away from children",
+                    "Documents agreements"
+                  ]
+                },
+                {
+                  "text": "Leadership: mentor other single parents.",
+                  "criteria": [
+                    "Leads a parenting workshop",
+                    "Mentors 1 new parent",
+                    "Creates a parenting resource guide"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/parenting.jpg"
+        },
+        {
+          "id": "budgeting-anchor",
+          "name": "Budgeting",
+          "icon": "calculator",
+          "description": "Manage household finances on a single income.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#10B981",
+              "colorDark": "#065F46",
+              "requirements": [
+                {
+                  "text": "Expense tracking: know where every rand goes.",
+                  "criteria": [
+                    "Tracks household expenses for 30 days",
+                    "Categorizes into needs/wants",
+                    "Identifies 2 savings opportunities"
+                  ]
+                },
+                {
+                  "text": "Income management: plan for variable income.",
+                  "criteria": [
+                    "Lists all income sources",
+                    "Creates a cash-flow plan",
+                    "Plans for irregular income"
+                  ]
+                },
+                {
+                  "text": "Debt reduction: attack debt strategically.",
+                  "criteria": [
+                    "Lists all debts with minimums",
+                    "Chooses a payoff method",
+                    "Makes extra payments for 3 months"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/budgeting-anchor.jpg"
+        },
+        {
+          "id": "financial-planning-anchor",
+          "name": "Financial Planning",
+          "icon": "wallet",
+          "description": "Protect your family and plan for the future.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#10B981",
+              "colorDark": "#065F46",
+              "requirements": [
+                {
+                  "text": "Emergency fund: create a financial safety net.",
+                  "criteria": [
+                    "Calculates 3-month expenses",
+                    "Opens a separate account",
+                    "Automates savings"
+                  ]
+                },
+                {
+                  "text": "Insurance: compare and choose coverage.",
+                  "criteria": [
+                    "Reviews current policies",
+                    "Compares 2 providers",
+                    "Files a test claim"
+                  ]
+                },
+                {
+                  "text": "Goals: set and prioritise financial goals.",
+                  "criteria": [
+                    "Sets 3 financial goals",
+                    "Prioritizes by timeline",
+                    "Allocates savings accordingly"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#34D399",
+              "colorDark": "#064E3B",
+              "requirements": [
+                {
+                  "text": "College savings: plan for education costs.",
+                  "criteria": [
+                    "Opens a college fund",
+                    "Researches 2 savings plans",
+                    "Calculates future cost"
+                  ]
+                },
+                {
+                  "text": "Tax planning: maximise refunds and minimise liabilities.",
+                  "criteria": [
+                    "Reviews tax withholdings",
+                    "Claims eligible deductions",
+                    "Files on time"
+                  ]
+                },
+                {
+                  "text": "Estate planning: protect your children's future.",
+                  "criteria": [
+                    "Creates a will",
+                    "Names a guardian",
+                    "Stores documents safely"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/financial-planning-anchor.jpg"
+        },
+        {
+          "id": "cv-job-search",
+          "name": "CV & Job Search",
+          "icon": "document",
+          "description": "Re-enter or advance in the workplace with a strong CV.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#10B981",
+              "colorDark": "#065F46",
+              "requirements": [
+                {
+                  "text": "CV: create a focused 1-page CV.",
+                  "criteria": [
+                    "Creates a 1-page CV",
+                    "Highlights transferable skills",
+                    "Tailors to 1 job description"
+                  ]
+                },
+                {
+                  "text": "Cover letter: explain your story compellingly.",
+                  "criteria": [
+                    "Writes a cover letter for 1 job",
+                    "Addresses a gap positively",
+                    "Includes 1 achievement"
+                  ]
+                },
+                {
+                  "text": "Interview: practise common questions.",
+                  "criteria": [
+                    "Practises 5 common questions",
+                    "Researches the company",
+                    "Dresses professionally"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/cv-job-search.jpg"
+        },
+        {
+          "id": "time-management",
+          "name": "Time Management",
+          "icon": "time",
+          "description": "Balance work, parenting, and personal time effectively.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#10B981",
+              "colorDark": "#065F46",
+              "requirements": [
+                {
+                  "text": "Prioritisation: focus on what matters most.",
+                  "criteria": [
+                    "Uses Eisenhower matrix daily",
+                    "Completes top 3 tasks daily",
+                    "Reviews priorities weekly"
+                  ]
+                },
+                {
+                  "text": "Scheduling: block time and protect it.",
+                  "criteria": [
+                    "Blocks time on a calendar",
+                    "Includes buffers between tasks",
+                    "Says no to 1 low-priority request"
+                  ]
+                },
+                {
+                  "text": "Focus: eliminate distractions for deep work.",
+                  "criteria": [
+                    "Eliminates distractions for 2 hours",
+                    "Uses Pomodoro technique",
+                    "Tracks time spent on tasks"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/time-management.jpg"
+        },
+        {
+          "id": "cooking-on-a-budget",
+          "name": "Cooking on a Budget",
+          "icon": "restaurant",
+          "description": "Prepare nutritious, affordable meals for the family.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#10B981",
+              "colorDark": "#065F46",
+              "requirements": [
+                {
+                  "text": "Meal planning: plan 5 dinners within a budget.",
+                  "criteria": [
+                    "Plans 5 dinners for R200",
+                    "Creates a shopping list",
+                    "Shops from the list"
+                  ]
+                },
+                {
+                  "text": "Cooking skills: cook 3 staple meals from scratch.",
+                  "criteria": [
+                    "Cooks 3 staple meals from scratch",
+                    "Uses leftovers creatively",
+                    "Reads nutrition labels"
+                  ]
+                },
+                {
+                  "text": "Bulk cooking: cook once, eat many times.",
+                  "criteria": [
+                    "Cooks a large batch and freezes portions",
+                    "Labels with dates",
+                    "Reheats safely"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/cooking-on-a-budget.jpg"
+        },
+        {
+          "id": "first-aid-anchor",
+          "name": "First Aid",
+          "icon": "medkit",
+          "description": "Learn essential first aid skills for emergencies.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#10B981",
+              "colorDark": "#065F46",
+              "requirements": [
+                {
+                  "text": "CPR basics: perform hands-only CPR.",
+                  "criteria": [
+                    "Demonstrates hands-only CPR for 2 minutes",
+                    "Correct compression depth (5-6 cm)",
+                    "Correct rate (100-120/min)"
+                  ]
+                },
+                {
+                  "text": "Wound care: clean and dress a wound.",
+                  "criteria": [
+                    "Cleans a wound with saline",
+                    "Applies sterile dressing",
+                    "Secures with bandage"
+                  ]
+                },
+                {
+                  "text": "Emergency response: assess and act in an emergency.",
+                  "criteria": [
+                    "Checks scene safety",
+                    "Calls emergency services with clear info",
+                    "Monitors casualty until help arrives"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#34D399",
+              "colorDark": "#064E3B",
+              "requirements": [
+                {
+                  "text": "Bandaging: apply different bandage types.",
+                  "criteria": [
+                    "Applies a finger bandage",
+                    "Applies a triangular bandage sling",
+                    "Checks circulation after 5 minutes"
+                  ]
+                },
+                {
+                  "text": "Burns and fractures: provide initial care.",
+                  "criteria": [
+                    "Treats a minor burn with cool water for 10 minutes",
+                    "Splints a suspected fracture",
+                    "Recognizes when to call for help"
+                  ]
+                },
+                {
+                  "text": "First aid kit: assemble and maintain a personal kit.",
+                  "criteria": [
+                    "Assembles a personal first aid kit",
+                    "Checks expiry dates on 5 items",
+                    "Labels all items clearly"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/first-aid-anchor.jpg"
+        },
+        {
+          "id": "counselling-basics",
+          "name": "Counselling Basics",
+          "icon": "heart",
+          "description": "Learn foundational listening and support skills.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#10B981",
+              "colorDark": "#065F46",
+              "requirements": [
+                {
+                  "text": "Active listening: listen without interrupting or fixing.",
+                  "criteria": [
+                    "Listens without interrupting for 10 minutes",
+                    "Reflects feelings back",
+                    "Avoids giving unsolicited advice"
+                  ]
+                },
+                {
+                  "text": "Boundaries: identify and communicate personal boundaries.",
+                  "criteria": [
+                    "Identifies 3 personal boundaries",
+                    "Communicates 1 boundary clearly",
+                    "Respects others' boundaries"
+                  ]
+                },
+                {
+                  "text": "Resources: know when and how to refer.",
+                  "criteria": [
+                    "Lists 3 local support services",
+                    "Creates a resource handout",
+                    "Refers someone appropriately"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/counselling-basics.jpg"
+        },
+        {
+          "id": "digital-skills-anchor",
+          "name": "Digital Skills",
+          "icon": "laptop",
+          "description": "Use cloud tools, manage projects, and automate workflows.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#10B981",
+              "colorDark": "#065F46",
+              "requirements": [
+                {
+                  "text": "Online safety: protect accounts and data.",
+                  "criteria": [
+                    "Creates strong passwords for 3 accounts",
+                    "Enables 2FA",
+                    "Identifies 3 phishing signs"
+                  ]
+                },
+                {
+                  "text": "Cloud tools: collaborate online.",
+                  "criteria": [
+                    "Uses Google Drive for file sharing",
+                    "Collaborates on a shared doc",
+                    "Manages folder permissions"
+                  ]
+                },
+                {
+                  "text": "Communication: run effective virtual meetings.",
+                  "criteria": [
+                    "Schedules a Zoom meeting with 3 people",
+                    "Shares screen and annotates",
+                    "Records and shares a meeting"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#34D399",
+              "colorDark": "#064E3B",
+              "requirements": [
+                {
+                  "text": "Project management: track work with boards and lists.",
+                  "criteria": [
+                    "Sets up a Trello/Asana board",
+                    "Creates 3 task lists with deadlines",
+                    "Tracks 1 project to completion"
+                  ]
+                },
+                {
+                  "text": "Data analysis: turn data into insights.",
+                  "criteria": [
+                    "Creates a pivot table in Excel",
+                    "Builds a chart in Google Sheets",
+                    "Writes a 1-page insight report"
+                  ]
+                },
+                {
+                  "text": "Automation: save time with workflows.",
+                  "criteria": [
+                    "Creates 1 Zapier/Zap automation",
+                    "Builds 1 email template",
+                    "Schedules 1 recurring task"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/digital-skills-anchor.jpg"
+        },
+        {
+          "id": "faith-resilience",
+          "name": "Faith & Resilience",
+          "icon": "spiritual",
+          "description": "Build spiritual strength and resilience for life's challenges.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#10B981",
+              "colorDark": "#065F46",
+              "requirements": [
+                {
+                  "text": "Prayer: establish a daily prayer habit.",
+                  "criteria": [
+                    "Prays daily for 30 days",
+                    "Keeps a prayer journal",
+                    "Prays with 1 other person weekly"
+                  ]
+                },
+                {
+                  "text": "Scripture: read and memorise the Bible regularly.",
+                  "criteria": [
+                    "Reads the Bible 5 days a week",
+                    "Memorizes 5 verses",
+                    "Joins a Bible study"
+                  ]
+                },
+                {
+                  "text": "Community: grow in spiritual community.",
+                  "criteria": [
+                    "Attends weekly service",
+                    "Joins a small group",
+                    "Serves in 1 ministry"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#34D399",
+              "colorDark": "#064E3B",
+              "requirements": [
+                {
+                  "text": "Perseverance: draw strength from past hardships.",
+                  "criteria": [
+                    "Identifies 1 past hardship survived",
+                    "Lists 3 lessons learned",
+                    "Uses 1 coping strategy"
+                  ]
+                },
+                {
+                  "text": "Hope: anchor yourself in hope.",
+                  "criteria": [
+                    "Writes a hope statement",
+                    "Shares with 1 trusted person",
+                    "Revisits it monthly"
+                  ]
+                },
+                {
+                  "text": "Purpose: align daily life with values.",
+                  "criteria": [
+                    "Defines personal mission",
+                    "Aligns actions with values",
+                    "Serves in a meaningful role"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/faith-resilience.jpg"
+        }
+      ]
+    },
+    {
+      "slug": "spark",
+      "name": "Spark",
+      "ageRange": "0–5 yrs married",
+      "skills": [
+        {
+          "id": "intimacy-connection",
+          "name": "Intimacy & Connection",
+          "icon": "heart",
+          "description": "Deepen emotional and physical intimacy in marriage.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#EC4899",
+              "colorDark": "#9D174D",
+              "requirements": [
+                {
+                  "text": "Emotional intimacy: share inner thoughts daily.",
+                  "criteria": [
+                    "Shares 1 inner thought daily",
+                    "Listens without fixing",
+                    "Validates feelings"
+                  ]
+                },
+                {
+                  "text": "Physical intimacy: initiate affection regularly.",
+                  "criteria": [
+                    "Initiates affection 3 times a week",
+                    "Has a weekly date night",
+                    "Talks openly about needs"
+                  ]
+                },
+                {
+                  "text": "Quality time: protect uninterrupted time together.",
+                  "criteria": [
+                    "Has 1 hour of uninterrupted time daily",
+                    "Does 1 activity together weekly",
+                    "Turns off phones"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#F472B6",
+              "colorDark": "#831843",
+              "requirements": [
+                {
+                  "text": "Vulnerability: share deep fears and needs.",
+                  "criteria": [
+                    "Shares 1 deep fear",
+                    "Asks for support",
+                    "Listens without judgment"
+                  ]
+                },
+                {
+                  "text": "Growth together: work on 1 relationship habit.",
+                  "criteria": [
+                    "Sets 1 relationship goal",
+                    "Works on 1 habit",
+                    "Celebrates progress monthly"
+                  ]
+                },
+                {
+                  "text": "Romance: keep romance alive.",
+                  "criteria": [
+                    "Plans 1 surprise date",
+                    "Writes love notes weekly",
+                    "Revisits first dates"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/intimacy-connection.webp"
+        },
+        {
+          "id": "stress-wellbeing",
+          "name": "Stress & Emotional Wellbeing",
+          "icon": "leaf",
+          "description": "Understand stress, calm together, and support each other well.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#14B8A6",
+              "colorDark": "#0F766E",
+              "requirements": [
+                {
+                  "text": "Notice: recognise your stress signs and sources.",
+                  "criteria": [
+                    "Names 2 body signs of stress",
+                    "Names 1 regular stress source",
+                    "Checks in on stress monthly"
+                  ]
+                },
+                {
+                  "text": "Calm: practise a calming skill and protect rest.",
+                  "criteria": [
+                    "Practises 1 calming skill weekly",
+                    "Plans 1 rest block",
+                    "Reduces 1 commitment"
+                  ]
+                },
+                {
+                  "text": "Support: ask for and offer support.",
+                  "criteria": [
+                    "Shares how to support them",
+                    "Offers support weekly",
+                    "Knows when to get outside help"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#2DD4BF",
+              "colorDark": "#115E59",
+              "requirements": [
+                {
+                  "text": "Reflect: notice thinking patterns kindly.",
+                  "criteria": [
+                    "Catches 1 unhelpful thought weekly",
+                    "Balances it with a truer thought",
+                    "Names 1 thinking habit"
+                  ]
+                },
+                {
+                  "text": "Balance: protect time and limits together.",
+                  "criteria": [
+                    "Agrees 1 weekly rest block",
+                    "Sets 1 limit on work or screens",
+                    "Reviews drains and recharges monthly"
+                  ]
+                },
+                {
+                  "text": "Reach out: know the signs that need help.",
+                  "criteria": [
+                    "Knows 2 signs to seek help",
+                    "Has 1 trusted person to contact",
+                    "Saves a support option"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#5EEAD4",
+              "colorDark": "#134E4A",
+              "requirements": [
+                {
+                  "text": "Sustain: keep a simple wellbeing rhythm.",
+                  "criteria": [
+                    "Keeps a daily calming habit",
+                    "Checks in on stress monthly",
+                    "Adjusts the rhythm as life changes"
+                  ]
+                },
+                {
+                  "text": "Support others: notice and offer help.",
+                  "criteria": [
+                    "Asks 1 person how they are weekly",
+                    "Offers practical help monthly",
+                    "Shares their own support plan"
+                  ]
+                },
+                {
+                  "text": "Seek help early: treat it like any health check.",
+                  "criteria": [
+                    "Talks to a professional when needed",
+                    "Updates their Stress Card",
+                    "Knows their early warning signs"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/stress-wellbeing.webp"
+        }
+      ]
+    },
+    {
+      "slug": "synergy",
+      "name": "Synergy",
+      "ageRange": "6+ yrs married",
+      "skills": [
+        {
+          "id": "advanced-communication",
+          "name": "Advanced Communication",
+          "icon": "chatbubbles",
+          "description": "Master dialogue, difficult conversations, and feedback.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#6366F1",
+              "colorDark": "#312E81",
+              "requirements": [
+                {
+                  "text": "Dialogue: converse without arguing for 10 minutes.",
+                  "criteria": [
+                    "Uses dialogue for 10 minutes without arguing",
+                    "Validates before responding",
+                    "Finds common ground"
+                  ]
+                },
+                {
+                  "text": "Difficult conversations: prepare and stay calm.",
+                  "criteria": [
+                    "Prepares for 1 difficult talk",
+                    "Uses non-defensive language",
+                    "Agrees on next steps"
+                  ]
+                },
+                {
+                  "text": "Feedback: give and receive well.",
+                  "criteria": [
+                    "Gives feedback using SBI",
+                    "Receives feedback without defensiveness",
+                    "Acts on feedback"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#818CF8",
+              "colorDark": "#3730A3",
+              "requirements": [
+                {
+                  "text": "Persuasion: influence with logic and emotion.",
+                  "criteria": [
+                    "Persuades spouse using logic and emotion",
+                    "Anticipates objections",
+                    "Finds win-win solutions"
+                  ]
+                },
+                {
+                  "text": "Public speaking as a couple: present together.",
+                  "criteria": [
+                    "Delivers a 10-minute talk together",
+                    "Handles Q&A",
+                    "Uses visual aids"
+                  ]
+                },
+                {
+                  "text": "Negotiation: agree on major decisions.",
+                  "criteria": [
+                    "Negotiates 3 decisions",
+                    "Uses principled negotiation",
+                    "Documents agreements"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/advanced-communication.jpg"
+        },
+        {
+          "id": "conflict-resolution-synergy",
+          "name": "Conflict Resolution",
+          "icon": "handshake",
+          "description": "Transform conflict into growth and model healthy resolution.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#6366F1",
+              "colorDark": "#312E81",
+              "requirements": [
+                {
+                  "text": "Triggers: identify and communicate personal triggers.",
+                  "criteria": [
+                    "Identifies 3 personal triggers",
+                    "Communicates triggers calmly",
+                    "Avoids escalation"
+                  ]
+                },
+                {
+                  "text": "Repair: repair within 24 hours.",
+                  "criteria": [
+                    "Repairs within 24 hours",
+                    "Offers a genuine apology",
+                    "Restores trust through action"
+                  ]
+                },
+                {
+                  "text": "Mediation: help others resolve conflict.",
+                  "criteria": [
+                    "Mediates a friend's conflict",
+                    "Remains neutral",
+                    "Helps find common ground"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#818CF8",
+              "colorDark": "#3730A3",
+              "requirements": [
+                {
+                  "text": "Patterns: break negative conflict cycles.",
+                  "criteria": [
+                    "Identifies 1 conflict pattern",
+                    "Breaks the cycle",
+                    "Creates a new pattern"
+                  ]
+                },
+                {
+                  "text": "Growth: turn conflict into personal growth.",
+                  "criteria": [
+                    "Turns 1 conflict into growth",
+                    "Learns a lesson",
+                    "Applies it to future conflicts"
+                  ]
+                },
+                {
+                  "text": "Legacy: teach conflict resolution to others.",
+                  "criteria": [
+                    "Teaches conflict resolution to children",
+                    "Mentors a younger couple",
+                    "Documents lessons learned"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/conflict-resolution-synergy.jpg"
+        },
+        {
+          "id": "financial-legacy",
+          "name": "Financial Legacy",
+          "icon": "wallet",
+          "description": "Build, protect, and pass on wealth across generations.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#6366F1",
+              "colorDark": "#312E81",
+              "requirements": [
+                {
+                  "text": "Net worth: calculate and track your financial position.",
+                  "criteria": [
+                    "Calculates net worth",
+                    "Sets a 5-year growth target",
+                    "Reviews monthly"
+                  ]
+                },
+                {
+                  "text": "Cash flow: create and stick to a joint budget.",
+                  "criteria": [
+                    "Creates a joint budget",
+                    "Tracks for 3 months",
+                    "Achieves 90% adherence"
+                  ]
+                },
+                {
+                  "text": "Protection: review insurance and estate basics.",
+                  "criteria": [
+                    "Reviews all insurance",
+                    "Creates an emergency fund",
+                    "Writes a will"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#818CF8",
+              "colorDark": "#3730A3",
+              "requirements": [
+                {
+                  "text": "Passive income: create income streams.",
+                  "criteria": [
+                    "Identifies 2 passive income streams",
+                    "Builds 1 stream",
+                    "Tracks monthly income"
+                  ]
+                },
+                {
+                  "text": "Debt freedom: eliminate bad debt.",
+                  "criteria": [
+                    "Lists all debts",
+                    "Chooses a payoff method",
+                    "Pays off 1 debt"
+                  ]
+                },
+                {
+                  "text": "Investing: grow wealth consistently.",
+                  "criteria": [
+                    "Invests 20% of income",
+                    "Diversifies across 5 assets",
+                    "Reviews quarterly"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A5B4FC",
+              "colorDark": "#4338CA",
+              "requirements": [
+                {
+                  "text": "Estate planning: create a comprehensive plan.",
+                  "criteria": [
+                    "Creates a comprehensive will",
+                    "Sets up trusts",
+                    "Names guardians"
+                  ]
+                },
+                {
+                  "text": "Giving: build a legacy of generosity.",
+                  "criteria": [
+                    "Donates 10% of income",
+                    "Volunteers 50 hours",
+                    "Mentors 2 people"
+                  ]
+                },
+                {
+                  "text": "Succession: plan for business or wealth transfer.",
+                  "criteria": [
+                    "Creates a succession plan",
+                    "Documents processes",
+                    "Trains successors"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/financial-legacy.jpg"
+        },
+        {
+          "id": "investing-synergy",
+          "name": "Investing",
+          "icon": "trending-up",
+          "description": "Master valuation, portfolio construction, and tax optimisation.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#6366F1",
+              "colorDark": "#312E81",
+              "requirements": [
+                {
+                  "text": "Markets: understand how stock markets work.",
+                  "criteria": [
+                    "Explains how stock markets work",
+                    "Identifies 3 major indices",
+                    "Reads stock prices"
+                  ]
+                },
+                {
+                  "text": "Asset allocation: spread risk across asset classes.",
+                  "criteria": [
+                    "Defines 4 asset classes",
+                    "Allocates a portfolio across classes",
+                    "Rebalances quarterly"
+                  ]
+                },
+                {
+                  "text": "Risk management: protect capital.",
+                  "criteria": [
+                    "Defines 5 investment risks",
+                    "Uses diversification",
+                    "Sets a maximum loss limit"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#818CF8",
+              "colorDark": "#3730A3",
+              "requirements": [
+                {
+                  "text": "Valuation: compare stocks using fundamentals.",
+                  "criteria": [
+                    "Calculates P/E ratio",
+                    "Compares 2 stocks",
+                    "Values a simple company"
+                  ]
+                },
+                {
+                  "text": "Portfolio construction: build a diversified portfolio.",
+                  "criteria": [
+                    "Builds a 10-stock portfolio",
+                    "Monitors correlation",
+                    "Targets a Sharpe ratio"
+                  ]
+                },
+                {
+                  "text": "Tax optimization: reduce tax drag on returns.",
+                  "criteria": [
+                    "Uses tax-advantaged accounts",
+                    "Harvests tax losses",
+                    "Reviews tax implications annually"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/investing-synergy.jpg"
+        },
+        {
+          "id": "parenting-teens",
+          "name": "Parenting Teens",
+          "icon": "people",
+          "description": "Understand, guide, and launch teenagers into adulthood.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#6366F1",
+              "colorDark": "#312E81",
+              "requirements": [
+                {
+                  "text": "Development: understand adolescent brain and needs.",
+                  "criteria": [
+                    "Reads 1 book on teen development",
+                    "Identifies 3 teen needs",
+                    "Attends a workshop"
+                  ]
+                },
+                {
+                  "text": "Communication: connect without arguing.",
+                  "criteria": [
+                    "Has weekly 1:1 time",
+                    "Listens without judgment",
+                    "Asks open-ended questions"
+                  ]
+                },
+                {
+                  "text": "Boundaries: set and enforce clear rules.",
+                  "criteria": [
+                    "Sets 3 clear boundaries",
+                    "Enforces consistently",
+                    "Explains the why"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#818CF8",
+              "colorDark": "#3730A3",
+              "requirements": [
+                {
+                  "text": "Influence: guide without controlling.",
+                  "criteria": [
+                    "Influences without controlling",
+                    "Models behaviour",
+                    "Shares personal stories"
+                  ]
+                },
+                {
+                  "text": "Challenges: handle crises calmly.",
+                  "criteria": [
+                    "Handles 1 crisis calmly",
+                    "Researches 1 teen issue",
+                    "Connects to professional help if needed"
+                  ]
+                },
+                {
+                  "text": "Launching: prepare teens for independence.",
+                  "criteria": [
+                    "Discusses independence",
+                    "Teaches life skills",
+                    "Celebrates milestones"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/parenting-teens.jpg"
+        },
+        {
+          "id": "marriage-enrichment",
+          "name": "Marriage Enrichment",
+          "icon": "heart",
+          "description": "Deepen connection, intimacy, and shared meaning.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#6366F1",
+              "colorDark": "#312E81",
+              "requirements": [
+                {
+                  "text": "Quality time: protect time for each other.",
+                  "criteria": [
+                    "Has a weekly date night",
+                    "Takes a quarterly retreat",
+                    "Has daily check-ins"
+                  ]
+                },
+                {
+                  "text": "Intimacy: nurture emotional and physical closeness.",
+                  "criteria": [
+                    "Talks about needs openly",
+                    "Initiates affection",
+                    "Has a weekly intimacy talk"
+                  ]
+                },
+                {
+                  "text": "Fun: laugh and create memories together.",
+                  "criteria": [
+                    "Does 1 new activity monthly",
+                    "Laughs together daily",
+                    "Creates shared memories"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#818CF8",
+              "colorDark": "#3730A3",
+              "requirements": [
+                {
+                  "text": "Vision: create a shared future.",
+                  "criteria": [
+                    "Creates a shared vision",
+                    "Sets annual goals",
+                    "Reviews quarterly"
+                  ]
+                },
+                {
+                  "text": "Service: serve together.",
+                  "criteria": [
+                    "Serves together monthly",
+                    "Helps another couple",
+                    "Volunteers as a family"
+                  ]
+                },
+                {
+                  "text": "Legacy: build something that outlasts you.",
+                  "criteria": [
+                    "Writes a marriage mission statement",
+                    "Creates family traditions",
+                    "Documents story"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/marriage-enrichment.jpg"
+        },
+        {
+          "id": "leadership-synergy",
+          "name": "Leadership",
+          "icon": "star",
+          "description": "Develop self-leadership and the ability to guide others.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#6366F1",
+              "colorDark": "#312E81",
+              "requirements": [
+                {
+                  "text": "Goal setting: write and track SMART goals.",
+                  "criteria": [
+                    "Writes 3 SMART goals",
+                    "Tracks progress weekly",
+                    "Adjusts 1 goal after 4 weeks"
+                  ]
+                },
+                {
+                  "text": "Time management: use prioritisation frameworks.",
+                  "criteria": [
+                    "Uses Eisenhower matrix for 1 week",
+                    "Blocks deep-work time",
+                    "Says no to 1 low-priority request"
+                  ]
+                },
+                {
+                  "text": "Emotional intelligence: recognise and manage emotions.",
+                  "criteria": [
+                    "Keeps a 1-week emotion journal",
+                    "Identifies 3 emotional triggers",
+                    "Practises active listening in 2 conversations"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#818CF8",
+              "colorDark": "#3730A3",
+              "requirements": [
+                {
+                  "text": "Delegation: assign and follow up on tasks.",
+                  "criteria": [
+                    "Delegates 2 tasks to peers",
+                    "Provides clear instructions and deadlines",
+                    "Follows up on outcomes"
+                  ]
+                },
+                {
+                  "text": "Conflict resolution: mediate peer disputes.",
+                  "criteria": [
+                    "Mediates 1 peer dispute",
+                    "Uses neutral language",
+                    "Documents agreed actions"
+                  ]
+                },
+                {
+                  "text": "Project management: deliver a small project on time.",
+                  "criteria": [
+                    "Plans a project with milestones",
+                    "Tracks progress with a Kanban board",
+                    "Delivers final outcome on time"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/leadership-synergy.jpg"
+        },
+        {
+          "id": "mentoring-couples",
+          "name": "Mentoring Couples",
+          "icon": "heart",
+          "description": "Walk alongside other couples with encouragement and wisdom.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#6366F1",
+              "colorDark": "#312E81",
+              "requirements": [
+                {
+                  "text": "Connection: meet with a couple regularly.",
+                  "criteria": [
+                    "Meets with 1 couple monthly",
+                    "Listens to their story",
+                    "Offers encouragement"
+                  ]
+                },
+                {
+                  "text": "Guidance: share lessons and help set goals.",
+                  "criteria": [
+                    "Shares 1 personal lesson",
+                    "Helps set 1 goal",
+                    "Checks in weekly"
+                  ]
+                },
+                {
+                  "text": "Support: provide practical and emotional help.",
+                  "criteria": [
+                    "Provides practical help 2 times",
+                    "Connects to resources",
+                    "Celebrates milestones"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/mentoring-couples.jpg"
+        },
+        {
+          "id": "health-wellness-synergy",
+          "name": "Health & Wellness",
+          "icon": "fitness",
+          "description": "Build sustainable habits for physical and mental health.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#6366F1",
+              "colorDark": "#312E81",
+              "requirements": [
+                {
+                  "text": "Exercise: meet WHO activity guidelines.",
+                  "criteria": [
+                    "Exercises 150 minutes per week",
+                    "Tracks workouts for 4 weeks",
+                    "Completes a fitness assessment"
+                  ]
+                },
+                {
+                  "text": "Nutrition: plan and track healthy meals.",
+                  "criteria": [
+                    "Plans 5 healthy meals",
+                    "Tracks macros for 1 week",
+                    "Reduces sugar intake by 50%"
+                  ]
+                },
+                {
+                  "text": "Sleep: establish a consistent sleep routine.",
+                  "criteria": [
+                    "Sleeps 7-9 hours nightly for 2 weeks",
+                    "Tracks sleep quality",
+                    "Establishes a bedtime routine"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#818CF8",
+              "colorDark": "#3730A3",
+              "requirements": [
+                {
+                  "text": "Stress management: build daily resilience habits.",
+                  "criteria": [
+                    "Practises meditation for 10 minutes daily for 2 weeks",
+                    "Uses box breathing during stress",
+                    "Tracks mood daily"
+                  ]
+                },
+                {
+                  "text": "Work-life balance: set and keep boundaries.",
+                  "criteria": [
+                    "Sets boundaries on work hours",
+                    "Takes all annual leave",
+                    "Has 1 hobby outside work"
+                  ]
+                },
+                {
+                  "text": "Preventive care: stay on top of health checks.",
+                  "criteria": [
+                    "Schedules a medical checkup",
+                    "Completes 2 screenings",
+                    "Follows a vaccination schedule"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/health-wellness-synergy.jpg"
+        },
+        {
+          "id": "faith-legacy",
+          "name": "Faith & Legacy",
+          "icon": "spiritual",
+          "description": "Build a lasting spiritual legacy for your family.",
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#6366F1",
+              "colorDark": "#312E81",
+              "requirements": [
+                {
+                  "text": "Prayer: pray together daily.",
+                  "criteria": [
+                    "Prays together daily for 30 days",
+                    "Keeps a prayer journal",
+                    "Prays with another couple"
+                  ]
+                },
+                {
+                  "text": "Scripture: read and discuss the Bible together.",
+                  "criteria": [
+                    "Reads the Bible together weekly",
+                    "Memorizes 5 verses",
+                    "Discusses 1 passage"
+                  ]
+                },
+                {
+                  "text": "Worship: attend and serve together.",
+                  "criteria": [
+                    "Attends service together",
+                    "Serves together",
+                    "Creates a family altar"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#818CF8",
+              "colorDark": "#3730A3",
+              "requirements": [
+                {
+                  "text": "Values: define and teach family values.",
+                  "criteria": [
+                    "Defines 5 family values",
+                    "Teaches values to children",
+                    "Lives out 1 value daily"
+                  ]
+                },
+                {
+                  "text": "Traditions: create lasting family traditions.",
+                  "criteria": [
+                    "Creates 3 family traditions",
+                    "Keeps them for 1 year",
+                    "Passes 1 to next generation"
+                  ]
+                },
+                {
+                  "text": "Giving: build a legacy of generosity.",
+                  "criteria": [
+                    "Donates 10% of income",
+                    "Volunteers 50 hours",
+                    "Mentors 1 family"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/faith-legacy.jpg"
+        }
+      ]
+    },
+    {
+      "slug": "sprout",
+      "name": "Sprout",
+      "ageRange": "6–16 yrs",
+      "skills": [
+        {
+          "id": "sprout_01_smart_saver",
+          "name": "Smart Saver: The Badge Fund",
+          "icon": "wallet",
+          "type": "Compulsory",
+          "description": "Learn the value of money, needs vs. wants, and save toward earning your RelateWorld badges.",
+          "output": "Completed savings log and a 3-minute presentation at the November showcase.",
+          "detail": {
+            "appFeatures": [
+              "Digital Savings Jar",
+              "Needs vs Wants Quiz",
+              "Badge Fund Tracker (e.g., R15 / R35)"
+            ]
+          },
+          "levels": [
+            {
+              "id": "kids",
+              "name": "Sprout Kids",
+              "levelNumber": 1,
+              "color": "#66BB6A",
+              "colorDark": "#388E3C",
+              "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "requirements": [
+                {
+                  "text": "Needs vs wants, clear savings jars, earning stickers for chores.",
+                  "criteria": [
+                    "Sorts everyday items into needs and wants",
+                    "Sets up a clear savings jar for a badge goal",
+                    "Earns stickers for completed chores"
+                  ]
+                },
+                {
+                  "text": "Prove your saves with the app's badge tools.",
+                  "criteria": [
+                    "Logs each save in the Digital Savings Jar",
+                    "Passes the Needs vs Wants Quiz",
+                    "Updates the Badge Fund Tracker (R15 / R35)"
+                  ]
+                },
+                {
+                  "text": "Completed savings log and a 3-minute presentation at the November showcase.",
+                  "criteria": [
+                    "Savings log completed for the term",
+                    "3-minute presentation delivered at the November showcase"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "tweens",
+              "name": "Sprout Tweens",
+              "levelNumber": 2,
+              "color": "#4CAF50",
+              "colorDark": "#2E7D32",
+              "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "requirements": [
+                {
+                  "text": "Full savings log, personal savings goal and the 24-hour pause.",
+                  "criteria": [
+                    "Keeps a full savings log",
+                    "Sets a personal savings goal with an amount and a date",
+                    "Applies the 24-hour pause before any unplanned spend"
+                  ]
+                },
+                {
+                  "text": "Prove your saves with the app's badge tools.",
+                  "criteria": [
+                    "Logs each save in the Digital Savings Jar",
+                    "Passes the Needs vs Wants Quiz",
+                    "Updates the Badge Fund Tracker (R15 / R35)"
+                  ]
+                },
+                {
+                  "text": "Completed savings log and a 3-minute presentation at the November showcase.",
+                  "criteria": [
+                    "Savings log completed for the term",
+                    "3-minute presentation delivered at the November showcase"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "teens",
+              "name": "Sprout Teens",
+              "levelNumber": 3,
+              "color": "#43A047",
+              "colorDark": "#1B5E20",
+              "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "requirements": [
+                {
+                  "text": "Group savings pot (Stokvel), pay yourself first and goal reviews.",
+                  "criteria": [
+                    "Contributes to the group savings pot (Stokvel)",
+                    "Pays yourself first from any earnings",
+                    "Reviews savings goals with the leader monthly"
+                  ]
+                },
+                {
+                  "text": "Run the Badge Fund by the rules.",
+                  "criteria": [
+                    "Keeps the Badge Fund Tracker (R15 / R35) accurate",
+                    "Withdraws only with a Certificate of Completion from the instructor",
+                    "Purchases the physical badge after sign-off"
+                  ]
+                },
+                {
+                  "text": "Completed savings log and a 3-minute presentation at the November showcase.",
+                  "criteria": [
+                    "Savings log completed for the term",
+                    "3-minute presentation delivered at the November showcase"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/smart-saver.jpg"
+        },
+        {
+          "id": "sprout_02_graphic_design",
+          "name": "Graphic Design (Canva)",
+          "icon": "color-palette",
+          "type": "Elective",
+          "description": "Visual communication, creativity, and professional design tools.",
+          "output": "rw badge, posters, certificates, and a digital portfolio.",
+          "detail": {
+            "appFeatures": [
+              "Canva/Affinity Curriculum Tracker",
+              "Portfolio Uploader",
+              "Design Challenge Board"
+            ]
+          },
+          "levels": [
+            {
+              "id": "kids",
+              "name": "Sprout Kids",
+              "levelNumber": 1,
+              "color": "#66BB6A",
+              "colorDark": "#388E3C",
+              "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "requirements": [
+                {
+                  "text": "Colors, shapes and layout play with Canva and crayons.",
+                  "criteria": [
+                    "Works with colors, shapes and simple layouts",
+                    "Draws the club mascot on paper or in Canva",
+                    "Saves the mascot sketch to the portfolio"
+                  ]
+                },
+                {
+                  "text": "Design a poster for the club room wall (Reward: Badge Points).",
+                  "criteria": [
+                    "Poster uses the club colors and a clear title",
+                    "Leader approves the design",
+                    "Badge Points recorded on the project board"
+                  ]
+                },
+                {
+                  "text": "rw badge, posters, certificates, and a digital portfolio.",
+                  "criteria": [
+                    "Poster printed and hung in the club room",
+                    "Mascot or poster added to the digital portfolio",
+                    "Badge progress visible in the app"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "tweens",
+              "name": "Sprout Tweens",
+              "levelNumber": 2,
+              "color": "#4CAF50",
+              "colorDark": "#2E7D32",
+              "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "requirements": [
+                {
+                  "text": "Vector basics, typography and the rw badge in Affinity Designer.",
+                  "criteria": [
+                    "Draws with vector shapes",
+                    "Applies typography rules (font pairing and spacing)",
+                    "Designs a version of the rw badge"
+                  ]
+                },
+                {
+                  "text": "Design a flyer for the weekend sports match (Reward: Badge Points).",
+                  "criteria": [
+                    "Flyer shows date, venue and club branding",
+                    "Leader approves the design",
+                    "Badge Points recorded on the project board"
+                  ]
+                },
+                {
+                  "text": "rw badge, posters, certificates, and a digital portfolio.",
+                  "criteria": [
+                    "rw badge added to the portfolio",
+                    "Flyer shared for the weekend match",
+                    "At least 3 finished pieces in the portfolio"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "teens",
+              "name": "Sprout Teens",
+              "levelNumber": 3,
+              "color": "#43A047",
+              "colorDark": "#1B5E20",
+              "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "requirements": [
+                {
+                  "text": "Full projects, brand systems and print-ready files.",
+                  "criteria": [
+                    "Builds a small brand system (logo, colors, type)",
+                    "Prepares print-ready files",
+                    "Documents the work in a portfolio case study"
+                  ]
+                },
+                {
+                  "text": "Design the official certificate for the November showcase (Reward: Paid Relate Project).",
+                  "criteria": [
+                    "Certificate built to spec and approved",
+                    "Instructor signs off the design",
+                    "Paid Relate Project recorded"
+                  ]
+                },
+                {
+                  "text": "rw badge, posters, certificates, and a digital portfolio.",
+                  "criteria": [
+                    "Portfolio holds 5+ finished pieces",
+                    "Certificate delivered for the showcase",
+                    "Eligible for paid Relate Project briefs"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/web-design.jpg"
+        },
+        {
+          "id": "sprout_03_programming",
+          "name": "Programming",
+          "icon": "code-slash",
+          "type": "Elective",
+          "description": "Computational thinking, logic, and coding from blocks to real text-based code.",
+          "output": "A working game or web page built from scratch.",
+          "detail": {
+            "appFeatures": [
+              "Embedded Learning Portal",
+              "Code Snippet Repository",
+              "Project Board"
+            ]
+          },
+          "levels": [
+            {
+              "id": "kids",
+              "name": "Sprout Kids",
+              "levelNumber": 1,
+              "color": "#66BB6A",
+              "colorDark": "#388E3C",
+              "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "requirements": [
+                {
+                  "text": "Sequencing, events and making characters move in ScratchJr.",
+                  "criteria": [
+                    "Builds a script with sequences and events",
+                    "Makes characters move and speak",
+                    "Explains what the program does"
+                  ]
+                },
+                {
+                  "text": "Build a simple animation about saving money (Reward: Badge Points).",
+                  "criteria": [
+                    "Animation has a clear saving-money story",
+                    "Plays from start to finish",
+                    "Badge Points recorded on the project board"
+                  ]
+                },
+                {
+                  "text": "A working game or web page built from scratch.",
+                  "criteria": [
+                    "Animation saved and shared with the club",
+                    "Uses only their own blocks and images",
+                    "Project listed on the board"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "tweens",
+              "name": "Sprout Tweens",
+              "levelNumber": 2,
+              "color": "#4CAF50",
+              "colorDark": "#2E7D32",
+              "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "requirements": [
+                {
+                  "text": "Year 1 — The Digital Identity: HTML structure and CSS basics on your personal profile website (Reward: Badge Points).",
+                  "criteria": [
+                    "Navbar, hero with photo, biography and footer built in the live sandbox",
+                    "Uses headings, paragraphs, images with alt text and core CSS colours/spacing",
+                    "Year 1 concept check passed in the Learning Portal"
+                  ]
+                },
+                {
+                  "text": "Year 2 — The Showcase & Hobby Hub: CSS grids, hover effects and a Fan Feedback form.",
+                  "criteria": [
+                    "Hobby gallery built as a CSS grid of cards",
+                    "Likes vs Dislikes comparison cards with lists",
+                    "Working feedback form with labels, inputs and a submit button"
+                  ]
+                },
+                {
+                  "text": "Year 3 — The Interactive Profile: JavaScript theme toggle, click counter, calculator and welcome popup.",
+                  "criteria": [
+                    "Dark/light toggle and click counter wired with addEventListener",
+                    "Age-in-days calculator using a function and if/else",
+                    "Personalised welcome popup using prompt()"
+                  ]
+                },
+                {
+                  "text": "Year 4 — The Master Showcase Hub: a published 4-page website (Reward: Master Web Builder Badge).",
+                  "criteria": [
+                    "index, about, projects and contact pages linked with hyperlinks",
+                    "Responsive @media layout driven by one shared stylesheet",
+                    "Master Web Builder Badge claimed in the Learning Portal"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "teens",
+              "name": "Sprout Teens",
+              "levelNumber": 3,
+              "color": "#43A047",
+              "colorDark": "#1B5E20",
+              "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "requirements": [
+                {
+                  "text": "Functions, arrays and real-world coding logic.",
+                  "criteria": [
+                    "Writes functions that take input and return output",
+                    "Uses arrays to store records",
+                    "Reads and debugs a small Python or JavaScript program"
+                  ]
+                },
+                {
+                  "text": "Build the digital savings tracker for the Sprout Club app (Reward: Paid Relate Project).",
+                  "criteria": [
+                    "Tracker logs saves and shows a total",
+                    "Code reviewed by a leader",
+                    "Paid Relate Project recorded"
+                  ]
+                },
+                {
+                  "text": "A working game or web page built from scratch.",
+                  "criteria": [
+                    "Tracker works end-to-end",
+                    "Source code shared with the club",
+                    "Demo delivered to the club"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/code-creator.jpg"
+        },
+        {
+          "id": "sprout_04_data_science",
+          "name": "Data Science",
+          "icon": "stats-chart",
+          "type": "Elective",
+          "description": "Data collection, analysis, and visualization to solve real problems.",
+          "output": "A completed survey, chart, or analysis of real club data.",
+          "detail": {
+            "appFeatures": [
+              "Survey Builder",
+              "Chart Generator",
+              "Data Portfolio"
+            ]
+          },
+          "levels": [
+            {
+              "id": "kids",
+              "name": "Sprout Kids",
+              "levelNumber": 1,
+              "color": "#66BB6A",
+              "colorDark": "#388E3C",
+              "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "requirements": [
+                {
+                  "text": "Counting, tallying, picture graphs and sorting.",
+                  "criteria": [
+                    "Tallies a real list of items",
+                    "Sorts items into groups",
+                    "Draws a picture graph from the tally"
+                  ]
+                },
+                {
+                  "text": "Survey the club on their favorite snacks and make a chart (Reward: Badge Points).",
+                  "criteria": [
+                    "Survey covers at least 10 club members",
+                    "Chart drawn from the survey results",
+                    "Badge Points recorded on the project board"
+                  ]
+                },
+                {
+                  "text": "A completed survey, chart, or analysis of real club data.",
+                  "criteria": [
+                    "Survey sheet completed",
+                    "Chart presented to the club",
+                    "Result saved to the data portfolio"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "tweens",
+              "name": "Sprout Tweens",
+              "levelNumber": 2,
+              "color": "#4CAF50",
+              "colorDark": "#2E7D32",
+              "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "requirements": [
+                {
+                  "text": "Surveys, averages, bar charts and clean data entry.",
+                  "criteria": [
+                    "Builds a survey with clear questions",
+                    "Calculates averages in Sheets or Excel",
+                    "Makes a bar chart from entered data"
+                  ]
+                },
+                {
+                  "text": "Track attendance for the Sprout club for one month (Reward: Badge Points).",
+                  "criteria": [
+                    "Attendance logged weekly for 4 weeks",
+                    "Bar chart shows weekly totals",
+                    "Badge Points recorded on the project board"
+                  ]
+                },
+                {
+                  "text": "A completed survey, chart, or analysis of real club data.",
+                  "criteria": [
+                    "One month of attendance recorded",
+                    "Averages and chart shared with leaders",
+                    "Sheet saved to the data portfolio"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "teens",
+              "name": "Sprout Teens",
+              "levelNumber": 3,
+              "color": "#43A047",
+              "colorDark": "#1B5E20",
+              "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "requirements": [
+                {
+                  "text": "Data cleaning, visualization and finding trends.",
+                  "criteria": [
+                    "Cleans a messy dataset (fills or drops bad rows)",
+                    "Plots a chart with matplotlib or Sheets",
+                    "States one trend the data shows"
+                  ]
+                },
+                {
+                  "text": "Analyze the club's Smart Saver data and present the findings (Reward: Paid Relate Project).",
+                  "criteria": [
+                    "Analysis run on real Smart Saver records",
+                    "Findings presented in a short talk",
+                    "Paid Relate Project recorded"
+                  ]
+                },
+                {
+                  "text": "A completed survey, chart, or analysis of real club data.",
+                  "criteria": [
+                    "Analysis completed on real club data",
+                    "Presentation delivered to the club",
+                    "Work saved to the data portfolio"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/python.jpg"
+        }
+      ]
+    },
+    {
+      "slug": "sprout-kids",
+      "name": "Sprout Kids",
+      "ageRange": "6 – 8 yrs",
+      "skills": [
+        {
+          "id": "sprout_01_smart_saver",
+          "name": "Smart Saver: The Badge Fund",
+          "icon": "wallet",
+          "type": "Compulsory",
+          "description": "Learn the value of money, needs vs. wants, and save toward earning your RelateWorld badges.",
+          "output": "Completed savings log and a 3-minute presentation at the November showcase.",
+          "detail": {
+            "appFeatures": [
+              "Digital Savings Jar",
+              "Needs vs Wants Quiz",
+              "Badge Fund Tracker (e.g., R15 / R35)"
+            ],
+            "launchFund": {
+              "goalName": "Badge Fund",
+              "autoRouting": "Funds earned from Junior/Middle challenge boards are tracked here. Seniors earn real cash for Relate Projects.",
+              "disbursementRule": "Requires a Certificate of Completion from the instructor to purchase a physical badge."
+            }
+          },
+          "levels": [
+            {
+              "id": "kids",
+              "name": "Sprout Kids",
+              "levelNumber": 1,
+              "color": "#66BB6A",
+              "colorDark": "#388E3C",
+              "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "requirements": [
+                {
+                  "text": "Needs vs wants, clear savings jars, earning stickers for chores.",
+                  "criteria": [
+                    "Sorts everyday items into needs and wants",
+                    "Sets up a clear savings jar for a badge goal",
+                    "Earns stickers for completed chores"
+                  ]
+                },
+                {
+                  "text": "Prove your saves with the app's badge tools.",
+                  "criteria": [
+                    "Logs each save in the Digital Savings Jar",
+                    "Passes the Needs vs Wants Quiz",
+                    "Updates the Badge Fund Tracker (R15 / R35)"
+                  ]
+                },
+                {
+                  "text": "Completed savings log and a 3-minute presentation at the November showcase.",
+                  "criteria": [
+                    "Savings log completed for the term",
+                    "3-minute presentation delivered at the November showcase"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/smart-saver.jpg"
+        },
+        {
+          "id": "sprout_02_graphic_design",
+          "name": "Graphic Design (Canva)",
+          "icon": "color-palette",
+          "type": "Elective",
+          "description": "Visual communication, creativity, and professional design tools.",
+          "output": "rw badge, posters, certificates, and a digital portfolio.",
+          "detail": {
+            "learningProvider": "Canva & Affinity design curriculum",
+            "tools": [
+              "Canva",
+              "Paper/Crayons"
+            ],
+            "appFeatures": [
+              "Canva/Affinity Curriculum Tracker",
+              "Portfolio Uploader",
+              "Design Challenge Board"
+            ]
+          },
+          "levels": [
+            {
+              "id": "kids",
+              "name": "Sprout Kids",
+              "levelNumber": 1,
+              "color": "#66BB6A",
+              "colorDark": "#388E3C",
+              "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "requirements": [
+                {
+                  "text": "Colors, shapes and layout play with Canva and crayons.",
+                  "criteria": [
+                    "Works with colors, shapes and simple layouts",
+                    "Draws the club mascot on paper or in Canva",
+                    "Saves the mascot sketch to the portfolio"
+                  ]
+                },
+                {
+                  "text": "Design a poster for the club room wall (Reward: Badge Points).",
+                  "criteria": [
+                    "Poster uses the club colors and a clear title",
+                    "Leader approves the design",
+                    "Badge Points recorded on the project board"
+                  ]
+                },
+                {
+                  "text": "rw badge, posters, certificates, and a digital portfolio.",
+                  "criteria": [
+                    "Poster printed and hung in the club room",
+                    "Mascot or poster added to the digital portfolio",
+                    "Badge progress visible in the app"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/web-design.jpg"
+        },
+        {
+          "id": "sprout_03_programming",
+          "name": "Programming",
+          "icon": "code-slash",
+          "type": "Elective",
+          "description": "Computational thinking, logic, and coding from blocks to real text-based code.",
+          "output": "A working game or web page built from scratch.",
+          "detail": {
+            "learningProvider": "Scratch to code curriculum (ScratchJr → Scratch → HTML/CSS → Python)",
+            "tools": [
+              "ScratchJr"
+            ],
+            "appFeatures": [
+              "Embedded Learning Portal",
+              "Code Snippet Repository",
+              "Project Board"
+            ]
+          },
+          "levels": [
+            {
+              "id": "kids",
+              "name": "Sprout Kids",
+              "levelNumber": 1,
+              "color": "#66BB6A",
+              "colorDark": "#388E3C",
+              "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "requirements": [
+                {
+                  "text": "Sequencing, events and making characters move in ScratchJr.",
+                  "criteria": [
+                    "Builds a script with sequences and events",
+                    "Makes characters move and speak",
+                    "Explains what the program does"
+                  ]
+                },
+                {
+                  "text": "Build a simple animation about saving money (Reward: Badge Points).",
+                  "criteria": [
+                    "Animation has a clear saving-money story",
+                    "Plays from start to finish",
+                    "Badge Points recorded on the project board"
+                  ]
+                },
+                {
+                  "text": "A working game or web page built from scratch.",
+                  "criteria": [
+                    "Animation saved and shared with the club",
+                    "Uses only their own blocks and images",
+                    "Project listed on the board"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/code-creator.jpg"
+        },
+        {
+          "id": "sprout_04_data_science",
+          "name": "Data Science",
+          "icon": "stats-chart",
+          "type": "Elective",
+          "description": "Data collection, analysis, and visualization to solve real problems.",
+          "output": "A completed survey, chart, or analysis of real club data.",
+          "detail": {
+            "learningProvider": "Cisco NetAcad · Introduction to Data Science (free)",
+            "learningUrl": "https://www.netacad.com/courses/introduction-data-science?courseLang=en-US",
+            "tools": [
+              "Paper",
+              "Blocks"
+            ],
+            "appFeatures": [
+              "Survey Builder",
+              "Chart Generator",
+              "Data Portfolio"
+            ]
+          },
+          "levels": [
+            {
+              "id": "kids",
+              "name": "Sprout Kids",
+              "levelNumber": 1,
+              "color": "#66BB6A",
+              "colorDark": "#388E3C",
+              "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "requirements": [
+                {
+                  "text": "Counting, tallying, picture graphs and sorting.",
+                  "criteria": [
+                    "Tallies a real list of items",
+                    "Sorts items into groups",
+                    "Draws a picture graph from the tally"
+                  ]
+                },
+                {
+                  "text": "Survey the club on their favorite snacks and make a chart (Reward: Badge Points).",
+                  "criteria": [
+                    "Survey covers at least 10 club members",
+                    "Chart drawn from the survey results",
+                    "Badge Points recorded on the project board"
+                  ]
+                },
+                {
+                  "text": "A completed survey, chart, or analysis of real club data.",
+                  "criteria": [
+                    "Survey sheet completed",
+                    "Chart presented to the club",
+                    "Result saved to the data portfolio"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/python.jpg"
+        }
+      ]
+    },
+    {
+      "slug": "sprout-tweens",
+      "name": "Sprout Tweens",
+      "ageRange": "9 – 12 yrs",
+      "skills": [
+        {
+          "id": "sprout_01_smart_saver",
+          "name": "Smart Saver: The Badge Fund",
+          "icon": "wallet",
+          "type": "Compulsory",
+          "description": "Learn the value of money, needs vs. wants, and save toward earning your RelateWorld badges.",
+          "output": "Completed savings log and a 3-minute presentation at the November showcase.",
+          "detail": {
+            "appFeatures": [
+              "Digital Savings Jar",
+              "Needs vs Wants Quiz",
+              "Badge Fund Tracker (e.g., R15 / R35)"
+            ],
+            "launchFund": {
+              "goalName": "Badge Fund",
+              "autoRouting": "Funds earned from Junior/Middle challenge boards are tracked here. Seniors earn real cash for Relate Projects.",
+              "disbursementRule": "Requires a Certificate of Completion from the instructor to purchase a physical badge."
+            }
+          },
+          "levels": [
+            {
+              "id": "tweens",
+              "name": "Sprout Tweens",
+              "levelNumber": 2,
+              "color": "#4CAF50",
+              "colorDark": "#2E7D32",
+              "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "requirements": [
+                {
+                  "text": "Full savings log, personal savings goal and the 24-hour pause.",
+                  "criteria": [
+                    "Keeps a full savings log",
+                    "Sets a personal savings goal with an amount and a date",
+                    "Applies the 24-hour pause before any unplanned spend"
+                  ]
+                },
+                {
+                  "text": "Prove your saves with the app's badge tools.",
+                  "criteria": [
+                    "Logs each save in the Digital Savings Jar",
+                    "Passes the Needs vs Wants Quiz",
+                    "Updates the Badge Fund Tracker (R15 / R35)"
+                  ]
+                },
+                {
+                  "text": "Completed savings log and a 3-minute presentation at the November showcase.",
+                  "criteria": [
+                    "Savings log completed for the term",
+                    "3-minute presentation delivered at the November showcase"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/smart-saver.jpg"
+        },
+        {
+          "id": "sprout_02_graphic_design",
+          "name": "Graphic Design (Canva)",
+          "icon": "color-palette",
+          "type": "Elective",
+          "description": "Visual communication, creativity, and professional design tools.",
+          "output": "rw badge, posters, certificates, and a digital portfolio.",
+          "detail": {
+            "learningProvider": "Canva & Affinity design curriculum",
+            "tools": [
+              "Affinity Designer"
+            ],
+            "appFeatures": [
+              "Canva/Affinity Curriculum Tracker",
+              "Portfolio Uploader",
+              "Design Challenge Board"
+            ]
+          },
+          "levels": [
+            {
+              "id": "tweens",
+              "name": "Sprout Tweens",
+              "levelNumber": 2,
+              "color": "#4CAF50",
+              "colorDark": "#2E7D32",
+              "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "requirements": [
+                {
+                  "text": "Vector basics, typography and the rw badge in Affinity Designer.",
+                  "criteria": [
+                    "Draws with vector shapes",
+                    "Applies typography rules (font pairing and spacing)",
+                    "Designs a version of the rw badge"
+                  ]
+                },
+                {
+                  "text": "Design a flyer for the weekend sports match (Reward: Badge Points).",
+                  "criteria": [
+                    "Flyer shows date, venue and club branding",
+                    "Leader approves the design",
+                    "Badge Points recorded on the project board"
+                  ]
+                },
+                {
+                  "text": "rw badge, posters, certificates, and a digital portfolio.",
+                  "criteria": [
+                    "rw badge added to the portfolio",
+                    "Flyer shared for the weekend match",
+                    "At least 3 finished pieces in the portfolio"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/web-design.jpg"
+        },
+        {
+          "id": "sprout_03_programming",
+          "name": "Programming",
+          "icon": "code-slash",
+          "type": "Elective",
+          "description": "Computational thinking, logic, and coding from blocks to real text-based code.",
+          "output": "A working game or web page built from scratch.",
+          "detail": {
+            "learningProvider": "The 4-Year Evolving Profile portal — one personal website grown from HTML/CSS (age 9) through grids, forms and JavaScript (10–11) to a published multi-page hub (12), with a live sandbox, milestones, quizzes and XP.",
+            "tools": [
+              "HTML",
+              "CSS",
+              "JavaScript",
+              "Built-in Sandbox"
+            ],
+            "appFeatures": [
+              "4-Year Evolving Profile portal",
+              "Live in-browser code sandbox",
+              "Milestone & quiz XP",
+              "Master Web Builder Badge"
+            ]
+          },
+          "levels": [
+            {
+              "id": "tweens",
+              "name": "Sprout Tweens",
+              "levelNumber": 2,
+              "color": "#4CAF50",
+              "colorDark": "#2E7D32",
+              "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "requirements": [
+                {
+                  "text": "Year 1 — The Digital Identity: HTML structure and CSS basics on your personal profile website (Reward: Badge Points).",
+                  "criteria": [
+                    "Navbar, hero with photo, biography and footer built in the live sandbox",
+                    "Uses headings, paragraphs, images with alt text and core CSS colours/spacing",
+                    "Year 1 concept check passed in the Learning Portal"
+                  ]
+                },
+                {
+                  "text": "Year 2 — The Showcase & Hobby Hub: CSS grids, hover effects and a Fan Feedback form.",
+                  "criteria": [
+                    "Hobby gallery built as a CSS grid of cards",
+                    "Likes vs Dislikes comparison cards with lists",
+                    "Working feedback form with labels, inputs and a submit button"
+                  ]
+                },
+                {
+                  "text": "Year 3 — The Interactive Profile: JavaScript theme toggle, click counter, calculator and welcome popup.",
+                  "criteria": [
+                    "Dark/light toggle and click counter wired with addEventListener",
+                    "Age-in-days calculator using a function and if/else",
+                    "Personalised welcome popup using prompt()"
+                  ]
+                },
+                {
+                  "text": "Year 4 — The Master Showcase Hub: a published 4-page website (Reward: Master Web Builder Badge).",
+                  "criteria": [
+                    "index, about, projects and contact pages linked with hyperlinks",
+                    "Responsive @media layout driven by one shared stylesheet",
+                    "Master Web Builder Badge claimed in the Learning Portal"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/code-creator.jpg"
+        },
+        {
+          "id": "sprout_04_data_science",
+          "name": "Data Science",
+          "icon": "stats-chart",
+          "type": "Elective",
+          "description": "Data collection, analysis, and visualization to solve real problems.",
+          "output": "A completed survey, chart, or analysis of real club data.",
+          "detail": {
+            "learningProvider": "Cisco NetAcad · Introduction to Data Science (free)",
+            "learningUrl": "https://www.netacad.com/courses/introduction-data-science?courseLang=en-US",
+            "tools": [
+              "Google Sheets / Excel"
+            ],
+            "appFeatures": [
+              "Survey Builder",
+              "Chart Generator",
+              "Data Portfolio"
+            ]
+          },
+          "levels": [
+            {
+              "id": "tweens",
+              "name": "Sprout Tweens",
+              "levelNumber": 2,
+              "color": "#4CAF50",
+              "colorDark": "#2E7D32",
+              "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "requirements": [
+                {
+                  "text": "Surveys, averages, bar charts and clean data entry.",
+                  "criteria": [
+                    "Builds a survey with clear questions",
+                    "Calculates averages in Sheets or Excel",
+                    "Makes a bar chart from entered data"
+                  ]
+                },
+                {
+                  "text": "Track attendance for the Sprout club for one month (Reward: Badge Points).",
+                  "criteria": [
+                    "Attendance logged weekly for 4 weeks",
+                    "Bar chart shows weekly totals",
+                    "Badge Points recorded on the project board"
+                  ]
+                },
+                {
+                  "text": "A completed survey, chart, or analysis of real club data.",
+                  "criteria": [
+                    "One month of attendance recorded",
+                    "Averages and chart shared with leaders",
+                    "Sheet saved to the data portfolio"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/python.jpg"
+        }
+      ]
+    },
+    {
+      "slug": "sprout-teens",
+      "name": "Sprout Teens",
+      "ageRange": "13 – 16 yrs",
+      "skills": [
+        {
+          "id": "sprout_01_smart_saver",
+          "name": "Smart Saver: The Badge Fund",
+          "icon": "wallet",
+          "type": "Compulsory",
+          "description": "Learn the value of money, needs vs. wants, and save toward earning your RelateWorld badges.",
+          "output": "Completed savings log and a 3-minute presentation at the November showcase.",
+          "detail": {
+            "appFeatures": [
+              "Digital Savings Jar",
+              "Needs vs Wants Quiz",
+              "Badge Fund Tracker (e.g., R15 / R35)"
+            ],
+            "launchFund": {
+              "goalName": "Badge Fund",
+              "autoRouting": "Funds earned from Junior/Middle challenge boards are tracked here. Seniors earn real cash for Relate Projects.",
+              "disbursementRule": "Requires a Certificate of Completion from the instructor to purchase a physical badge."
+            }
+          },
+          "levels": [
+            {
+              "id": "teens",
+              "name": "Sprout Teens",
+              "levelNumber": 3,
+              "color": "#43A047",
+              "colorDark": "#1B5E20",
+              "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "requirements": [
+                {
+                  "text": "Group savings pot (Stokvel), pay yourself first and goal reviews.",
+                  "criteria": [
+                    "Contributes to the group savings pot (Stokvel)",
+                    "Pays yourself first from any earnings",
+                    "Reviews savings goals with the leader monthly"
+                  ]
+                },
+                {
+                  "text": "Run the Badge Fund by the rules.",
+                  "criteria": [
+                    "Keeps the Badge Fund Tracker (R15 / R35) accurate",
+                    "Withdraws only with a Certificate of Completion from the instructor",
+                    "Purchases the physical badge after sign-off"
+                  ]
+                },
+                {
+                  "text": "Completed savings log and a 3-minute presentation at the November showcase.",
+                  "criteria": [
+                    "Savings log completed for the term",
+                    "3-minute presentation delivered at the November showcase"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/smart-saver.jpg"
+        },
+        {
+          "id": "sprout_02_graphic_design",
+          "name": "Graphic Design (Canva)",
+          "icon": "color-palette",
+          "type": "Elective",
+          "description": "Visual communication, creativity, and professional design tools.",
+          "output": "rw badge, posters, certificates, and a digital portfolio.",
+          "detail": {
+            "learningProvider": "Canva & Affinity design curriculum",
+            "tools": [
+              "Affinity Designer",
+              "Canva"
+            ],
+            "appFeatures": [
+              "Canva/Affinity Curriculum Tracker",
+              "Portfolio Uploader",
+              "Design Challenge Board"
+            ]
+          },
+          "levels": [
+            {
+              "id": "teens",
+              "name": "Sprout Teens",
+              "levelNumber": 3,
+              "color": "#43A047",
+              "colorDark": "#1B5E20",
+              "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "requirements": [
+                {
+                  "text": "Full projects, brand systems and print-ready files.",
+                  "criteria": [
+                    "Builds a small brand system (logo, colors, type)",
+                    "Prepares print-ready files",
+                    "Documents the work in a portfolio case study"
+                  ]
+                },
+                {
+                  "text": "Design the official certificate for the November showcase (Reward: Paid Relate Project).",
+                  "criteria": [
+                    "Certificate built to spec and approved",
+                    "Instructor signs off the design",
+                    "Paid Relate Project recorded"
+                  ]
+                },
+                {
+                  "text": "rw badge, posters, certificates, and a digital portfolio.",
+                  "criteria": [
+                    "Portfolio holds 5+ finished pieces",
+                    "Certificate delivered for the showcase",
+                    "Eligible for paid Relate Project briefs"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/web-design.jpg"
+        },
+        {
+          "id": "sprout_03_programming",
+          "name": "Programming",
+          "icon": "code-slash",
+          "type": "Elective",
+          "description": "Computational thinking, logic, and coding from blocks to real text-based code.",
+          "output": "A working game or web page built from scratch.",
+          "detail": {
+            "learningProvider": "Scratch to code curriculum (ScratchJr → Scratch → HTML/CSS → Python)",
+            "tools": [
+              "HTML/CSS",
+              "JavaScript",
+              "Python (VS Code)"
+            ],
+            "appFeatures": [
+              "Embedded Learning Portal",
+              "Code Snippet Repository",
+              "Project Board"
+            ]
+          },
+          "levels": [
+            {
+              "id": "teens",
+              "name": "Sprout Teens",
+              "levelNumber": 3,
+              "color": "#43A047",
+              "colorDark": "#1B5E20",
+              "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "requirements": [
+                {
+                  "text": "Functions, arrays and real-world coding logic.",
+                  "criteria": [
+                    "Writes functions that take input and return output",
+                    "Uses arrays to store records",
+                    "Reads and debugs a small Python or JavaScript program"
+                  ]
+                },
+                {
+                  "text": "Build the digital savings tracker for the Sprout Club app (Reward: Paid Relate Project).",
+                  "criteria": [
+                    "Tracker logs saves and shows a total",
+                    "Code reviewed by a leader",
+                    "Paid Relate Project recorded"
+                  ]
+                },
+                {
+                  "text": "A working game or web page built from scratch.",
+                  "criteria": [
+                    "Tracker works end-to-end",
+                    "Source code shared with the club",
+                    "Demo delivered to the club"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/code-creator.jpg"
+        },
+        {
+          "id": "sprout_04_data_science",
+          "name": "Data Science",
+          "icon": "stats-chart",
+          "type": "Elective",
+          "description": "Data collection, analysis, and visualization to solve real problems.",
+          "output": "A completed survey, chart, or analysis of real club data.",
+          "detail": {
+            "learningProvider": "Cisco NetAcad · Introduction to Data Science (free)",
+            "learningUrl": "https://www.netacad.com/courses/introduction-data-science?courseLang=en-US",
+            "tools": [
+              "Python (pandas)",
+              "Google Sheets"
+            ],
+            "appFeatures": [
+              "Survey Builder",
+              "Chart Generator",
+              "Data Portfolio"
+            ]
+          },
+          "levels": [
+            {
+              "id": "teens",
+              "name": "Sprout Teens",
+              "levelNumber": 3,
+              "color": "#43A047",
+              "colorDark": "#1B5E20",
+              "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "requirements": [
+                {
+                  "text": "Data cleaning, visualization and finding trends.",
+                  "criteria": [
+                    "Cleans a messy dataset (fills or drops bad rows)",
+                    "Plots a chart with matplotlib or Sheets",
+                    "States one trend the data shows"
+                  ]
+                },
+                {
+                  "text": "Analyze the club's Smart Saver data and present the findings (Reward: Paid Relate Project).",
+                  "criteria": [
+                    "Analysis run on real Smart Saver records",
+                    "Findings presented in a short talk",
+                    "Paid Relate Project recorded"
+                  ]
+                },
+                {
+                  "text": "A completed survey, chart, or analysis of real club data.",
+                  "criteria": [
+                    "Analysis completed on real club data",
+                    "Presentation delivered to the club",
+                    "Work saved to the data portfolio"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/python.jpg"
+        },
+        {
+          "id": "sprout_05_video_editing",
+          "name": "Video Editing & YouTube Channels",
+          "icon": "videocam",
+          "type": "Elective",
+          "description": "Plan, film, edit, publish, and review a safe team YouTube channel.",
+          "output": "Three edited club videos, one team YouTube channel, and a monthly content plan.",
+          "detail": {
+            "learningProvider": "YouTube Creator Academy",
+            "learningUrl": "https://creatoracademy.youtube.com/",
+            "tools": [
+              "CapCut",
+              "Canva",
+              "DaVinci Resolve",
+              "YouTube Studio",
+              "Google Workspace"
+            ],
+            "appFeatures": [
+              "Channel Focus Selector",
+              "Production Team Board",
+              "YouTube Publishing Checklist",
+              "Safety and Consent Check",
+              "Channel Analytics Review"
+            ],
+            "pathways": {
+              "directEntrant": "Start with framing, simple cuts, captions, thumbnails, responsible filming, copyright basics, and supervised publishing."
+            }
+          },
+          "levels": [
+            {
+              "id": "teens",
+              "name": "Sprout Teens",
+              "levelNumber": 3,
+              "color": "#43A047",
+              "colorDark": "#1B5E20",
+              "description": "Ages 13 – 16. Create supervised videos, work in a four-to-five-member channel team, and build a responsible portfolio.",
+              "requirements": [
+                {
+                  "text": "Choose and plan the team channel.",
+                  "criteria": [
+                    "Chooses a channel focus with a club leader, such as sport, education, lifestyle, culture, gaming, music, or entrepreneurship",
+                    "Works in a team of four to five members with clear roles",
+                    "Creates a monthly content calendar with three planned videos"
+                  ]
+                },
+                {
+                  "text": "Film and edit safely.",
+                  "criteria": [
+                    "Obtains permission before filming or publishing identifiable people",
+                    "Creates a simple cut with clear titles, captions, music, and a thumbnail",
+                    "Uses only original or approved content and credits all licensed assets"
+                  ]
+                },
+                {
+                  "text": "Publish and review the channel.",
+                  "criteria": [
+                    "Publishes videos only after leader approval",
+                    "Records views, watch time, and viewer feedback in the production board",
+                    "Completes three published videos and presents one improvement for the next month"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/video-editing.jpg"
+        }
+      ]
+    }
+  ],
+  "createdAt": "2026-10-05T18:12:25.280Z",
+  "updatedAt": "2026-12-08T12:47:58.353Z"
+}

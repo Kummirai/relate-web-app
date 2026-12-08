@@ -71,7 +71,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       data: cardsOnly
         ? docs.map(serializeMinutesSummary)
-        : docs.map(serializeMinutes),
+        : docs.map((doc) => serializeMinutes(doc, admin.id)),
       boardMembers: await listBoardMembers(db),
       currentUserId: admin.id,
     });
@@ -252,7 +252,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { data: serializeMinutes({ ...doc, _id: result.insertedId }) },
+      { data: serializeMinutes({ ...doc, _id: result.insertedId }, admin.id) },
       { status: 201 },
     );
   } catch {
