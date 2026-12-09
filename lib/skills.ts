@@ -26,6 +26,8 @@ export type SkillLevel = {
   name: string;
   /** Optional blurb shown above a level's skills (age band + focus for Sprout). */
   description?: string;
+  /** Optional artwork for this level; clients fall back to the skill's own image. */
+  image?: string;
   levelNumber: number;
   color: string;
   colorDark: string;

@@ -39,6 +39,7 @@
               "color": "#3B82F6",
               "colorDark": "#1E40AF",
               "description": "Learn the core skills — tracked module by module.",
+              "image": "https://relateworld.org/images/skills/smart-saver.jpg",
               "requirements": [
                 {
                   "text": "Money mastery: budgeting, payslips and cash-flow basics.",
@@ -55,7 +56,18 @@
                     "Sets a tuition goal with target amount and date",
                     "Records the first deposit into the University Fund"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Planning",
+              "levelNumber": 2,
+              "color": "#60A5FA",
+              "colorDark": "#1E3A8A",
+              "description": "Price what is coming: courses and certifications listed, tuition projected, withdrawal rules known.",
+              "image": "https://relateworld.org/images/skills/goal-setting.jpg",
+              "requirements": [
                 {
                   "text": "Tuition & certification planning.",
                   "criteria": [
@@ -63,7 +75,18 @@
                     "Tracks projected tuition in the Tuition Calculator",
                     "Knows the withdrawal rule: proof of registration"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Launch",
+              "levelNumber": 3,
+              "color": "#93C5FD",
+              "colorDark": "#2563EB",
+              "description": "Run it for real: earnings routed, the budget updated monthly, actual compared to plan.",
+              "image": "https://relateworld.org/images/skills/entrepreneurship.jpg",
+              "requirements": [
                 {
                   "text": "Income routing & real-world budget.",
                   "criteria": [
@@ -132,6 +155,7 @@
               "color": "#3B82F6",
               "colorDark": "#1E40AF",
               "description": "Learn the core skills — tracked module by module.",
+              "image": "https://relateworld.org/images/skills/web-design.jpg",
               "requirements": [
                 {
                   "text": "Affinity foundations: vector tools, shapes and layers.",
@@ -166,6 +190,7 @@
               "color": "#60A5FA",
               "colorDark": "#1E3A8A",
               "description": "Apply skills on real paid Relate Projects.",
+              "image": "https://relateworld.org/images/skills/digital-skills.jpg",
               "requirements": [
                 {
                   "text": "Design flyers for RelateWorld sports events.",
@@ -200,6 +225,7 @@
               "color": "#93C5FD",
               "colorDark": "#2563EB",
               "description": "Launch: qualification, registration, or paying work.",
+              "image": "https://relateworld.org/images/skills/career-growth.jpg",
               "requirements": [
                 {
                   "text": "Register the design business or enrol in a design qualification.",
@@ -281,6 +307,7 @@
               "color": "#3B82F6",
               "colorDark": "#1E40AF",
               "description": "Learn the core skills — tracked module by module.",
+              "image": "https://relateworld.org/images/skills/software-engineer.jpg",
               "requirements": [
                 {
                   "text": "HTML, CSS & JavaScript foundations.",
@@ -315,6 +342,7 @@
               "color": "#60A5FA",
               "colorDark": "#1E3A8A",
               "description": "Apply skills on real paid Relate Projects.",
+              "image": "https://relateworld.org/images/skills/code-creator.jpg",
               "requirements": [
                 {
                   "text": "Build a landing page for a local business.",
@@ -349,6 +377,7 @@
               "color": "#93C5FD",
               "colorDark": "#2563EB",
               "description": "Launch: qualification, registration, or paying work.",
+              "image": "https://relateworld.org/images/skills/leadership.jpg",
               "requirements": [
                 {
                   "text": "Deployment checklist: ship and monitor.",
@@ -429,6 +458,7 @@
               "color": "#3B82F6",
               "colorDark": "#1E40AF",
               "description": "Learn the core skills — tracked module by module.",
+              "image": "https://relateworld.org/images/skills/python.jpg",
               "requirements": [
                 {
                   "text": "Spreadsheets & basic statistics.",
@@ -463,6 +493,7 @@
               "color": "#60A5FA",
               "colorDark": "#1E3A8A",
               "description": "Apply skills on real paid Relate Projects.",
+              "image": "https://relateworld.org/images/skills/financial-strategist.jpg",
               "requirements": [
                 {
                   "text": "Analyse sports league attendance.",
@@ -497,6 +528,7 @@
               "color": "#93C5FD",
               "colorDark": "#2563EB",
               "description": "Launch: qualification, registration, or paying work.",
+              "image": "https://relateworld.org/images/skills/career-readiness.jpg",
               "requirements": [
                 {
                   "text": "Real analysis presented to the club.",
@@ -580,6 +612,7 @@
               "color": "#3B82F6",
               "colorDark": "#1E40AF",
               "description": "Learn safe, repeatable video production and run a four-to-five-member channel team.",
+              "image": "https://relateworld.org/images/skills/video-editing.jpg",
               "requirements": [
                 {
                   "text": "Choose a channel focus and audience.",
@@ -614,6 +647,7 @@
               "color": "#F59E0B",
               "colorDark": "#B45309",
               "description": "Produce consistent videos for the channel and real RelateWorld projects.",
+              "image": "https://relateworld.org/images/skills/media-communications.jpg",
               "requirements": [
                 {
                   "text": "Run a repeatable production cycle.",
@@ -648,6 +682,7 @@
               "color": "#22C55E",
               "colorDark": "#15803D",
               "description": "Lead a sustainable channel team and earn through approved channel work.",
+              "image": "https://relateworld.org/images/skills/leadership-prime.jpg",
               "requirements": [
                 {
                   "text": "Build a brand and monthly schedule.",
@@ -701,18 +736,41 @@
           "levels": [
             {
               "id": "1",
-              "name": "Smart Saver",
+              "name": "Level 1",
               "levelNumber": 1,
               "color": "#00B4D8",
               "colorDark": "#0284C7",
-              "description": "Work through the nine Smart Saver lessons at your own pace.",
+              "description": "Turn guesswork into a budget: start the course, track 30 days and save your first plan.",
+              "image": "https://relateworld.org/images/skills/smart-saver-hands.jpg",
               "requirements": [
                 { "text": "Start the course.", "criteria": ["Opens Lesson 1", "Saves a guess of income and spending", "Starts the 30-day tracker"] },
                 { "text": "Track spending for 30 days.", "criteria": ["Logs spending on 30 days", "Tags each entry Need or Want"] },
-                { "text": "Build and save a budget.", "criteria": ["Confirms income and expenses", "Saves a Needs/Wants/Savings plan"] },
+                { "text": "Build and save a budget.", "criteria": ["Confirms income and expenses", "Saves a Needs/Wants/Savings plan"] }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#22D3EE",
+              "colorDark": "#0E7490",
+              "description": "Move the money: pay yourself first, set one short-term goal and start the emergency fund.",
+              "image": "https://relateworld.org/images/skills/smart-saver-master.jpg",
+              "requirements": [
                 { "text": "Pay yourself first.", "criteria": ["Chooses a monthly savings amount", "Confirms a payday transfer"] },
                 { "text": "Set a short-term goal.", "criteria": ["Names a goal with an amount and date", "The monthly amount fits the budget"] },
-                { "text": "Start and grow an emergency fund.", "criteria": ["Sets the R1,000 first milestone", "Confirms one month of essentials", "Keeps the money separate"] },
+                { "text": "Start and grow an emergency fund.", "criteria": ["Sets the R1,000 first milestone", "Confirms one month of essentials", "Keeps the money separate"] }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#5EEAD4",
+              "colorDark": "#134E4A",
+              "description": "Keep it going: plan the costs you can see coming and review every month.",
+              "image": "https://relateworld.org/images/skills/financial-literacy.jpg",
+              "requirements": [
                 { "text": "Plan for costs you can see coming.", "criteria": ["Ticks the planned costs that apply", "Creates a pot for each with a monthly amount"] },
                 { "text": "Review every month.", "criteria": ["Runs the 30-day results", "Picks a check-in day", "Confirms the 12-month plan"] }
               ]
@@ -733,32 +791,69 @@
           },
           "levels": [
             {
-              "id": "2",
-              "name": "Vision & 3-Year Goals",
-              "levelNumber": 2,
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
               "color": "#00B4D8",
               "colorDark": "#0284C7",
-              "description": "Build an individual vision and work toward it with at least two Pulse accountability partners.",
+              "description": "Say it in your own words: a three-year vision and three or four words to steer by.",
+              "image": "https://relateworld.org/images/skills/goal-setting.jpg",
               "requirements": [
                 {
                   "text": "Create a personal three-year vision.",
-                  "criteria": ["Writes an individual vision in their own words", "Chooses three or four guiding words"]
-                },
+                  "criteria": [
+                    "Writes an individual vision in their own words",
+                    "Chooses three or four guiding words"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#22D3EE",
+              "colorDark": "#0E7490",
+              "description": "One number, one date: a measurable goal tied to a guiding word, saved with a 36-month target.",
+              "image": "https://relateworld.org/images/skills/financial-planning-spark.jpg",
+              "requirements": [
                 {
                   "text": "Set one measurable 36-month goal.",
-                  "criteria": ["Names one goal and a target amount", "Links it to a guiding word", "Saves the goal with a 36-month target date"]
-                },
+                  "criteria": [
+                    "Names one goal and a target amount",
+                    "Links it to a guiding word",
+                    "Saves the goal with a 36-month target date"
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#5EEAD4",
+              "colorDark": "#134E4A",
+              "description": "Do it with witnesses: two accountability partners linked, progress recorded and reviewed.",
+              "image": "https://relateworld.org/images/skills/networking.jpg",
+              "requirements": [
                 {
                   "text": "Connect at least two accountability partners.",
-                  "criteria": ["Creates single-use invitation codes", "Links at least two active Pulse Club members"]
+                  "criteria": [
+                    "Creates single-use invitation codes",
+                    "Links at least two active Pulse Club members"
+                  ]
                 },
                 {
                   "text": "Record progress toward the goal.",
-                  "criteria": ["Saves progress updates", "Reviews progress with accountability partners"]
+                  "criteria": [
+                    "Saves progress updates",
+                    "Reviews progress with accountability partners"
+                  ]
                 }
               ]
             }
-          ]
+          ],
+          "image": "https://relateworld.org/images/skills/goal-setting.jpg"
         },
         {
           "id": "pulse_stress_wellbeing",
@@ -780,6 +875,7 @@
               "color": "#00B4D8",
               "colorDark": "#0284C7",
               "description": "Notice stress and learn what calms each of you, with one accountability partner.",
+              "image": "https://relateworld.org/images/skills/pulse-stress-wellbeing.webp",
               "requirements": [
                 {
                   "text": "Notice: recognise your stress signs and sources.",
@@ -798,6 +894,7 @@
               "color": "#22D3EE",
               "colorDark": "#0E7490",
               "description": "Understand thinking patterns and protect limits together.",
+              "image": "https://relateworld.org/images/skills/stress-wellbeing.webp",
               "requirements": [
                 {
                   "text": "Reflect: notice thinking patterns kindly.",
@@ -816,6 +913,7 @@
               "color": "#5EEAD4",
               "colorDark": "#134E4A",
               "description": "Support each other well and seek help early.",
+              "image": "https://relateworld.org/images/skills/communication.jpg",
               "requirements": [
                 {
                   "text": "Support: ask for and offer support.",
@@ -850,6 +948,7 @@
               "color": "#00B4D8",
               "colorDark": "#0284C7",
               "description": "Value genuine two-way relationships, reconnect with people you know, and organise your contacts.",
+              "image": "https://relateworld.org/images/skills/pulse-networking.webp",
               "requirements": [
                 {
                   "text": "Reconnect: rebuild the professional relationships you already have.",
@@ -868,6 +967,7 @@
               "color": "#22D3EE",
               "colorDark": "#0E7490",
               "description": "Introduce yourself clearly, widen your circle on purpose, and give value before asking.",
+              "image": "https://relateworld.org/images/skills/public-speaking.jpg",
               "requirements": [
                 {
                   "text": "Present: say who you are and what you are building.",
@@ -886,6 +986,7 @@
               "color": "#5EEAD4",
               "colorDark": "#134E4A",
               "description": "Stay present with follow-ups, ask well, and keep one light habit through the break.",
+              "image": "https://relateworld.org/images/skills/career-readiness.jpg",
               "requirements": [
                 {
                   "text": "Follow up: keep connections warm without pressure.",
@@ -932,11 +1033,12 @@
           "levels": [
             {
               "id": "1",
-              "name": "Smart Saver",
+              "name": "Level 1",
               "levelNumber": 1,
               "color": "#6C2BD9",
               "colorDark": "#4A148C",
-              "description": "Work through the nine Smart Saver lessons at your own pace.",
+              "description": "Turn guesswork into a budget: start the course, track 30 days and save your first plan.",
+              "image": "https://relateworld.org/images/skills/smart-saver-hands.jpg",
               "requirements": [
                 {
                   "text": "Start the course.",
@@ -959,7 +1061,18 @@
                     "Confirms income and expenses",
                     "Saves a Needs/Wants/Savings plan"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#8B5CF6",
+              "colorDark": "#5B21B6",
+              "description": "Move the money: pay yourself first, set one short-term goal and start the emergency fund.",
+              "image": "https://relateworld.org/images/skills/smart-saver-master.jpg",
+              "requirements": [
                 {
                   "text": "Pay yourself first.",
                   "criteria": [
@@ -981,7 +1094,18 @@
                     "Confirms one month of essentials",
                     "Keeps the money separate"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A855F7",
+              "colorDark": "#6D28D9",
+              "description": "Keep it going: plan the costs you can see coming and review every month.",
+              "image": "https://relateworld.org/images/skills/financial-literacy.jpg",
+              "requirements": [
                 {
                   "text": "Plan for costs you can see coming.",
                   "criteria": [
@@ -1024,12 +1148,13 @@
           },
           "levels": [
             {
-              "id": "2",
-              "name": "Vision & 3-Year Goals",
-              "levelNumber": 2,
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
               "color": "#6C2BD9",
               "colorDark": "#4A148C",
-              "description": "Build an individual vision and work toward it with at least two Prime accountability partners.",
+              "description": "Say it in your own words: a three-year vision and three or four words to steer by.",
+              "image": "https://relateworld.org/images/skills/goal-setting.jpg",
               "requirements": [
                 {
                   "text": "Create a personal three-year vision.",
@@ -1037,7 +1162,18 @@
                     "Writes an individual vision in their own words",
                     "Chooses three or four guiding words"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#8B5CF6",
+              "colorDark": "#5B21B6",
+              "description": "One number, one date: a measurable goal tied to a guiding word, saved with a 36-month target.",
+              "image": "https://relateworld.org/images/skills/financial-planning-spark.jpg",
+              "requirements": [
                 {
                   "text": "Set one measurable 36-month goal.",
                   "criteria": [
@@ -1045,7 +1181,18 @@
                     "Links it to a guiding word",
                     "Saves the goal with a 36-month target date"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A855F7",
+              "colorDark": "#6D28D9",
+              "description": "Do it with witnesses: two accountability partners linked, progress recorded and reviewed.",
+              "image": "https://relateworld.org/images/skills/networking.jpg",
+              "requirements": [
                 {
                   "text": "Connect at least two accountability partners.",
                   "criteria": [
@@ -1062,7 +1209,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "image": "https://relateworld.org/images/skills/goal-setting.jpg"
         },
         {
           "id": "prime_stress_wellbeing",
@@ -1094,6 +1242,7 @@
               "color": "#6C2BD9",
               "colorDark": "#4A148C",
               "description": "Notice stress and learn what calms each of you, with one accountability partner.",
+              "image": "https://relateworld.org/images/skills/pulse-stress-wellbeing.webp",
               "requirements": [
                 {
                   "text": "Notice: recognise your stress signs and sources.",
@@ -1120,6 +1269,7 @@
               "color": "#8B5CF6",
               "colorDark": "#5B21B6",
               "description": "Understand thinking patterns and protect limits together.",
+              "image": "https://relateworld.org/images/skills/stress-wellbeing.webp",
               "requirements": [
                 {
                   "text": "Reflect: notice thinking patterns kindly.",
@@ -1146,6 +1296,7 @@
               "color": "#A855F7",
               "colorDark": "#6D28D9",
               "description": "Support each other well and seek help early.",
+              "image": "https://relateworld.org/images/skills/communication.jpg",
               "requirements": [
                 {
                   "text": "Support: ask for and offer support.",
@@ -1198,6 +1349,7 @@
               "color": "#6C2BD9",
               "colorDark": "#4A148C",
               "description": "Value genuine two-way relationships, reconnect with people you know, and organise your contacts.",
+              "image": "https://relateworld.org/images/skills/pulse-networking.webp",
               "requirements": [
                 {
                   "text": "Reconnect: rebuild the professional relationships you already have.",
@@ -1224,6 +1376,7 @@
               "color": "#8B5CF6",
               "colorDark": "#5B21B6",
               "description": "Introduce yourself clearly, widen your circle on purpose, and give value before asking.",
+              "image": "https://relateworld.org/images/skills/public-speaking.jpg",
               "requirements": [
                 {
                   "text": "Present: say who you are and what you are building.",
@@ -1250,6 +1403,7 @@
               "color": "#A855F7",
               "colorDark": "#6D28D9",
               "description": "Stay present with follow-ups, ask well, and keep one light habit through the break.",
+              "image": "https://relateworld.org/images/skills/career-readiness.jpg",
               "requirements": [
                 {
                   "text": "Follow up: keep connections warm without pressure.",
@@ -1291,6 +1445,7 @@
               "levelNumber": 1,
               "color": "#10B981",
               "colorDark": "#065F46",
+              "image": "https://relateworld.org/images/skills/parenting.jpg",
               "requirements": [
                 {
                   "text": "Child development: understand age-appropriate milestones.",
@@ -1324,6 +1479,7 @@
               "levelNumber": 2,
               "color": "#34D399",
               "colorDark": "#064E3B",
+              "image": "https://relateworld.org/images/skills/parenting-prep.jpg",
               "requirements": [
                 {
                   "text": "Positive discipline: guide behaviour without shouting.",
@@ -1357,6 +1513,7 @@
               "levelNumber": 3,
               "color": "#6EE7B7",
               "colorDark": "#065F46",
+              "image": "https://relateworld.org/images/skills/mentoring.jpg",
               "requirements": [
                 {
                   "text": "Special needs awareness: recognise and support diverse needs.",
@@ -1399,6 +1556,8 @@
               "levelNumber": 1,
               "color": "#10B981",
               "colorDark": "#065F46",
+              "description": "Know where the money goes: thirty days tracked, needs split from wants, two gaps found.",
+              "image": "https://relateworld.org/images/skills/budgeting-anchor.jpg",
               "requirements": [
                 {
                   "text": "Expense tracking: know where every rand goes.",
@@ -1407,7 +1566,18 @@
                     "Categorizes into needs/wants",
                     "Identifies 2 savings opportunities"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#34D399",
+              "colorDark": "#064E3B",
+              "description": "Plan around one income: every source listed, a cash-flow plan, room for irregular pay.",
+              "image": "https://relateworld.org/images/skills/budgeting.jpg",
+              "requirements": [
                 {
                   "text": "Income management: plan for variable income.",
                   "criteria": [
@@ -1415,7 +1585,18 @@
                     "Creates a cash-flow plan",
                     "Plans for irregular income"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#6EE7B7",
+              "colorDark": "#065F46",
+              "description": "Attack the debt: minimums listed, one payoff method chosen, extra payments for three months.",
+              "image": "https://relateworld.org/images/skills/financial-literacy.jpg",
+              "requirements": [
                 {
                   "text": "Debt reduction: attack debt strategically.",
                   "criteria": [
@@ -1441,6 +1622,8 @@
               "levelNumber": 1,
               "color": "#10B981",
               "colorDark": "#065F46",
+              "description": "Build the safety net first: three months of expenses set aside, cover chosen on purpose.",
+              "image": "https://relateworld.org/images/skills/financial-planning-anchor.jpg",
               "requirements": [
                 {
                   "text": "Emergency fund: create a financial safety net.",
@@ -1457,14 +1640,6 @@
                     "Compares 2 providers",
                     "Files a test claim"
                   ]
-                },
-                {
-                  "text": "Goals: set and prioritise financial goals.",
-                  "criteria": [
-                    "Sets 3 financial goals",
-                    "Prioritizes by timeline",
-                    "Allocates savings accordingly"
-                  ]
                 }
               ]
             },
@@ -1474,7 +1649,17 @@
               "levelNumber": 2,
               "color": "#34D399",
               "colorDark": "#064E3B",
+              "description": "Put names and dates on the money: three goals ranked, education costs priced.",
+              "image": "https://relateworld.org/images/skills/goal-setting.jpg",
               "requirements": [
+                {
+                  "text": "Goals: set and prioritise financial goals.",
+                  "criteria": [
+                    "Sets 3 financial goals",
+                    "Prioritizes by timeline",
+                    "Allocates savings accordingly"
+                  ]
+                },
                 {
                   "text": "College savings: plan for education costs.",
                   "criteria": [
@@ -1482,7 +1667,18 @@
                     "Researches 2 savings plans",
                     "Calculates future cost"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#6EE7B7",
+              "colorDark": "#065F46",
+              "description": "Get it written down: withholdings checked, a will, a guardian, documents stored safely.",
+              "image": "https://relateworld.org/images/skills/financial-strategist.jpg",
+              "requirements": [
                 {
                   "text": "Tax planning: maximise refunds and minimise liabilities.",
                   "criteria": [
@@ -1516,6 +1712,8 @@
               "levelNumber": 1,
               "color": "#10B981",
               "colorDark": "#065F46",
+              "description": "One page that tells the story: transferable skills up front, tailored to the advert.",
+              "image": "https://relateworld.org/images/skills/cv-job-search.jpg",
               "requirements": [
                 {
                   "text": "CV: create a focused 1-page CV.",
@@ -1524,7 +1722,18 @@
                     "Highlights transferable skills",
                     "Tailors to 1 job description"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#34D399",
+              "colorDark": "#064E3B",
+              "description": "Say the unsaid: a letter for one real job, the gap explained, one achievement proved.",
+              "image": "https://relateworld.org/images/skills/cv-writing.jpg",
+              "requirements": [
                 {
                   "text": "Cover letter: explain your story compellingly.",
                   "criteria": [
@@ -1532,7 +1741,18 @@
                     "Addresses a gap positively",
                     "Includes 1 achievement"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#6EE7B7",
+              "colorDark": "#065F46",
+              "description": "Walk in ready: five questions practised, the company researched, dressed for the room.",
+              "image": "https://relateworld.org/images/skills/interview-skills.jpg",
+              "requirements": [
                 {
                   "text": "Interview: practise common questions.",
                   "criteria": [
@@ -1558,6 +1778,8 @@
               "levelNumber": 1,
               "color": "#10B981",
               "colorDark": "#065F46",
+              "description": "Decide what matters: the matrix used daily, the top three done, the week reviewed.",
+              "image": "https://relateworld.org/images/skills/time-management.jpg",
               "requirements": [
                 {
                   "text": "Prioritisation: focus on what matters most.",
@@ -1566,7 +1788,18 @@
                     "Completes top 3 tasks daily",
                     "Reviews priorities weekly"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#34D399",
+              "colorDark": "#064E3B",
+              "description": "Give the day a shape: time blocked with buffers, one low-priority ask declined.",
+              "image": "https://relateworld.org/images/skills/productivity-master.jpg",
+              "requirements": [
                 {
                   "text": "Scheduling: block time and protect it.",
                   "criteria": [
@@ -1574,7 +1807,18 @@
                     "Includes buffers between tasks",
                     "Says no to 1 low-priority request"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#6EE7B7",
+              "colorDark": "#065F46",
+              "description": "Protect deep work: two distraction-free hours, Pomodoro running, time actually tracked.",
+              "image": "https://relateworld.org/images/skills/study-skills.jpg",
+              "requirements": [
                 {
                   "text": "Focus: eliminate distractions for deep work.",
                   "criteria": [
@@ -1600,6 +1844,8 @@
               "levelNumber": 1,
               "color": "#10B981",
               "colorDark": "#065F46",
+              "description": "Five dinners for R200: plan the week, write the list, shop from the list.",
+              "image": "https://relateworld.org/images/skills/cooking-on-a-budget.jpg",
               "requirements": [
                 {
                   "text": "Meal planning: plan 5 dinners within a budget.",
@@ -1608,7 +1854,18 @@
                     "Creates a shopping list",
                     "Shops from the list"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#34D399",
+              "colorDark": "#064E3B",
+              "description": "Cook from scratch: three staple meals, leftovers reused, nutrition labels read.",
+              "image": "https://relateworld.org/images/skills/cooking.jpg",
+              "requirements": [
                 {
                   "text": "Cooking skills: cook 3 staple meals from scratch.",
                   "criteria": [
@@ -1616,7 +1873,18 @@
                     "Uses leftovers creatively",
                     "Reads nutrition labels"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#6EE7B7",
+              "colorDark": "#065F46",
+              "description": "Cook once, eat many times: a batch frozen, dated and reheated safely.",
+              "image": "https://relateworld.org/images/skills/home-management.jpg",
+              "requirements": [
                 {
                   "text": "Bulk cooking: cook once, eat many times.",
                   "criteria": [
@@ -1642,6 +1910,8 @@
               "levelNumber": 1,
               "color": "#10B981",
               "colorDark": "#065F46",
+              "description": "The two that save lives first: hands-only CPR done properly, a wound cleaned and dressed.",
+              "image": "https://relateworld.org/images/skills/first-aid-anchor.jpg",
               "requirements": [
                 {
                   "text": "CPR basics: perform hands-only CPR.",
@@ -1658,14 +1928,6 @@
                     "Applies sterile dressing",
                     "Secures with bandage"
                   ]
-                },
-                {
-                  "text": "Emergency response: assess and act in an emergency.",
-                  "criteria": [
-                    "Checks scene safety",
-                    "Calls emergency services with clear info",
-                    "Monitors casualty until help arrives"
-                  ]
                 }
               ]
             },
@@ -1675,7 +1937,17 @@
               "levelNumber": 2,
               "color": "#34D399",
               "colorDark": "#064E3B",
+              "description": "Handle the scene: safety checked, help called with clear info, bandages that hold.",
+              "image": "https://relateworld.org/images/skills/first-responder.jpg",
               "requirements": [
+                {
+                  "text": "Emergency response: assess and act in an emergency.",
+                  "criteria": [
+                    "Checks scene safety",
+                    "Calls emergency services with clear info",
+                    "Monitors casualty until help arrives"
+                  ]
+                },
                 {
                   "text": "Bandaging: apply different bandage types.",
                   "criteria": [
@@ -1683,7 +1955,18 @@
                     "Applies a triangular bandage sling",
                     "Checks circulation after 5 minutes"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#6EE7B7",
+              "colorDark": "#065F46",
+              "description": "Beyond the basics: burns and fractures stabilised, a stocked kit you maintain.",
+              "image": "https://relateworld.org/images/skills/first-aid.jpg",
+              "requirements": [
                 {
                   "text": "Burns and fractures: provide initial care.",
                   "criteria": [
@@ -1717,6 +2000,8 @@
               "levelNumber": 1,
               "color": "#10B981",
               "colorDark": "#065F46",
+              "description": "Listen without fixing: ten uninterrupted minutes, feelings reflected back.",
+              "image": "https://relateworld.org/images/skills/counselling-basics.jpg",
               "requirements": [
                 {
                   "text": "Active listening: listen without interrupting or fixing.",
@@ -1725,7 +2010,18 @@
                     "Reflects feelings back",
                     "Avoids giving unsolicited advice"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#34D399",
+              "colorDark": "#064E3B",
+              "description": "Draw the line kindly: three personal boundaries named, one said out loud.",
+              "image": "https://relateworld.org/images/skills/conflict-resolution.jpg",
+              "requirements": [
                 {
                   "text": "Boundaries: identify and communicate personal boundaries.",
                   "criteria": [
@@ -1733,7 +2029,18 @@
                     "Communicates 1 boundary clearly",
                     "Respects others' boundaries"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#6EE7B7",
+              "colorDark": "#065F46",
+              "description": "Know when it is more than you: three local services, a handout, a clean referral.",
+              "image": "https://relateworld.org/images/skills/communication.jpg",
+              "requirements": [
                 {
                   "text": "Resources: know when and how to refer.",
                   "criteria": [
@@ -1759,6 +2066,8 @@
               "levelNumber": 1,
               "color": "#10B981",
               "colorDark": "#065F46",
+              "description": "Secure and share: strong passwords with 2FA, files and folders that collaborate properly.",
+              "image": "https://relateworld.org/images/skills/digital-skills-anchor.jpg",
               "requirements": [
                 {
                   "text": "Online safety: protect accounts and data.",
@@ -1775,14 +2084,6 @@
                     "Collaborates on a shared doc",
                     "Manages folder permissions"
                   ]
-                },
-                {
-                  "text": "Communication: run effective virtual meetings.",
-                  "criteria": [
-                    "Schedules a Zoom meeting with 3 people",
-                    "Shares screen and annotates",
-                    "Records and shares a meeting"
-                  ]
                 }
               ]
             },
@@ -1792,7 +2093,17 @@
               "levelNumber": 2,
               "color": "#34D399",
               "colorDark": "#064E3B",
+              "description": "Run work remotely: meetings that move, boards that track a project to done.",
+              "image": "https://relateworld.org/images/skills/digital-skills.jpg",
               "requirements": [
+                {
+                  "text": "Communication: run effective virtual meetings.",
+                  "criteria": [
+                    "Schedules a Zoom meeting with 3 people",
+                    "Shares screen and annotates",
+                    "Records and shares a meeting"
+                  ]
+                },
                 {
                   "text": "Project management: track work with boards and lists.",
                   "criteria": [
@@ -1800,7 +2111,18 @@
                     "Creates 3 task lists with deadlines",
                     "Tracks 1 project to completion"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#6EE7B7",
+              "colorDark": "#065F46",
+              "description": "Make the tools work for you: data turned into a one-page insight, then automated.",
+              "image": "https://relateworld.org/images/skills/ms-office.jpg",
+              "requirements": [
                 {
                   "text": "Data analysis: turn data into insights.",
                   "criteria": [
@@ -1834,6 +2156,8 @@
               "levelNumber": 1,
               "color": "#10B981",
               "colorDark": "#065F46",
+              "description": "Stay in the word: daily prayer, scripture read and memorised, a study you belong to.",
+              "image": "https://relateworld.org/images/skills/faith-resilience.jpg",
               "requirements": [
                 {
                   "text": "Prayer: establish a daily prayer habit.",
@@ -1850,14 +2174,6 @@
                     "Memorizes 5 verses",
                     "Joins a Bible study"
                   ]
-                },
-                {
-                  "text": "Community: grow in spiritual community.",
-                  "criteria": [
-                    "Attends weekly service",
-                    "Joins a small group",
-                    "Serves in 1 ministry"
-                  ]
                 }
               ]
             },
@@ -1867,7 +2183,17 @@
               "levelNumber": 2,
               "color": "#34D399",
               "colorDark": "#064E3B",
+              "description": "Faith with people: weekly service, a small group, one place you serve.",
+              "image": "https://relateworld.org/images/skills/faith-together.jpg",
               "requirements": [
+                {
+                  "text": "Community: grow in spiritual community.",
+                  "criteria": [
+                    "Attends weekly service",
+                    "Joins a small group",
+                    "Serves in 1 ministry"
+                  ]
+                },
                 {
                   "text": "Perseverance: draw strength from past hardships.",
                   "criteria": [
@@ -1875,7 +2201,18 @@
                     "Lists 3 lessons learned",
                     "Uses 1 coping strategy"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#6EE7B7",
+              "colorDark": "#065F46",
+              "description": "Hold the line: hardship remembered, hope written down, a mission that shapes the week.",
+              "image": "https://relateworld.org/images/skills/faith-foundations.jpg",
+              "requirements": [
                 {
                   "text": "Hope: anchor yourself in hope.",
                   "criteria": [
@@ -1916,6 +2253,8 @@
               "levelNumber": 1,
               "color": "#EC4899",
               "colorDark": "#9D174D",
+              "description": "Closeness as a habit: thoughts shared daily, affection initiated, needs spoken openly.",
+              "image": "https://relateworld.org/images/skills/intimacy-connection.webp",
               "requirements": [
                 {
                   "text": "Emotional intimacy: share inner thoughts daily.",
@@ -1932,14 +2271,6 @@
                     "Has a weekly date night",
                     "Talks openly about needs"
                   ]
-                },
-                {
-                  "text": "Quality time: protect uninterrupted time together.",
-                  "criteria": [
-                    "Has 1 hour of uninterrupted time daily",
-                    "Does 1 activity together weekly",
-                    "Turns off phones"
-                  ]
                 }
               ]
             },
@@ -1949,7 +2280,17 @@
               "levelNumber": 2,
               "color": "#F472B6",
               "colorDark": "#831843",
+              "description": "Time that counts: one uninterrupted hour, one thing done together, phones down.",
+              "image": "https://relateworld.org/images/skills/intimacy-connection.jpg",
               "requirements": [
+                {
+                  "text": "Quality time: protect uninterrupted time together.",
+                  "criteria": [
+                    "Has 1 hour of uninterrupted time daily",
+                    "Does 1 activity together weekly",
+                    "Turns off phones"
+                  ]
+                },
                 {
                   "text": "Vulnerability: share deep fears and needs.",
                   "criteria": [
@@ -1957,7 +2298,18 @@
                     "Asks for support",
                     "Listens without judgment"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#F9A8D4",
+              "colorDark": "#9D174D",
+              "description": "Go deeper: a fear shared, one relationship habit built, romance planned on purpose.",
+              "image": "https://relateworld.org/images/skills/conflict-resolution.jpg",
+              "requirements": [
                 {
                   "text": "Growth together: work on 1 relationship habit.",
                   "criteria": [
@@ -1991,6 +2343,7 @@
               "levelNumber": 1,
               "color": "#14B8A6",
               "colorDark": "#0F766E",
+              "image": "https://relateworld.org/images/skills/stress-wellbeing.webp",
               "requirements": [
                 {
                   "text": "Notice: recognise your stress signs and sources.",
@@ -2024,6 +2377,7 @@
               "levelNumber": 2,
               "color": "#2DD4BF",
               "colorDark": "#115E59",
+              "image": "https://relateworld.org/images/skills/health-wellness.jpg",
               "requirements": [
                 {
                   "text": "Reflect: notice thinking patterns kindly.",
@@ -2057,6 +2411,7 @@
               "levelNumber": 3,
               "color": "#5EEAD4",
               "colorDark": "#134E4A",
+              "image": "https://relateworld.org/images/skills/communication.jpg",
               "requirements": [
                 {
                   "text": "Sustain: keep a simple wellbeing rhythm.",
@@ -2106,6 +2461,8 @@
               "levelNumber": 1,
               "color": "#6366F1",
               "colorDark": "#312E81",
+              "description": "Talk without the fight: ten minutes of real dialogue, hard conversations prepared and calm.",
+              "image": "https://relateworld.org/images/skills/advanced-communication.jpg",
               "requirements": [
                 {
                   "text": "Dialogue: converse without arguing for 10 minutes.",
@@ -2122,14 +2479,6 @@
                     "Uses non-defensive language",
                     "Agrees on next steps"
                   ]
-                },
-                {
-                  "text": "Feedback: give and receive well.",
-                  "criteria": [
-                    "Gives feedback using SBI",
-                    "Receives feedback without defensiveness",
-                    "Acts on feedback"
-                  ]
                 }
               ]
             },
@@ -2139,7 +2488,17 @@
               "levelNumber": 2,
               "color": "#818CF8",
               "colorDark": "#3730A3",
+              "description": "Trade it well: feedback given and taken, a case made with logic and feeling.",
+              "image": "https://relateworld.org/images/skills/communication.jpg",
               "requirements": [
+                {
+                  "text": "Feedback: give and receive well.",
+                  "criteria": [
+                    "Gives feedback using SBI",
+                    "Receives feedback without defensiveness",
+                    "Acts on feedback"
+                  ]
+                },
                 {
                   "text": "Persuasion: influence with logic and emotion.",
                   "criteria": [
@@ -2147,7 +2506,18 @@
                     "Anticipates objections",
                     "Finds win-win solutions"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A5B4FC",
+              "colorDark": "#4338CA",
+              "description": "In front of people: present as a couple, negotiate the big decisions to agreement.",
+              "image": "https://relateworld.org/images/skills/public-speaking.jpg",
+              "requirements": [
                 {
                   "text": "Public speaking as a couple: present together.",
                   "criteria": [
@@ -2181,6 +2551,8 @@
               "levelNumber": 1,
               "color": "#6366F1",
               "colorDark": "#312E81",
+              "description": "Catch it early: triggers named out loud, repair offered inside twenty-four hours.",
+              "image": "https://relateworld.org/images/skills/conflict-resolution-synergy.jpg",
               "requirements": [
                 {
                   "text": "Triggers: identify and communicate personal triggers.",
@@ -2197,14 +2569,6 @@
                     "Offers a genuine apology",
                     "Restores trust through action"
                   ]
-                },
-                {
-                  "text": "Mediation: help others resolve conflict.",
-                  "criteria": [
-                    "Mediates a friend's conflict",
-                    "Remains neutral",
-                    "Helps find common ground"
-                  ]
                 }
               ]
             },
@@ -2214,7 +2578,17 @@
               "levelNumber": 2,
               "color": "#818CF8",
               "colorDark": "#3730A3",
+              "description": "Step in for others: mediate a dispute, spot the cycle you are both stuck in.",
+              "image": "https://relateworld.org/images/skills/conflict-resolution.jpg",
               "requirements": [
+                {
+                  "text": "Mediation: help others resolve conflict.",
+                  "criteria": [
+                    "Mediates a friend's conflict",
+                    "Remains neutral",
+                    "Helps find common ground"
+                  ]
+                },
                 {
                   "text": "Patterns: break negative conflict cycles.",
                   "criteria": [
@@ -2222,7 +2596,18 @@
                     "Breaks the cycle",
                     "Creates a new pattern"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A5B4FC",
+              "colorDark": "#4338CA",
+              "description": "Make it count: conflict turned into growth, then taught to someone else.",
+              "image": "https://relateworld.org/images/skills/mentoring.jpg",
+              "requirements": [
                 {
                   "text": "Growth: turn conflict into personal growth.",
                   "criteria": [
@@ -2256,6 +2641,7 @@
               "levelNumber": 1,
               "color": "#6366F1",
               "colorDark": "#312E81",
+              "image": "https://relateworld.org/images/skills/financial-legacy.jpg",
               "requirements": [
                 {
                   "text": "Net worth: calculate and track your financial position.",
@@ -2289,6 +2675,7 @@
               "levelNumber": 2,
               "color": "#818CF8",
               "colorDark": "#3730A3",
+              "image": "https://relateworld.org/images/skills/financial-strategist.jpg",
               "requirements": [
                 {
                   "text": "Passive income: create income streams.",
@@ -2322,6 +2709,7 @@
               "levelNumber": 3,
               "color": "#A5B4FC",
               "colorDark": "#4338CA",
+              "image": "https://relateworld.org/images/skills/financial-freedom.jpg",
               "requirements": [
                 {
                   "text": "Estate planning: create a comprehensive plan.",
@@ -2364,6 +2752,8 @@
               "levelNumber": 1,
               "color": "#6366F1",
               "colorDark": "#312E81",
+              "description": "Understand the market you are in: how prices move, risk spread across asset classes.",
+              "image": "https://relateworld.org/images/skills/investing-synergy.jpg",
               "requirements": [
                 {
                   "text": "Markets: understand how stock markets work.",
@@ -2380,14 +2770,6 @@
                     "Allocates a portfolio across classes",
                     "Rebalances quarterly"
                   ]
-                },
-                {
-                  "text": "Risk management: protect capital.",
-                  "criteria": [
-                    "Defines 5 investment risks",
-                    "Uses diversification",
-                    "Sets a maximum loss limit"
-                  ]
                 }
               ]
             },
@@ -2397,7 +2779,17 @@
               "levelNumber": 2,
               "color": "#818CF8",
               "colorDark": "#3730A3",
+              "description": "Value before you buy: fundamentals compared, capital protected with a real plan.",
+              "image": "https://relateworld.org/images/skills/investing.jpg",
               "requirements": [
+                {
+                  "text": "Risk management: protect capital.",
+                  "criteria": [
+                    "Defines 5 investment risks",
+                    "Uses diversification",
+                    "Sets a maximum loss limit"
+                  ]
+                },
                 {
                   "text": "Valuation: compare stocks using fundamentals.",
                   "criteria": [
@@ -2405,7 +2797,18 @@
                     "Compares 2 stocks",
                     "Values a simple company"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A5B4FC",
+              "colorDark": "#4338CA",
+              "description": "Own the portfolio: diversified holdings built, tax drag cut down.",
+              "image": "https://relateworld.org/images/skills/investing-basics.jpg",
+              "requirements": [
                 {
                   "text": "Portfolio construction: build a diversified portfolio.",
                   "criteria": [
@@ -2439,6 +2842,8 @@
               "levelNumber": 1,
               "color": "#6366F1",
               "colorDark": "#312E81",
+              "description": "Know the teenage brain: connect first, argue less, expectations made clear.",
+              "image": "https://relateworld.org/images/skills/parenting-teens.jpg",
               "requirements": [
                 {
                   "text": "Development: understand adolescent brain and needs.",
@@ -2455,14 +2860,6 @@
                     "Listens without judgment",
                     "Asks open-ended questions"
                   ]
-                },
-                {
-                  "text": "Boundaries: set and enforce clear rules.",
-                  "criteria": [
-                    "Sets 3 clear boundaries",
-                    "Enforces consistently",
-                    "Explains the why"
-                  ]
                 }
               ]
             },
@@ -2472,7 +2869,17 @@
               "levelNumber": 2,
               "color": "#818CF8",
               "colorDark": "#3730A3",
+              "description": "Rules that hold: boundaries set and kept, influence used instead of control.",
+              "image": "https://relateworld.org/images/skills/parenting-prep.jpg",
               "requirements": [
+                {
+                  "text": "Boundaries: set and enforce clear rules.",
+                  "criteria": [
+                    "Sets 3 clear boundaries",
+                    "Enforces consistently",
+                    "Explains the why"
+                  ]
+                },
                 {
                   "text": "Influence: guide without controlling.",
                   "criteria": [
@@ -2480,7 +2887,18 @@
                     "Models behaviour",
                     "Shares personal stories"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A5B4FC",
+              "colorDark": "#4338CA",
+              "description": "Toward the exit: crises handled calmly, teens prepared to stand alone.",
+              "image": "https://relateworld.org/images/skills/career-readiness.jpg",
+              "requirements": [
                 {
                   "text": "Challenges: handle crises calmly.",
                   "criteria": [
@@ -2514,6 +2932,8 @@
               "levelNumber": 1,
               "color": "#6366F1",
               "colorDark": "#312E81",
+              "description": "Keep the main thing close: time protected, closeness nurtured, laughter planned.",
+              "image": "https://relateworld.org/images/skills/marriage-enrichment.jpg",
               "requirements": [
                 {
                   "text": "Quality time: protect time for each other.",
@@ -2530,14 +2950,6 @@
                     "Initiates affection",
                     "Has a weekly intimacy talk"
                   ]
-                },
-                {
-                  "text": "Fun: laugh and create memories together.",
-                  "criteria": [
-                    "Does 1 new activity monthly",
-                    "Laughs together daily",
-                    "Creates shared memories"
-                  ]
                 }
               ]
             },
@@ -2547,7 +2959,17 @@
               "levelNumber": 2,
               "color": "#818CF8",
               "colorDark": "#3730A3",
+              "description": "Enjoy each other: fun on the calendar, memories made, a shared vision written.",
+              "image": "https://relateworld.org/images/skills/intimacy-connection.jpg",
               "requirements": [
+                {
+                  "text": "Fun: laugh and create memories together.",
+                  "criteria": [
+                    "Does 1 new activity monthly",
+                    "Laughs together daily",
+                    "Creates shared memories"
+                  ]
+                },
                 {
                   "text": "Vision: create a shared future.",
                   "criteria": [
@@ -2555,7 +2977,18 @@
                     "Sets annual goals",
                     "Reviews quarterly"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A5B4FC",
+              "colorDark": "#4338CA",
+              "description": "Build past yourselves: serve together, leave something that outlasts the two of you.",
+              "image": "https://relateworld.org/images/skills/parenting.jpg",
+              "requirements": [
                 {
                   "text": "Service: serve together.",
                   "criteria": [
@@ -2589,6 +3022,8 @@
               "levelNumber": 1,
               "color": "#6366F1",
               "colorDark": "#312E81",
+              "description": "Lead yourself first: SMART goals written and tracked, priorities run on a framework.",
+              "image": "https://relateworld.org/images/skills/leadership-synergy.jpg",
               "requirements": [
                 {
                   "text": "Goal setting: write and track SMART goals.",
@@ -2605,14 +3040,6 @@
                     "Blocks deep-work time",
                     "Says no to 1 low-priority request"
                   ]
-                },
-                {
-                  "text": "Emotional intelligence: recognise and manage emotions.",
-                  "criteria": [
-                    "Keeps a 1-week emotion journal",
-                    "Identifies 3 emotional triggers",
-                    "Practises active listening in 2 conversations"
-                  ]
                 }
               ]
             },
@@ -2622,7 +3049,17 @@
               "levelNumber": 2,
               "color": "#818CF8",
               "colorDark": "#3730A3",
+              "description": "Read the room: emotions managed, tasks handed over and followed up.",
+              "image": "https://relateworld.org/images/skills/leadership.jpg",
               "requirements": [
+                {
+                  "text": "Emotional intelligence: recognise and manage emotions.",
+                  "criteria": [
+                    "Keeps a 1-week emotion journal",
+                    "Identifies 3 emotional triggers",
+                    "Practises active listening in 2 conversations"
+                  ]
+                },
                 {
                   "text": "Delegation: assign and follow up on tasks.",
                   "criteria": [
@@ -2630,7 +3067,18 @@
                     "Provides clear instructions and deadlines",
                     "Follows up on outcomes"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A5B4FC",
+              "colorDark": "#4338CA",
+              "description": "Deliver with people: peer disputes mediated, a small project shipped on time.",
+              "image": "https://relateworld.org/images/skills/leadership-prime.jpg",
+              "requirements": [
                 {
                   "text": "Conflict resolution: mediate peer disputes.",
                   "criteria": [
@@ -2664,6 +3112,8 @@
               "levelNumber": 1,
               "color": "#6366F1",
               "colorDark": "#312E81",
+              "description": "Show up regularly: a standing meeting with the couple you are mentoring.",
+              "image": "https://relateworld.org/images/skills/mentoring-couples.jpg",
               "requirements": [
                 {
                   "text": "Connection: meet with a couple regularly.",
@@ -2672,7 +3122,18 @@
                     "Listens to their story",
                     "Offers encouragement"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "2",
+              "name": "Level 2",
+              "levelNumber": 2,
+              "color": "#818CF8",
+              "colorDark": "#3730A3",
+              "description": "Pass on what you learned: lessons shared, goals helped into shape.",
+              "image": "https://relateworld.org/images/skills/mentoring-prime.jpg",
+              "requirements": [
                 {
                   "text": "Guidance: share lessons and help set goals.",
                   "criteria": [
@@ -2680,7 +3141,18 @@
                     "Helps set 1 goal",
                     "Checks in weekly"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A5B4FC",
+              "colorDark": "#4338CA",
+              "description": "Be useful in the hard weeks: practical help and emotional backup.",
+              "image": "https://relateworld.org/images/skills/life-saver-specialist.jpg",
+              "requirements": [
                 {
                   "text": "Support: provide practical and emotional help.",
                   "criteria": [
@@ -2706,6 +3178,8 @@
               "levelNumber": 1,
               "color": "#6366F1",
               "colorDark": "#312E81",
+              "description": "Cover the basics: activity met, meals planned and tracked, sleep made consistent.",
+              "image": "https://relateworld.org/images/skills/health-wellness-synergy.jpg",
               "requirements": [
                 {
                   "text": "Exercise: meet WHO activity guidelines.",
@@ -2722,14 +3196,6 @@
                     "Tracks macros for 1 week",
                     "Reduces sugar intake by 50%"
                   ]
-                },
-                {
-                  "text": "Sleep: establish a consistent sleep routine.",
-                  "criteria": [
-                    "Sleeps 7-9 hours nightly for 2 weeks",
-                    "Tracks sleep quality",
-                    "Establishes a bedtime routine"
-                  ]
                 }
               ]
             },
@@ -2739,7 +3205,17 @@
               "levelNumber": 2,
               "color": "#818CF8",
               "colorDark": "#3730A3",
+              "description": "Lower the load: daily resilience habits, boundaries that actually hold.",
+              "image": "https://relateworld.org/images/skills/health-wellness.jpg",
               "requirements": [
+                {
+                  "text": "Sleep: establish a consistent sleep routine.",
+                  "criteria": [
+                    "Sleeps 7-9 hours nightly for 2 weeks",
+                    "Tracks sleep quality",
+                    "Establishes a bedtime routine"
+                  ]
+                },
                 {
                   "text": "Stress management: build daily resilience habits.",
                   "criteria": [
@@ -2747,7 +3223,18 @@
                     "Uses box breathing during stress",
                     "Tracks mood daily"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A5B4FC",
+              "colorDark": "#4338CA",
+              "description": "Stay ahead of it: work-life limits kept, check-ups booked before you need them.",
+              "image": "https://relateworld.org/images/skills/life-saver.jpg",
+              "requirements": [
                 {
                   "text": "Work-life balance: set and keep boundaries.",
                   "criteria": [
@@ -2781,6 +3268,8 @@
               "levelNumber": 1,
               "color": "#6366F1",
               "colorDark": "#312E81",
+              "description": "A home that prays: prayer together daily, scripture read and discussed.",
+              "image": "https://relateworld.org/images/skills/faith-legacy.jpg",
               "requirements": [
                 {
                   "text": "Prayer: pray together daily.",
@@ -2797,14 +3286,6 @@
                     "Memorizes 5 verses",
                     "Discusses 1 passage"
                   ]
-                },
-                {
-                  "text": "Worship: attend and serve together.",
-                  "criteria": [
-                    "Attends service together",
-                    "Serves together",
-                    "Creates a family altar"
-                  ]
                 }
               ]
             },
@@ -2814,7 +3295,17 @@
               "levelNumber": 2,
               "color": "#818CF8",
               "colorDark": "#3730A3",
+              "description": "Worship and values: serving together, values defined and actually taught.",
+              "image": "https://relateworld.org/images/skills/faith-foundations.jpg",
               "requirements": [
+                {
+                  "text": "Worship: attend and serve together.",
+                  "criteria": [
+                    "Attends service together",
+                    "Serves together",
+                    "Creates a family altar"
+                  ]
+                },
                 {
                   "text": "Values: define and teach family values.",
                   "criteria": [
@@ -2822,7 +3313,18 @@
                     "Teaches values to children",
                     "Lives out 1 value daily"
                   ]
-                },
+                }
+              ]
+            },
+            {
+              "id": "3",
+              "name": "Level 3",
+              "levelNumber": 3,
+              "color": "#A5B4FC",
+              "colorDark": "#4338CA",
+              "description": "Leave it behind: traditions that stick, generosity built into the family.",
+              "image": "https://relateworld.org/images/skills/faith-together.jpg",
+              "requirements": [
                 {
                   "text": "Traditions: create lasting family traditions.",
                   "criteria": [
@@ -2873,6 +3375,7 @@
               "color": "#66BB6A",
               "colorDark": "#388E3C",
               "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "image": "https://relateworld.org/images/skills/smart-saver.jpg",
               "requirements": [
                 {
                   "text": "Needs vs wants, clear savings jars, earning stickers for chores.",
@@ -2906,6 +3409,7 @@
               "color": "#4CAF50",
               "colorDark": "#2E7D32",
               "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "image": "https://relateworld.org/images/skills/budgeting.jpg",
               "requirements": [
                 {
                   "text": "Full savings log, personal savings goal and the 24-hour pause.",
@@ -2939,6 +3443,7 @@
               "color": "#43A047",
               "colorDark": "#1B5E20",
               "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "image": "https://relateworld.org/images/skills/financial-freedom.jpg",
               "requirements": [
                 {
                   "text": "Group savings pot (Stokvel), pay yourself first and goal reviews.",
@@ -2990,6 +3495,7 @@
               "color": "#66BB6A",
               "colorDark": "#388E3C",
               "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "image": "https://relateworld.org/images/skills/web-design.jpg",
               "requirements": [
                 {
                   "text": "Colors, shapes and layout play with Canva and crayons.",
@@ -3024,6 +3530,7 @@
               "color": "#4CAF50",
               "colorDark": "#2E7D32",
               "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "image": "https://relateworld.org/images/skills/logic-builder.jpg",
               "requirements": [
                 {
                   "text": "Vector basics, typography and the rw badge in Affinity Designer.",
@@ -3058,6 +3565,7 @@
               "color": "#43A047",
               "colorDark": "#1B5E20",
               "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "image": "https://relateworld.org/images/skills/media-communications.jpg",
               "requirements": [
                 {
                   "text": "Full projects, brand systems and print-ready files.",
@@ -3110,6 +3618,7 @@
               "color": "#66BB6A",
               "colorDark": "#388E3C",
               "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "image": "https://relateworld.org/images/skills/code-creator.jpg",
               "requirements": [
                 {
                   "text": "Sequencing, events and making characters move in ScratchJr.",
@@ -3144,6 +3653,7 @@
               "color": "#4CAF50",
               "colorDark": "#2E7D32",
               "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "image": "https://relateworld.org/images/skills/digital-explorer.jpg",
               "requirements": [
                 {
                   "text": "Year 1 — The Digital Identity: HTML structure and CSS basics on your personal profile website (Reward: Badge Points).",
@@ -3186,6 +3696,7 @@
               "color": "#43A047",
               "colorDark": "#1B5E20",
               "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "image": "https://relateworld.org/images/skills/software-engineer.jpg",
               "requirements": [
                 {
                   "text": "Functions, arrays and real-world coding logic.",
@@ -3238,6 +3749,7 @@
               "color": "#66BB6A",
               "colorDark": "#388E3C",
               "description": "Ages 6 – 8. Foundational safety, basic money choices, early computer interaction and visual logic.",
+              "image": "https://relateworld.org/images/skills/python.jpg",
               "requirements": [
                 {
                   "text": "Counting, tallying, picture graphs and sorting.",
@@ -3272,6 +3784,7 @@
               "color": "#4CAF50",
               "colorDark": "#2E7D32",
               "description": "Ages 9 – 12. Intermediate care skills, comparative budgeting, document creation and visual game design.",
+              "image": "https://relateworld.org/images/skills/ms-office.jpg",
               "requirements": [
                 {
                   "text": "Surveys, averages, bar charts and clean data entry.",
@@ -3306,6 +3819,7 @@
               "color": "#43A047",
               "colorDark": "#1B5E20",
               "description": "Ages 13 – 16. Crisis management, event budget planning, professional documentation and text-based coding.",
+              "image": "https://relateworld.org/images/skills/digital-skills-prime.jpg",
               "requirements": [
                 {
                   "text": "Data cleaning, visualization and finding trends.",

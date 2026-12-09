@@ -118,6 +118,7 @@ async function handleGet(request: NextRequest) {
           color: string;
           colorDark: string;
           description?: string;
+          image?: string;
           requirements: { text: string; criteria: string[] }[];
         }[];
       }[] = [];
@@ -154,6 +155,7 @@ async function handleGet(request: NextRequest) {
             color: level.color,
             colorDark: level.colorDark,
             description: level.description,
+            image: level.image,
             requirements: level.requirements,
           })),
         });
