@@ -87,16 +87,57 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ data });
     }
 
-    // Detail view for a single user.
+    // Detail view for a single user: profile, engagement stats and a recent
+    // activity feed, used by the mobile dashboard and the web admin sheet.
     if (userId) {
       const user = await findUserDoc(db, userId);
       if (!user) {
         return NextResponse.json({ error: "User not found" }, { status: 404 });
       }
       const uid = uidOf(user);
-      const prayerDoc = await db.collection("user_streaks").findOne({ userId: uid });
+      const [
+        prayerDoc,
+        skillRows,
+        studyRows,
+        prayerRequests,
+        eventsJoined,
+        groupsJoined,
+        savedItems,
+        recentActivity,
+      ] = await Promise.all([
+        db.collection("user_streaks").findOne({ userId: uid }),
+        db
+          .collection("skill_progress")
+          .find({ userId: uid }, { projection: { skillId: 1, status: 1 } })
+          .toArray(),
+        db
+          .collection("user_study_progress")
+          .find({ userId: uid }, { projection: { completedLessons: 1, totalLessons: 1 } })
+          .toArray(),
+        db.collection("community_requests").countDocuments({ userId: uid }),
+        db.collection("event_registrations").countDocuments({ userId: uid }),
+        db.collection("community_social_joins").countDocuments({ userId: uid }),
+        db.collection("user_bookmarks").countDocuments({ userId: uid }),
+        db
+          .collection("user_activity")
+          .find({ userId: uid })
+          .sort({ createdAt: -1 })
+          .limit(12)
+          .toArray(),
+      ]);
+
       const prayerStreaks: Record<string, Record<string, boolean>> =
         prayerDoc?.streaks && typeof prayerDoc.streaks === "object" ? prayerDoc.streaks : {};
+      const prayerStreak = calcPrayerStreak(prayerStreaks);
+      const prayerDayCount = Object.keys(prayerStreaks).length;
+      const skillsCompleted = skillRows.filter((r: any) => r.status === "complete").length;
+      const lessonsCompleted = studyRows.reduce(
+        (sum: number, r: any) => sum + (Number(r.completedLessons) || 0),
+        0,
+      );
+      const clubName =
+        typeof user.club === "string" ? user.club : user.club?.name ?? null;
+
       return NextResponse.json({
         data: {
           user: {
@@ -104,10 +145,39 @@ export async function GET(request: NextRequest) {
             name: user.name || "Unknown",
             email: user.email || "",
             image: user.image || null,
+            role: user.role || "user",
+            phone: user.phone || null,
+            club: clubName,
+            clubSlug: user.clubSlug || null,
+            age: user.age ?? null,
+            gender: user.gender || null,
+            location: user.location || null,
+            skills: Array.isArray(user.skills) ? user.skills : [],
+            interests: Array.isArray(user.interests) ? user.interests : [],
+            createdAt: user.createdAt || null,
           },
-          prayerStreak: calcPrayerStreak(prayerStreaks),
-          prayerDayCount: Object.keys(prayerStreaks).length,
+          prayerStreak,
+          prayerDayCount,
           prayerRecentDays: Object.keys(prayerStreaks).sort().reverse().slice(0, 14),
+          stats: {
+            prayerStreak,
+            prayerDayCount,
+            lessonsCompleted,
+            coursesStarted: studyRows.length,
+            skillsCompleted,
+            skillsEnrolled: skillRows.length,
+            prayerRequests,
+            eventsJoined,
+            groupsJoined,
+            savedItems,
+          },
+          recentActivity: recentActivity.map((a: any) => ({
+            _id: a._id?.toString(),
+            type: a.type || "",
+            section: a.section || null,
+            itemTitle: a.itemTitle || null,
+            createdAt: a.createdAt || null,
+          })),
         },
       });
     }
