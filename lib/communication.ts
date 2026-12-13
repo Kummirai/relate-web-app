@@ -2515,7 +2515,13 @@ export function buildCardSections(
       } else if (step.kind === "sort") {
         if (!state.agreedByA || !state.agreedByB) continue;
         const values = normalizeAgreementValues(state.shared?.values);
-        const items = sortItems(step, states, config.lists);
+        // Step ids repeat across lessons ("choices" in nearly every one), so the
+        // source answers have to come from this lesson's own row.
+        const items = sortItems(
+          step,
+          states.filter((row) => row.lessonId === lesson.id),
+          config.lists,
+        );
         const rows = step.groups
           .map((group) => ({
             id: `${entry.stepId}:${group.id}`,

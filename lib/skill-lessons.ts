@@ -72,6 +72,14 @@ export type SkillLessonContext = {
    * two-sided engine.
    */
   resolve?: (request: NextRequest) => Promise<Resolved | null>;
+  /**
+   * Solo skills (Anchor) are worked through by one member with no partner. The
+   * engine stays two-sided underneath: an answer is written on both sides of
+   * the member's own state row so the shared reveal, completion and card rules
+   * all pass untouched, and the partner half is then stripped from the payload
+   * and no notification is ever sent.
+   */
+  solo?: boolean;
 };
 
 type Resolved = NonNullable<Awaited<ReturnType<typeof requireSparkCouple>>>;
@@ -93,7 +101,7 @@ export async function skillLessonGET(
   try {
     const { lessonId } = await params;
     const resolved = await (ctx.resolve ?? requireSparkCouple)(request);
-    if (!resolved) return errorJson("Sign in and link an accountability partner", 401);
+    if (!resolved) return errorJson(unauthorizedMessage(ctx), 401);
     const { db } = resolved;
 
     await ctx.ensureDefaults(db);
@@ -110,6 +118,43 @@ export async function skillLessonGET(
   }
 }
 
+function unauthorizedMessage(ctx: SkillLessonContext) {
+  return ctx.solo ? "Sign in to use this skill." : "Sign in and link an accountability partner";
+}
+
+/**
+ * Solo rows carry one member's answer on both sides, so the mirrored half is
+ * written whenever the member's own half is.
+ */
+type SoloKeys = {
+  data: string;
+  done: string;
+  at: string;
+  otherData: string;
+  otherDone: string;
+  otherAt: string;
+};
+
+function soloMirrorKeys(iAmA: boolean, dataKey: string, doneKey: string, doneAtKey: string): SoloKeys {
+  return {
+    data: dataKey,
+    done: doneKey,
+    at: doneAtKey,
+    otherData: iAmA ? "dataB" : "dataA",
+    otherDone: iAmA ? "doneB" : "doneA",
+    otherAt: iAmA ? "doneAtB" : "doneAtA",
+  };
+}
+
+function soloMirror(solo: boolean, set: Record<string, unknown>, keys: SoloKeys) {
+  if (!solo) return set;
+  const out = { ...set };
+  if (keys.data in set) out[keys.otherData] = set[keys.data];
+  if (keys.done in set) out[keys.otherDone] = set[keys.done];
+  if (keys.at in set) out[keys.otherAt] = set[keys.at];
+  return out;
+}
+
 export async function skillLessonPOST(
   request: NextRequest,
   params: Promise<{ lessonId: string }>,
@@ -118,7 +163,7 @@ export async function skillLessonPOST(
   try {
     const { lessonId } = await params;
     const resolved = await (ctx.resolve ?? requireSparkCouple)(request);
-    if (!resolved) return errorJson("Sign in and link an accountability partner", 401);
+    if (!resolved) return errorJson(unauthorizedMessage(ctx), 401);
     const { db, coupleId, iAmA, spouseId } = resolved;
 
     await ctx.ensureDefaults(db);
@@ -160,6 +205,16 @@ export async function skillLessonPOST(
     const dataKey = iAmA ? "dataA" : "dataB";
     const extraKey = iAmA ? "extraA" : "extraB";
     const lessonRoute = `${routeBaseOf(ctx, resolved)}/lesson/${lesson.id}`;
+    const solo = Boolean(ctx.solo);
+    const mirror = soloMirrorKeys(iAmA, dataKey, doneKey, doneAtKey);
+
+    /** Writes a step, mirroring the member's own answer when they work alone. */
+    const writeStep = (stepId: string, set: Record<string, unknown>) =>
+      upsertStep(db, base, stepId, soloMirror(solo, set, mirror));
+
+    /** A solo skill has no partner, so nothing is ever sent to `spouseId`. */
+    const ping = (event: NotifyEvent, extra: { both?: boolean; title?: string } = {}) =>
+      solo ? Promise.resolve() : notifyAction(db, spouseId, ctx, event, lessonRoute, extra);
 
     const wasComplete = Boolean(
       await db
@@ -186,16 +241,16 @@ export async function skillLessonPOST(
           );
         }
         const existing = await db.collection(LESSON_STATE_COLLECTION).findOne({ ...base, stepId: step.id });
-        if (existing?.doneA && existing?.doneB) {
+        if (!solo && existing?.doneA && existing?.doneB) {
           return errorJson("These answers are already revealed", 400);
         }
-        const row = await upsertStep(db, base, step.id, {
+        const row = await writeStep(step.id, {
           [dataKey]: answers,
           [doneKey]: true,
           [doneAtKey]: now(),
         });
         await maybeReveal(db, row);
-        await notifyAction(db, spouseId, ctx, "submitted", lessonRoute, {
+        await ping("submitted", {
           both: Boolean(row?.doneA && row?.doneB),
           title: lesson.title,
         });
@@ -214,27 +269,27 @@ export async function skillLessonPOST(
           {
             $set: {
               shared: { values, proposedBy: mySide },
-              agreedByA: unchanged ? Boolean(existing?.agreedByA) : mySide === "A",
-              agreedByB: unchanged ? Boolean(existing?.agreedByB) : mySide === "B",
+              agreedByA: solo || (unchanged ? Boolean(existing?.agreedByA) : mySide === "A"),
+              agreedByB: solo || (unchanged ? Boolean(existing?.agreedByB) : mySide === "B"),
               updatedAt: now(),
             },
             $setOnInsert: { ...base, stepId: step.id, createdAt: now() },
           },
           { upsert: true },
         );
-        await notifyAction(db, spouseId, ctx, "proposal", lessonRoute, { title: lesson.title });
+        await ping("proposal", { title: lesson.title });
         break;
       }
       case "agreeAgreement": {
         if (step.kind !== "agreement") return errorJson("Not an agreement step", 400);
         const existing = await db.collection(LESSON_STATE_COLLECTION).findOne({ ...base, stepId: step.id });
         if (!existing?.shared) return errorJson("Nothing to agree to yet", 400);
-        if (existing.shared.proposedBy === mySide) return errorJson("Waiting for your spouse", 400);
+        if (!solo && existing.shared.proposedBy === mySide) return errorJson("Waiting for your spouse", 400);
         await db.collection(LESSON_STATE_COLLECTION).updateOne(
           { ...base, stepId: step.id },
           { $set: { [iAmA ? "agreedByA" : "agreedByB"]: true, updatedAt: now() } },
         );
-        await notifyAction(db, spouseId, ctx, "agreed", lessonRoute, { title: lesson.title });
+        await ping("agreed", { title: lesson.title });
         break;
       }
       case "proposeSort": {
@@ -253,40 +308,40 @@ export async function skillLessonPOST(
           {
             $set: {
               shared: { values, proposedBy: mySide },
-              agreedByA: unchanged ? Boolean(existing?.agreedByA) : mySide === "A",
-              agreedByB: unchanged ? Boolean(existing?.agreedByB) : mySide === "B",
+              agreedByA: solo || (unchanged ? Boolean(existing?.agreedByA) : mySide === "A"),
+              agreedByB: solo || (unchanged ? Boolean(existing?.agreedByB) : mySide === "B"),
               updatedAt: now(),
             },
             $setOnInsert: { ...base, stepId: step.id, createdAt: now() },
           },
           { upsert: true },
         );
-        await notifyAction(db, spouseId, ctx, "proposal", lessonRoute, { title: lesson.title });
+        await ping("proposal", { title: lesson.title });
         break;
       }
       case "agreeSort": {
         if (step.kind !== "sort") return errorJson("Not a sorting step", 400);
         const existing = await db.collection(LESSON_STATE_COLLECTION).findOne({ ...base, stepId: step.id });
         if (!existing?.shared) return errorJson("Nothing to agree to yet", 400);
-        if (existing.shared.proposedBy === mySide) return errorJson("Waiting for your spouse", 400);
+        if (!solo && existing.shared.proposedBy === mySide) return errorJson("Waiting for your spouse", 400);
         await db.collection(LESSON_STATE_COLLECTION).updateOne(
           { ...base, stepId: step.id },
           { $set: { [iAmA ? "agreedByA" : "agreedByB"]: true, updatedAt: now() } },
         );
-        await notifyAction(db, spouseId, ctx, "agreed", lessonRoute, { title: lesson.title });
+        await ping("agreed", { title: lesson.title });
         break;
       }
       case "confirmExercise": {
         if (step.kind !== "exercise" && step.kind !== "breathing") {
           return errorJson("Not an exercise step", 400);
         }
-        const row = await upsertStep(db, base, step.id, {
+        const row = await writeStep(step.id, {
           [dataKey]: { minutes: Number(body.minutes) || null },
           [doneKey]: true,
           [doneAtKey]: now(),
         });
         if (row?.doneA && row?.doneB) {
-          await notifyAction(db, spouseId, ctx, "exercise", lessonRoute, { title: lesson.title });
+          await ping("exercise", { title: lesson.title });
         }
         break;
       }
@@ -295,16 +350,16 @@ export async function skillLessonPOST(
         const answers = cleanBalancer(step, config.lists, body.answers);
         if (!answers) return errorJson("Build a chain for each scenario", 400);
         const existing = await db.collection(LESSON_STATE_COLLECTION).findOne({ ...base, stepId: step.id });
-        if (existing?.doneA && existing?.doneB) {
+        if (!solo && existing?.doneA && existing?.doneB) {
           return errorJson("These are already revealed", 400);
         }
-        const row = await upsertStep(db, base, step.id, {
+        const row = await writeStep(step.id, {
           [dataKey]: answers,
           [doneKey]: true,
           [doneAtKey]: now(),
         });
         await maybeReveal(db, row);
-        await notifyAction(db, spouseId, ctx, "message", lessonRoute, {
+        await ping("message", {
           both: Boolean(row?.doneA && row?.doneB),
           title: lesson.title,
         });
@@ -315,13 +370,13 @@ export async function skillLessonPOST(
         const valid = new Set(step.scenarios.map((entry) => entry.id));
         const scenarioId = typeof body.scenarioId === "string" && valid.has(body.scenarioId) ? body.scenarioId : null;
         if (!scenarioId) return errorJson("Choose a scenario", 400);
-        const row = await upsertStep(db, base, step.id, {
+        const row = await writeStep(step.id, {
           [dataKey]: { scenarioId },
           [doneKey]: true,
           [doneAtKey]: now(),
         });
         if (row?.doneA && row?.doneB) {
-          await notifyAction(db, spouseId, ctx, "scenario", lessonRoute, { title: lesson.title });
+          await ping("scenario", { title: lesson.title });
         }
         break;
       }
@@ -340,16 +395,16 @@ export async function skillLessonPOST(
         );
         if (!answers) return errorJson("Choose an option for each part", 400);
         const existing = findState(states, step.id);
-        if (existing?.doneA && existing?.doneB) {
+        if (!solo && existing?.doneA && existing?.doneB) {
           return errorJson("These are already revealed", 400);
         }
-        const row = await upsertStep(db, base, step.id, {
+        const row = await writeStep(step.id, {
           [dataKey]: answers,
           [doneKey]: true,
           [doneAtKey]: now(),
         });
         await maybeReveal(db, row);
-        await notifyAction(db, spouseId, ctx, "message", lessonRoute, {
+        await ping("message", {
           both: Boolean(row?.doneA && row?.doneB),
           title: lesson.title,
         });
@@ -379,16 +434,16 @@ export async function skillLessonPOST(
         if (!text) return errorJson("Write your message first", 400);
         if (text.length > step.maxLength) return errorJson(`Keep it to ${step.maxLength} characters`, 400);
         const existing = findState(await lessonStates(), step.id);
-        if (existing?.doneA && existing?.doneB) {
+        if (!solo && existing?.doneA && existing?.doneB) {
           return errorJson("These are already revealed", 400);
         }
-        const row = await upsertStep(db, base, step.id, {
+        const row = await writeStep(step.id, {
           [dataKey]: { text },
           [doneKey]: true,
           [doneAtKey]: now(),
         });
         await maybeReveal(db, row);
-        await notifyAction(db, spouseId, ctx, "message", lessonRoute, {
+        await ping("message", {
           both: Boolean(row?.doneA && row?.doneB),
           title: lesson.title,
         });
@@ -436,7 +491,7 @@ export async function skillLessonPOST(
           ? (existing as any)[dataKey].dates
           : [];
         if (!mine.includes(today) && mine.length < step.days) mine.push(today);
-        await upsertStep(db, base, step.id, {
+        await writeStep(step.id, {
           startedAt: existing?.startedAt || now(),
           [dataKey]: { dates: mine },
           [doneKey]: true,
@@ -448,7 +503,7 @@ export async function skillLessonPOST(
         if (step.kind !== "review") return errorJson("Not a review step", 400);
         const flags = normalizeFlags(body.flags);
         if (!flags) return errorJson("Flag each item", 400);
-        const row = await upsertStep(db, base, step.id, {
+        const row = await writeStep(step.id, {
           [dataKey]: { flags },
           [doneKey]: true,
           [doneAtKey]: now(),
@@ -464,12 +519,12 @@ export async function skillLessonPOST(
           if (!valid) return errorJson("Choose how it went", 400);
           count = body.count;
         }
-        await upsertStep(db, base, step.id, {
+        await writeStep(step.id, {
           [dataKey]: { count },
           [doneKey]: true,
           [doneAtKey]: now(),
         });
-        await notifyAction(db, spouseId, ctx, "task", lessonRoute, { title: lesson.title });
+        await ping("task", { title: lesson.title });
         break;
       }
       case "submitCheck": {
@@ -494,7 +549,7 @@ export async function skillLessonPOST(
             400,
           );
         }
-        const row = await upsertStep(db, base, step.id, {
+        const row = await writeStep(step.id, {
           [dataKey]: answers,
           [doneKey]: true,
           [doneAtKey]: now(),
@@ -509,7 +564,7 @@ export async function skillLessonPOST(
     const complete = await evaluateCompletion(db, coupleId, season, lesson, runtimeOf(ctx));
     if (complete && !wasComplete) {
       await maybeSaveSummary(db, coupleId, season, config, lesson, resolved, ctx);
-      await notifyAction(db, spouseId, ctx, "complete", lessonRoute, { title: lesson.title });
+      await ping("complete", { title: lesson.title });
     }
 
     const detail = await buildDetail(db, resolved, config, lesson, ctx);
@@ -613,6 +668,7 @@ async function buildDetail(
   ctx: SkillLessonContext,
 ) {
   const { coupleId, iAmA } = resolved;
+  const solo = Boolean(ctx.solo);
   const season = currentSeasonKey();
   const mySide = iAmA ? "A" : "B";
   const availability = lessonAvailability(lesson.month, now());
@@ -634,11 +690,10 @@ async function buildDetail(
       : Promise.resolve([]),
     db.collection(LESSON_PROGRESS_COLLECTION).findOne({ coupleId, lessonId: lesson.id, season }),
     db.collection(SKILL_ARTIFACTS_COLLECTION).findOne({ coupleId, artifactId: ctx.cardId }),
-    resolveUserDoc(db, resolved.spouseId),
+    solo ? Promise.resolve(null) : resolveUserDoc(db, resolved.spouseId),
   ]);
   const states = lessonRows as LessonStateDoc[];
   const allStates = (seasonRows.length ? seasonRows : lessonRows) as LessonStateDoc[];
-
   const stepState: Record<string, any> = {};
   for (const step of steps) {
     const row = findState(states, step.id);
@@ -713,7 +768,9 @@ async function buildDetail(
     season,
     mySide,
     iAmA,
-    spouseName: spouseDoc ? userDisplayName(spouseDoc) : "Spouse",
+    /** Solo skills have no partner: nothing named "their*" leaves the server. */
+    solo,
+    spouseName: solo ? null : spouseDoc ? userDisplayName(spouseDoc) : "Spouse",
     timerMinutes: config.timerMinutes,
     displayName: config.displayName || null,
     sensitive: Boolean(config.sensitive),
@@ -722,7 +779,7 @@ async function buildDetail(
     unlocksAt: availability.unlocksAt,
     completed: progress?.status === "completed",
     cardAgreed: ctx.cardAgreed(card),
-    cardSections: buildCardSections(config, allStates, iAmA),
+    cardSections: scrubSolo(buildCardSections(config, allStates, iAmA), solo),
     lesson: {
       id: lesson.id,
       order: lesson.order,
@@ -736,8 +793,33 @@ async function buildDetail(
       monthlyCheck: lesson.monthlyCheck || null,
       outputs: lesson.outputs || [],
     },
-    stepState,
+    stepState: scrubSolo(stepState, solo),
   };
+}
+
+/** Partner-side fields kept on a solo row for the two-sided engine, never sent. */
+const PARTNER_FIELDS = new Set([
+  "theirData",
+  "theirDone",
+  "theirExtra",
+  "theirCount",
+  "theirDates",
+  "theirs",
+  "agreedBySpouse",
+]);
+
+export function scrubSolo<T>(value: T, solo: boolean): T {
+  if (!solo || !value || typeof value !== "object") return value;
+  if (Array.isArray(value)) {
+    for (const entry of value) scrubSolo(entry, solo);
+    return value;
+  }
+  const record = value as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (PARTNER_FIELDS.has(key)) delete record[key];
+    else scrubSolo(record[key], solo);
+  }
+  return value;
 }
 
 /** Plain reveal view for steps without per-question skip rules. */
@@ -834,6 +916,7 @@ async function maybeRemindChallenge(
   lesson: CommLesson,
   ctx: SkillLessonContext,
 ) {
+  if (ctx.solo) return;
   const step = (lesson.steps || []).find((entry) => entry.kind === "dailyChallenge");
   if (!step || step.kind !== "dailyChallenge") return;
   const season = currentSeasonKey();

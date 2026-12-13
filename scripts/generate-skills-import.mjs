@@ -533,189 +533,40 @@ const clubs = [
     ageRange: "Single Parents",
     skills: [
       {
-        id: "parenting", name: "Parenting", icon: "people",
-        description: "Build a nurturing, structured environment for children.",
+        id: "anchor_stress_wellbeing", name: "Stress & Emotional Wellbeing", icon: "leaf", type: "Compulsory",
+        description: "Nine private monthly lessons for parenting alone: notice stress early, learn what calms you, and build your own Stress Card.",
+        output: "A private My Stress Card, a 5-minute reset, a support map, a Plan for My Children, and a season summary.",
+        detail: {
+          tools: ["Monthly lessons", "My Stress Card", "Support map", "Monthly check-in"],
+          appFeatures: ["Monthly lessons", "Private Stress Card", "Reset challenge", "Support options"],
+          learningProvider: "RelateWorld Anchor stress and wellbeing curriculum"
+        },
         levels: [
           {
-            id: "1", name: "Level 1", levelNumber: 1, color: "#10B981", colorDark: "#065F46",
+            id: "1", name: "Level 1", levelNumber: 1, color: "#2E7D32", colorDark: "#14532D",
+            description: "Notice your own stress signs and name where the load comes from.",
+            image: "https://relateworld.org/images/skills/pulse-stress-wellbeing.webp",
             requirements: [
-              { text: "Child development: understand age-appropriate milestones.", criteria: ["Reads 1 book on child development", "Identifies 3 developmental milestones", "Applies 1 technique daily"] },
-              { text: "Boundaries: set and enforce clear house rules.", criteria: ["Sets 3 clear house rules", "Enforces consequences consistently", "Praises good behaviour daily"] },
-              { text: "Connection: build a strong parent-child bond.", criteria: ["Has 30 minutes of 1:1 time daily", "Reads together nightly", "Shares feelings openly"] }
+              { text: "Notice: recognise your stress signs and sources.", criteria: ["Names signs in body, mind and behaviour", "Names 2 current stress sources", "Sorts one stress into change, cope or share"] },
+              { text: "Share: put one support in place.", criteria: ["Agrees check-in words with a trusted person", "Makes one specific ask", "Keeps a monthly check-in"] }
             ]
           },
           {
-            id: "2", name: "Level 2", levelNumber: 2, color: "#34D399", colorDark: "#064E3B",
+            id: "2", name: "Level 2", levelNumber: 2, color: "#43A047", colorDark: "#1B5E20",
+            description: "Calm the body, balance unhelpful thoughts and parent guilt, and protect rest.",
+            image: "https://relateworld.org/images/skills/stress-wellbeing.webp",
             requirements: [
-              { text: "Positive discipline: guide behaviour without shouting.", criteria: ["Uses time-out correctly", "Avoids shouting for 1 week", "Rewards positive behaviour"] },
-              { text: "Routines: create predictable daily and nightly rhythms.", criteria: ["Creates a morning routine", "Creates a bedtime routine", "Uses a visual schedule"] },
-              { text: "Emotional coaching: help children name and manage feelings.", criteria: ["Names emotions for the child", "Validates feelings", "Teaches coping strategies"] }
+              { text: "Calm: practise a calming skill and protect rest.", criteria: ["Practises the 5-minute reset weekly", "Uses the 2-minute emergency reset", "Protects 1 weekly rest block"] },
+              { text: "Think: notice thinking patterns and guilt kindly.", criteria: ["Catches 1 unhelpful thought and balances it", "Names whether a guilt is a value or a standard", "Saves a good-enough standard"] }
             ]
           },
           {
-            id: "3", name: "Level 3", levelNumber: 3, color: "#6EE7B7", colorDark: "#065F46",
+            id: "3", name: "Level 3", levelNumber: 3, color: "#66BB6A", colorDark: "#2E7D32",
+            description: "Build your support, plan for your children, and seek help early.",
+            image: "https://relateworld.org/images/skills/communication.jpg",
             requirements: [
-              { text: "Special needs awareness: recognise and support diverse needs.", criteria: ["Identifies 3 common special needs", "Adapts communication style", "Advocates at school"] },
-              { text: "Co-parenting: communicate effectively with a co-parent.", criteria: ["Communicates effectively with co-parent", "Keeps conflict away from children", "Documents agreements"] },
-              { text: "Leadership: mentor other single parents.", criteria: ["Leads a parenting workshop", "Mentors 1 new parent", "Creates a parenting resource guide"] }
-            ]
-          }
-        ]
-      },
-      {
-        id: "budgeting-anchor", name: "Budgeting", icon: "calculator",
-        description: "Manage household finances on a single income.",
-        levels: [
-          {
-            id: "1", name: "Level 1", levelNumber: 1, color: "#10B981", colorDark: "#065F46",
-            requirements: [
-              { text: "Expense tracking: know where every rand goes.", criteria: ["Tracks household expenses for 30 days", "Categorizes into needs/wants", "Identifies 2 savings opportunities"] },
-              { text: "Income management: plan for variable income.", criteria: ["Lists all income sources", "Creates a cash-flow plan", "Plans for irregular income"] },
-              { text: "Debt reduction: attack debt strategically.", criteria: ["Lists all debts with minimums", "Chooses a payoff method", "Makes extra payments for 3 months"] }
-            ]
-          }
-        ]
-      },
-      {
-        id: "financial-planning-anchor", name: "Financial Planning", icon: "wallet",
-        description: "Protect your family and plan for the future.",
-        levels: [
-          {
-            id: "1", name: "Level 1", levelNumber: 1, color: "#10B981", colorDark: "#065F46",
-            requirements: [
-              { text: "Emergency fund: create a financial safety net.", criteria: ["Calculates 3-month expenses", "Opens a separate account", "Automates savings"] },
-              { text: "Insurance: compare and choose coverage.", criteria: ["Reviews current policies", "Compares 2 providers", "Files a test claim"] },
-              { text: "Goals: set and prioritise financial goals.", criteria: ["Sets 3 financial goals", "Prioritizes by timeline", "Allocates savings accordingly"] }
-            ]
-          },
-          {
-            id: "2", name: "Level 2", levelNumber: 2, color: "#34D399", colorDark: "#064E3B",
-            requirements: [
-              { text: "College savings: plan for education costs.", criteria: ["Opens a college fund", "Researches 2 savings plans", "Calculates future cost"] },
-              { text: "Tax planning: maximise refunds and minimise liabilities.", criteria: ["Reviews tax withholdings", "Claims eligible deductions", "Files on time"] },
-              { text: "Estate planning: protect your children's future.", criteria: ["Creates a will", "Names a guardian", "Stores documents safely"] }
-            ]
-          }
-        ]
-      },
-      {
-        id: "cv-job-search", name: "CV & Job Search", icon: "document",
-        description: "Re-enter or advance in the workplace with a strong CV.",
-        levels: [
-          {
-            id: "1", name: "Level 1", levelNumber: 1, color: "#10B981", colorDark: "#065F46",
-            requirements: [
-              { text: "CV: create a focused 1-page CV.", criteria: ["Creates a 1-page CV", "Highlights transferable skills", "Tailors to 1 job description"] },
-              { text: "Cover letter: explain your story compellingly.", criteria: ["Writes a cover letter for 1 job", "Addresses a gap positively", "Includes 1 achievement"] },
-              { text: "Interview: practise common questions.", criteria: ["Practises 5 common questions", "Researches the company", "Dresses professionally"] }
-            ]
-          }
-        ]
-      },
-      {
-        id: "time-management", name: "Time Management", icon: "time",
-        description: "Balance work, parenting, and personal time effectively.",
-        levels: [
-          {
-            id: "1", name: "Level 1", levelNumber: 1, color: "#10B981", colorDark: "#065F46",
-            requirements: [
-              { text: "Prioritisation: focus on what matters most.", criteria: ["Uses Eisenhower matrix daily", "Completes top 3 tasks daily", "Reviews priorities weekly"] },
-              { text: "Scheduling: block time and protect it.", criteria: ["Blocks time on a calendar", "Includes buffers between tasks", "Says no to 1 low-priority request"] },
-              { text: "Focus: eliminate distractions for deep work.", criteria: ["Eliminates distractions for 2 hours", "Uses Pomodoro technique", "Tracks time spent on tasks"] }
-            ]
-          }
-        ]
-      },
-      {
-        id: "cooking-on-a-budget", name: "Cooking on a Budget", icon: "restaurant",
-        description: "Prepare nutritious, affordable meals for the family.",
-        levels: [
-          {
-            id: "1", name: "Level 1", levelNumber: 1, color: "#10B981", colorDark: "#065F46",
-            requirements: [
-              { text: "Meal planning: plan 5 dinners within a budget.", criteria: ["Plans 5 dinners for R200", "Creates a shopping list", "Shops from the list"] },
-              { text: "Cooking skills: cook 3 staple meals from scratch.", criteria: ["Cooks 3 staple meals from scratch", "Uses leftovers creatively", "Reads nutrition labels"] },
-              { text: "Bulk cooking: cook once, eat many times.", criteria: ["Cooks a large batch and freezes portions", "Labels with dates", "Reheats safely"] }
-            ]
-          }
-        ]
-      },
-      {
-        id: "first-aid-anchor", name: "First Aid", icon: "medkit",
-        description: "Learn essential first aid skills for emergencies.",
-        levels: [
-          {
-            id: "1", name: "Level 1", levelNumber: 1, color: "#10B981", colorDark: "#065F46",
-            requirements: [
-              { text: "CPR basics: perform hands-only CPR.", criteria: ["Demonstrates hands-only CPR for 2 minutes", "Correct compression depth (5-6 cm)", "Correct rate (100-120/min)"] },
-              { text: "Wound care: clean and dress a wound.", criteria: ["Cleans a wound with saline", "Applies sterile dressing", "Secures with bandage"] },
-              { text: "Emergency response: assess and act in an emergency.", criteria: ["Checks scene safety", "Calls emergency services with clear info", "Monitors casualty until help arrives"] }
-            ]
-          },
-          {
-            id: "2", name: "Level 2", levelNumber: 2, color: "#34D399", colorDark: "#064E3B",
-            requirements: [
-              { text: "Bandaging: apply different bandage types.", criteria: ["Applies a finger bandage", "Applies a triangular bandage sling", "Checks circulation after 5 minutes"] },
-              { text: "Burns and fractures: provide initial care.", criteria: ["Treats a minor burn with cool water for 10 minutes", "Splints a suspected fracture", "Recognizes when to call for help"] },
-              { text: "First aid kit: assemble and maintain a personal kit.", criteria: ["Assembles a personal first aid kit", "Checks expiry dates on 5 items", "Labels all items clearly"] }
-            ]
-          }
-        ]
-      },
-      {
-        id: "counselling-basics", name: "Counselling Basics", icon: "heart",
-        description: "Learn foundational listening and support skills.",
-        levels: [
-          {
-            id: "1", name: "Level 1", levelNumber: 1, color: "#10B981", colorDark: "#065F46",
-            requirements: [
-              { text: "Active listening: listen without interrupting or fixing.", criteria: ["Listens without interrupting for 10 minutes", "Reflects feelings back", "Avoids giving unsolicited advice"] },
-              { text: "Boundaries: identify and communicate personal boundaries.", criteria: ["Identifies 3 personal boundaries", "Communicates 1 boundary clearly", "Respects others' boundaries"] },
-              { text: "Resources: know when and how to refer.", criteria: ["Lists 3 local support services", "Creates a resource handout", "Refers someone appropriately"] }
-            ]
-          }
-        ]
-      },
-      {
-        id: "digital-skills-anchor", name: "Digital Skills", icon: "laptop",
-        description: "Use cloud tools, manage projects, and automate workflows.",
-        levels: [
-          {
-            id: "1", name: "Level 1", levelNumber: 1, color: "#10B981", colorDark: "#065F46",
-            requirements: [
-              { text: "Online safety: protect accounts and data.", criteria: ["Creates strong passwords for 3 accounts", "Enables 2FA", "Identifies 3 phishing signs"] },
-              { text: "Cloud tools: collaborate online.", criteria: ["Uses Google Drive for file sharing", "Collaborates on a shared doc", "Manages folder permissions"] },
-              { text: "Communication: run effective virtual meetings.", criteria: ["Schedules a Zoom meeting with 3 people", "Shares screen and annotates", "Records and shares a meeting"] }
-            ]
-          },
-          {
-            id: "2", name: "Level 2", levelNumber: 2, color: "#34D399", colorDark: "#064E3B",
-            requirements: [
-              { text: "Project management: track work with boards and lists.", criteria: ["Sets up a Trello/Asana board", "Creates 3 task lists with deadlines", "Tracks 1 project to completion"] },
-              { text: "Data analysis: turn data into insights.", criteria: ["Creates a pivot table in Excel", "Builds a chart in Google Sheets", "Writes a 1-page insight report"] },
-              { text: "Automation: save time with workflows.", criteria: ["Creates 1 Zapier/Zap automation", "Builds 1 email template", "Schedules 1 recurring task"] }
-            ]
-          }
-        ]
-      },
-      {
-        id: "faith-resilience", name: "Faith & Resilience", icon: "spiritual",
-        description: "Build spiritual strength and resilience for life's challenges.",
-        levels: [
-          {
-            id: "1", name: "Level 1", levelNumber: 1, color: "#10B981", colorDark: "#065F46",
-            requirements: [
-              { text: "Prayer: establish a daily prayer habit.", criteria: ["Prays daily for 30 days", "Keeps a prayer journal", "Prays with 1 other person weekly"] },
-              { text: "Scripture: read and memorise the Bible regularly.", criteria: ["Reads the Bible 5 days a week", "Memorizes 5 verses", "Joins a Bible study"] },
-              { text: "Community: grow in spiritual community.", criteria: ["Attends weekly service", "Joins a small group", "Serves in 1 ministry"] }
-            ]
-          },
-          {
-            id: "2", name: "Level 2", levelNumber: 2, color: "#34D399", colorDark: "#064E3B",
-            requirements: [
-              { text: "Perseverance: draw strength from past hardships.", criteria: ["Identifies 1 past hardship survived", "Lists 3 lessons learned", "Uses 1 coping strategy"] },
-              { text: "Hope: anchor yourself in hope.", criteria: ["Writes a hope statement", "Shares with 1 trusted person", "Revisits it monthly"] },
-              { text: "Purpose: align daily life with values.", criteria: ["Defines personal mission", "Aligns actions with values", "Serves in a meaningful role"] }
+              { text: "Support: build your map and ask well.", criteria: ["Builds a support map and finds a gap", "Tries one group or community", "Chooses a support partner"] },
+              { text: "Sustain: plan for help and keep the rhythm.", criteria: ["Completes a Plan for My Children", "Saves one professional or leader contact", "Keeps a summer habit after the season"] }
             ]
           }
         ]
