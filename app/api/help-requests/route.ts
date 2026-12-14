@@ -48,17 +48,15 @@ export async function GET(request: NextRequest) {
       const [byStatus, mine] = await Promise.all([
         db
           .collection("help_requests")
-          .aggregate<{ _id: string; count: number }>([
-            { $group: { _id: "$status", count: { $sum: 1 } } },
-          ])
+          .aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }])
           .toArray(),
         db.collection("help_requests").countDocuments({ assignedTo: adminId }),
       ]);
       const counts = { all: 0, open: 0, in_progress: 0, resolved: 0, archived: 0, assigned: mine };
-      for (const row of byStatus) {
+      for (const row of byStatus as { _id?: string | null; count?: number }[]) {
         const key = row._id as keyof typeof counts;
-        if (key in counts) counts[key] = row.count;
-        counts.all += row.count;
+        if (key && key in counts) counts[key] = Number(row.count || 0);
+        counts.all += Number(row.count || 0);
       }
       return NextResponse.json({ data: counts });
     }
