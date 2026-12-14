@@ -51,14 +51,16 @@ export async function POST(
           { status: 400 },
         );
       }
-      // Assigning to self (or taking over an assignment from another admin).
+      if (doc.assignedTo && doc.assignedTo !== actor.id) {
+        return NextResponse.json(
+          { error: "This request is already assigned to another admin" },
+          { status: 409 },
+        );
+      }
       if (doc.assignedTo === actor.id) {
         return NextResponse.json({ data: doc });
       }
-      const previous = doc.assignedToName
-        ? ` (previously ${doc.assignedToName})`
-        : "";
-      message = `Request assigned to ${actorName}${previous}`;
+      message = `Request assigned to ${actorName}`;
       update.assignedTo = actor.id;
       update.assignedToName = actorName;
       update.assignedAt = now;

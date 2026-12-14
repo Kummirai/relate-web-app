@@ -34,6 +34,10 @@ export async function POST(
     if (!isAdmin && !isOwner) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
+    // Assigned requests are read-only to other admins; only the assignee (or owner) may reply.
+    if (isAdmin && doc.assignedTo && doc.assignedTo !== user.id) {
+      return NextResponse.json({ error: "This request is assigned to another admin" }, { status: 403 });
+    }
 
     const data = await request.json();
     const text = typeof data.text === "string" ? data.text.trim() : "";
@@ -62,35 +66,22 @@ export async function POST(
     // Awaited so Vercel doesn't freeze the function before Expo delivery.
     try {
       if (isAdmin) {
-        const tokens = await getUserPushTokens(db, doc.userId || "");
-        await sendPushNotifications(tokens, "Reply from Relate support", text, {
-          type: "help_reply",
-          requestId: id,
-        });
-        await createNotification(db, doc.userId, {
-          type: "help_reply",
-          title: "Reply from Relate support",
-          body: text,
-          data: { requestId: id },
-        });
+        if (doc.userId) {
+          const tokens = await getUserPushTokens(db, doc.userId);
+          await sendPushNotifications(tokens, "Reply from Relate support", text, { type: "help_reply", requestId: id });
+          await createNotification(db, doc.userId, { type: "help_reply", title: "Reply from Relate support", body: text, data: { requestId: id } });
+        }
       } else {
-        const tokens = await getAdminPushTokens(db);
-        await sendPushNotifications(
-          tokens,
-          "New reply on a help request",
-          `${user.name || "Someone"}: ${text}`,
-          { type: "help_reply", requestId: id },
-        );
-        await notifyAdmins(
-          db,
-          {
-            type: "help_reply",
-            title: "New reply on a help request",
-            body: `${user.name || "Someone"}: ${text}`,
-            data: { requestId: id },
-          },
-          user.id,
-        );
+        // Assigned request: only the assigned admin is involved. Unassigned: notify admins so someone can pick it up.
+        if (doc.assignedTo) {
+          const tokens = await getUserPushTokens(db, doc.assignedTo);
+          await sendPushNotifications(tokens, "New reply on a help request", `${user.name || "Someone"}: ${text}`, { type: "help_reply", requestId: id });
+          await createNotification(db, doc.assignedTo, { type: "help_reply", title: "New reply on a help request", body: `${user.name || "Someone"}: ${text}`, data: { requestId: id } });
+        } else {
+          const tokens = await getAdminPushTokens(db);
+          await sendPushNotifications(tokens, "New reply on a help request", `${user.name || "Someone"}: ${text}`, { type: "help_reply", requestId: id });
+          await notifyAdmins(db, { type: "help_reply", title: "New reply on a help request", body: `${user.name || "Someone"}: ${text}`, data: { requestId: id } }, user.id);
+        }
       }
     } catch {}
 

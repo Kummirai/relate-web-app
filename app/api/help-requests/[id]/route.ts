@@ -109,6 +109,11 @@ export async function PATCH(
     const data = await request.json();
     const update: Record<string, unknown> = { updatedAt: new Date() };
 
+    // Assigned requests are read-only to other admins; only the assignee may change status.
+    if (isAdmin && doc.assignedTo && doc.assignedTo !== actor.id && (data.status || data.field)) {
+      return NextResponse.json({ error: "This request is assigned to another admin" }, { status: 403 });
+    }
+
     // Admin can change status; every change is logged to the request thread.
     let statusChanged = false;
     if (isAdmin && data.status) {

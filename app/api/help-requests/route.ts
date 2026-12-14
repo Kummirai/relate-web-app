@@ -43,6 +43,26 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ count });
     }
 
+    // Counts for status tabs (single aggregation, no document payload).
+    if (searchParams.get("counts") === "1") {
+      const [byStatus, mine] = await Promise.all([
+        db
+          .collection("help_requests")
+          .aggregate<{ _id: string; count: number }>([
+            { $group: { _id: "$status", count: { $sum: 1 } } },
+          ])
+          .toArray(),
+        db.collection("help_requests").countDocuments({ assignedTo: adminId }),
+      ]);
+      const counts = { all: 0, open: 0, in_progress: 0, resolved: 0, archived: 0, assigned: mine };
+      for (const row of byStatus) {
+        const key = row._id as keyof typeof counts;
+        if (key in counts) counts[key] = row.count;
+        counts.all += row.count;
+      }
+      return NextResponse.json({ data: counts });
+    }
+
     // Sort by urgency first (Urgent > This week > Not urgent > unset), then newest first.
     // List responses only carry the last chat message per request — the full thread is
     // fetched from /api/help-requests/[id] when a detail is opened.
