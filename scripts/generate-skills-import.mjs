@@ -570,6 +570,46 @@ const clubs = [
             ]
           }
         ]
+      },
+      {
+        id: "anchor_two_year_vision", name: "My Family Vision & 2-Year Goal", icon: "compass", type: "Compulsory",
+        description: "Nine monthly lessons for parenting alone: picture your family two years ahead, commit to one 2-year goal, and keep going with two support partners.",
+        output: "A saved family vision, one 2-year goal with milestones, My Rules, a check-in rhythm, an extra plan, a paperwork checklist and a season summary.",
+        detail: {
+          tools: ["Family vision builder", "24-month goal planner", "Support partner invitations", "Monthly progress log", "Paperwork checklist"],
+          appFeatures: ["Personal family vision", "Two-year goal with milestones", "Two support partners", "Monthly check-in and Bounce Back"],
+          learningProvider: "RelateWorld Anchor family vision and goal curriculum"
+        },
+        levels: [
+          {
+            id: "1", name: "Level 1", levelNumber: 1, color: "#2E7D32", colorDark: "#14532D",
+            description: "Say where your family is heading, then name the one goal worth two years of work.",
+            image: "https://relateworld.org/images/skills/goal-setting.jpg",
+            requirements: [
+              { text: "Picture two years ahead.", criteria: ["Answers the three vision prompts", "Writes a vision statement in two sentences", "Chooses three or four guiding words", "Links at least one support partner"] },
+              { text: "Commit to one 2-year goal.", criteria: ["Chooses one goal from the menu", "Enters the cost they really expect", "Links the goal to a guiding word", "Confirms the monthly amount and the two milestones"] }
+            ]
+          },
+          {
+            id: "2", name: "Level 2", levelNumber: 2, color: "#43A047", colorDark: "#1B5E20",
+            description: "Decide in advance what you will do when obstacles come, and keep the monthly rhythm.",
+            image: "https://relateworld.org/images/skills/financial-planning-anchor.jpg",
+            requirements: [
+              { text: "Protect the goal.", criteria: ["Names 3 likely obstacles", "Agrees an if-then rule for each one", "Keeps goal money separate from spending money"] },
+              { text: "Keep the rhythm.", criteria: ["Sets a monthly check-in time with a partner", "Confirms the mid-season status against real numbers", "Chooses 2 ways to find extra and starts one"] }
+            ]
+          },
+          {
+            id: "3", name: "Level 3", levelNumber: 3, color: "#66BB6A", colorDark: "#2E7D32",
+            description: "Get the paperwork moving, learn from someone ahead, and close the season honestly.",
+            image: "https://relateworld.org/images/skills/mentoring.jpg",
+            requirements: [
+              { text: "Get ready on paper.", criteria: ["Builds a checklist of at least 3 items", "Gives each item an owner and a target date", "Finishes the first item and tells a partner"] },
+              { text: "Finish the season and look ahead.", criteria: ["Holds a conversation with someone ahead", "Confirms the season result", "Reviews the vision and chooses a first step for next season", "Plans one habit and one support contact for the school holidays"] }
+            ]
+          }
+        ],
+        image: "https://relateworld.org/images/skills/goal-setting.jpg"
       }
     ]
   },
