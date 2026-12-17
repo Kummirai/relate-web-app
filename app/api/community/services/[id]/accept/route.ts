@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { resolveSession } from "@/lib/community-auth";
-import { CLUB_SERVICES_COLLECTION, serializeService } from "@/lib/club-services";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 import { createNotification } from "@/lib/inapp-notify";
 import { getUserPushTokens, sendPushNotifications } from "@/lib/push";
 
@@ -17,42 +16,22 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
-    }
-    const db = await getDb();
     const user = await resolveSession(request);
     if (!user) {
       return NextResponse.json({ error: "Sign in to accept a service" }, { status: 401 });
     }
 
-    const now = new Date();
-    const updated = await db
-      .collection(CLUB_SERVICES_COLLECTION)
-      .findOneAndUpdate(
-        { _id: new ObjectId(id), status: "open" },
-        {
-          $set: {
-            status: "accepted",
-            acceptedById: user.id,
-            acceptedByName: user.name || "Member",
-            acceptedAt: now,
-            updatedAt: now,
-          },
-        },
-        { returnDocument: "after" },
-      );
+    // The guard is the claim: `service_claim` only updates a row that is still open.
+    const updated = await supabaseRpc<Record<string, any>>(
+      "service_claim",
+      { p_id: id },
+      user.id,
+    );
 
-    if (!updated) {
-      return NextResponse.json(
-        { error: "This service was already accepted." },
-        { status: 409 },
-      );
-    }
-
+    const db = await getDb();
     if (updated.posterId && updated.posterId !== user.id) {
       const titleText = "Service accepted";
-      const bodyText = `${user.name || "A member"} accepted "${updated.title}".`;
+      const bodyText = `${updated.acceptedByName || "A member"} accepted "${updated.title}".`;
       const data = { section: "services", itemId: id };
       await Promise.all([
         createNotification(db, updated.posterId, {
@@ -70,8 +49,8 @@ export async function POST(
       ]);
     }
 
-    return NextResponse.json({ data: serializeService(updated) });
-  } catch {
-    return NextResponse.json({ error: "Failed to accept service" }, { status: 500 });
+    return NextResponse.json({ data: updated });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to accept service");
   }
 }

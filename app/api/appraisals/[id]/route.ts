@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
-import {
-  findUserById,
-  requireAdmin,
-  resolveSession,
-} from "@/lib/community-auth";
+import { requireAdmin, resolveSession } from "@/lib/community-auth";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 import { createNotification, notifyAdmins } from "@/lib/inapp-notify";
 import {
   getAdminPushTokens,
@@ -21,67 +17,52 @@ import {
   type AppraisalStatus,
 } from "@/lib/appraisals";
 
-async function load(request: NextRequest, id: string) {
-  if (!ObjectId.isValid(id)) return { error: "Invalid ID format", status: 400 as const };
-  const session = await resolveSession(request);
-  if (!session) return { error: "Unauthorized", status: 401 as const };
-
-  const db = await getDb();
-  const admin = await requireAdmin(request);
-  const doc = await db
-    .collection("appraisals")
-    .findOne({ _id: new ObjectId(id) });
-
-  if (!doc) return { error: "Appraisal not found", status: 404 as const };
-  if (!admin && doc.subjectUserId !== session.id) {
-    return { error: "Appraisal not found", status: 404 as const };
-  }
-  return { db, admin, session, doc };
-}
-
-/** Owner or admin: the appraisal with its form and any computed result. */
+/**
+ * One appraisal: read it, file it, or sign it off.
+ *
+ * The row lives in Supabase and the state machine — who may file it, and that a
+ * review only happens on a submitted form — is the RPC's. What stays here is the
+ * scorer, because both consoles need the section breakdown while the member is
+ * still typing, and the `form` the screens render.
+ */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id } = await params;
-    const loaded = await load(request, id);
-    if ("error" in loaded) {
-      return NextResponse.json({ error: loaded.error }, { status: loaded.status });
+    const session = await resolveSession(request);
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const { doc, admin, session } = loaded;
+    const admin = await requireAdmin(request);
+    const doc = await supabaseRpc<Record<string, any>>("appraisal_get", { p_id: id }, session.id);
+
     const type = isAppraisalType(doc.type) ? doc.type : "individual";
-    const answers = doc.answers || {};
+    const answers = doc.answers && typeof doc.answers === "object" ? doc.answers : {};
+    const scored = scoreAppraisal(type, answers);
     const result =
       doc.status === "assigned" || doc.status === "rejected"
-        ? scoreAppraisal(type, answers)
+        ? scored
         : {
             score: typeof doc.score === "number" ? doc.score : null,
             band: doc.band || null,
-            sections: scoreAppraisal(type, answers).sections,
+            sections: scored.sections,
           };
 
     return NextResponse.json({
       data: {
-        _id: doc._id.toString(),
+        ...doc,
         type,
         title: APPRAISAL_FORMS[type].title,
-        subjectUserId: doc.subjectUserId,
         subjectName: doc.subjectName || "Member",
-        department: doc.department || null,
-        season: doc.season,
-        seasonYear: doc.seasonYear,
-        status: doc.status as AppraisalStatus,
         statusLabel: STATUS_LABELS[doc.status as AppraisalStatus] ?? doc.status,
         answers,
         score: result.score,
         band: result.band,
         sections: result.sections,
         form: APPRAISAL_FORMS[type],
-        assignedByName: doc.assignedByName || null,
         reviewNotes: doc.reviewNotes || "",
-        reviewedByName: doc.reviewedByName || null,
         submittedAt: doc.submittedAt || null,
         reviewedAt: doc.reviewedAt || null,
         createdAt: doc.createdAt || null,
@@ -93,17 +74,14 @@ export async function GET(
         canReview: !!admin && doc.status === "submitted",
       },
     });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to load appraisal" },
-      { status: 500 },
-    );
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to load appraisal");
   }
 }
 
 /**
- * Members submit their answers (again, after a rejection). Admins approve or
- * send the form back with notes; approving is what publishes the score to the
+ * Members submit their answers (again, after a rejection). Admins approve or send
+ * the form back with notes; approving is what publishes the score to the
  * organisation performance screen.
  */
 export async function PATCH(
@@ -112,104 +90,72 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const loaded = await load(request, id);
-    if ("error" in loaded) {
-      return NextResponse.json({ error: loaded.error }, { status: loaded.status });
+    const session = await resolveSession(request);
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const { db, admin, session, doc } = loaded;
-    const type = isAppraisalType(doc.type) ? doc.type : "individual";
+    const admin = await requireAdmin(request);
     const body = await request.json().catch(() => ({}));
     const action = typeof body?.action === "string" ? body.action : "";
+    const db = await getDb();
 
     if (action === "approve" || action === "reject") {
       if (!admin) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }
-      if (doc.status !== "submitted") {
-        return NextResponse.json(
-          { error: "This appraisal is not awaiting review." },
-          { status: 409 },
-        );
-      }
       const notes =
         typeof body?.notes === "string" ? body.notes.trim().slice(0, 2000) : "";
-      const now = new Date();
-      const status: AppraisalStatus = action === "approve" ? "approved" : "rejected";
-      await db.collection("appraisals").updateOne(
-        { _id: doc._id },
-        {
-          $set: {
-            status,
-            reviewNotes: notes,
-            reviewedBy: admin.id,
-            reviewedByName: admin.name || "Relate Admin",
-            reviewedAt: now,
-            updatedAt: now,
-          },
-        },
+      const reviewed = await supabaseRpc<Record<string, any>>(
+        "appraisal_review",
+        { p_id: id, p_action: action, p_notes: notes },
+        admin.id,
       );
-
-      const approved = status === "approved";
+      const approved = reviewed.status === "approved";
       const title = approved ? "Appraisal approved" : "Appraisal sent back";
       const message = approved
-        ? `Your ${doc.season} ${doc.seasonYear} appraisal was approved — ${doc.score}%.`
-        : `Your ${doc.season} ${doc.seasonYear} appraisal was sent back with notes.`;
+        ? `Your ${reviewed.season} ${reviewed.seasonYear} appraisal was approved — ${reviewed.score}%.`
+        : `Your ${reviewed.season} ${reviewed.seasonYear} appraisal was sent back with notes.`;
       await Promise.all([
-        createNotification(db, doc.subjectUserId, {
+        createNotification(db, String(reviewed.subjectUserId ?? ""), {
           type: approved ? "appraisal_approved" : "appraisal_rejected",
           title,
           body: message,
-          data: { appraisalId: doc._id.toString() },
+          data: { appraisalId: id },
         }),
         sendPushNotifications(
-          await getUserPushTokens(db, doc.subjectUserId),
+          await getUserPushTokens(db, String(reviewed.subjectUserId ?? "")),
           title,
           message,
           {
             type: approved ? "appraisal_approved" : "appraisal_rejected",
-            appraisalId: doc._id.toString(),
+            appraisalId: id,
           },
         ),
       ]);
 
-      return NextResponse.json({ data: { status, score: doc.score } });
+      return NextResponse.json({
+        data: { status: reviewed.status, score: reviewed.score ?? null },
+      });
     }
 
-    // Submitting the form belongs to the member the appraisal was allocated to.
-    if (admin && doc.subjectUserId !== session?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-    if (doc.status !== "assigned" && doc.status !== "rejected") {
-      return NextResponse.json(
-        { error: "This appraisal has already been submitted." },
-        { status: 409 },
-      );
-    }
-
+    // Filing the form belongs to the member it was allocated to: the RPC refuses
+    // anyone else, an admin included, because the answers are their own statement.
+    const doc = await supabaseRpc<Record<string, any>>("appraisal_get", { p_id: id }, session.id);
+    const type = isAppraisalType(doc.type) ? doc.type : "individual";
     const answers = sanitizeAnswers(type, body?.answers);
     const { score, band } = scoreAppraisal(type, answers);
-    const now = new Date();
-    await db.collection("appraisals").updateOne(
-      { _id: doc._id },
-      {
-        $set: {
-          answers,
-          score,
-          band,
-          status: "submitted",
-          submittedAt: now,
-          updatedAt: now,
-          reviewNotes: "",
-        },
-      },
+    const row = await supabaseRpc<Record<string, any>>(
+      "appraisal_submit",
+      { p_id: id, p_answers: answers, p_score: score, p_band: band },
+      session.id,
     );
 
     const title =
       type === "department"
-        ? `Department appraisal submitted — ${doc.department || doc.subjectName}`
-        : `Appraisal submitted — ${doc.subjectName}`;
-    const message = `${doc.season} ${doc.seasonYear} appraisal is ready for review.`;
-    const adminTokens = await getAdminPushTokens(db, session?.id);
+        ? `Department appraisal submitted — ${row.department || row.subjectName}`
+        : `Appraisal submitted — ${row.subjectName}`;
+    const message = `${row.season} ${row.seasonYear} appraisal is ready for review.`;
+    const adminTokens = await getAdminPushTokens(db, session.id);
     await Promise.all([
       notifyAdmins(
         db,
@@ -217,21 +163,18 @@ export async function PATCH(
           type: "appraisal_submitted",
           title,
           body: message,
-          data: { appraisalId: doc._id.toString() },
+          data: { appraisalId: id },
         },
-        session?.id,
+        session.id,
       ),
       sendPushNotifications(adminTokens, title, message, {
         type: "appraisal_submitted",
-        appraisalId: doc._id.toString(),
+        appraisalId: id,
       }),
     ]);
 
-    return NextResponse.json({ data: { status: "submitted", score, band } });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update appraisal" },
-      { status: 500 },
-    );
+    return NextResponse.json({ data: { status: row.status, score, band } });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to update appraisal");
   }
 }

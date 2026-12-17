@@ -2,13 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { resolveSession, requireAdmin } from "@/lib/community-auth";
-import {
-  CLUB_SERVICES_COLLECTION,
-  SERVICE_TYPES,
-  parseDueDate,
-  type ServiceType,
-  serializeService,
-} from "@/lib/club-services";
+import { parseDueDate } from "@/lib/club-services";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 import { createNotification } from "@/lib/inapp-notify";
 import { getUserPushTokens, sendPushNotifications } from "@/lib/push";
 
@@ -22,17 +17,20 @@ async function payApprovedWorker(
   serviceTitle: string,
   serviceId: string,
   db: any,
+  knownEmail?: string,
 ): Promise<string> {
   if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
     throw new Error("Smart Saver settlement is not configured");
   }
-  const worker = await db.collection("user").findOne({
-    $or: [{ id: workerId }, { _id: ObjectId.isValid(workerId) ? new ObjectId(workerId) : null }],
-  });
-  if (!worker?.email) throw new Error("The worker account has no email address");
+  const email =
+    knownEmail ||
+    (await db.collection("user").findOne({
+      $or: [{ id: workerId }, { _id: ObjectId.isValid(workerId) ? new ObjectId(workerId) : null }],
+    }))?.email;
+  if (!email) throw new Error("The worker account has no email address");
 
   const authResponse = await fetch(
-    `${SUPABASE_URL}/auth/v1/admin/users?email=${encodeURIComponent(worker.email)}`,
+    `${SUPABASE_URL}/auth/v1/admin/users?email=${encodeURIComponent(email)}`,
     {
       headers: { apikey: SERVICE_ROLE_KEY, Authorization: `Bearer ${SERVICE_ROLE_KEY}` },
       cache: "no-store",
@@ -41,8 +39,7 @@ async function payApprovedWorker(
   if (!authResponse.ok) throw new Error("Could not find the worker in Smart Saver");
   const authResult = await authResponse.json();
   const authUser = (authResult.users ?? []).find(
-    (user: any) =>
-      user.email?.toLowerCase() === String(worker.email).toLowerCase(),
+    (user: any) => user.email?.toLowerCase() === String(email).toLowerCase(),
   );
   if (!authUser?.id) throw new Error("The worker has no linked Smart Saver account");
 
@@ -89,6 +86,12 @@ async function payApprovedWorker(
  *      approve — submitted work is accepted (notifies the claimer)
  *      reopen  — release the claim back to open (notifies the claimer)
  *      close   — retire the service (notifies the claimer if there is one)
+ *
+ * Approval is two-phase because the Smart Saver settlement is an HTTP call that
+ * cannot share a transaction with the row: Postgres says what may be paid
+ * (`service_payout_check`), the money moves, then the result is recorded with
+ * `service_edit(action => 'approve')`. A settlement that fails leaves the listing
+ * submitted and waiting, and the paid marker stops it being paid twice.
  */
 export async function GET(
   request: NextRequest,
@@ -96,28 +99,15 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
-    }
-    const db = await getDb();
     const user = await resolveSession(request);
-    if (!user) {
-      return NextResponse.json({ error: "Sign in to view" }, { status: 401 });
-    }
-    const doc = await db
-      .collection(CLUB_SERVICES_COLLECTION)
-      .findOne({ _id: new ObjectId(id) });
-    if (!doc) {
-      return NextResponse.json({ error: "Service not found" }, { status: 404 });
-    }
-    return NextResponse.json({
-      data: {
-        ...serializeService(doc),
-        isClaimedByMe: doc.acceptedById === user.id,
-      },
-    });
-  } catch {
-    return NextResponse.json({ error: "Failed to load service" }, { status: 500 });
+    const data = await supabaseRpc<Record<string, unknown>>(
+      "service_get",
+      { p_id: id },
+      user?.id || null,
+    );
+    return NextResponse.json({ data });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to load service");
   }
 }
 
@@ -127,68 +117,43 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
-    }
-    const db = await getDb();
     const admin = await requireAdmin(request);
     if (!admin) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const existing = await db
-      .collection(CLUB_SERVICES_COLLECTION)
-      .findOne({ _id: new ObjectId(id) });
-    if (!existing) {
-      return NextResponse.json({ error: "Service not found" }, { status: 404 });
-    }
-
     const body = await request.json();
     const action = typeof body.action === "string" ? body.action : null;
-    const now = new Date();
-    const set: Record<string, any> = { updatedAt: now };
+    const note = typeof body.note === "string" ? body.note : null;
 
-    // Field edits (any subset).
-    if (typeof body.title === "string" && body.title.trim()) set.title = body.title.trim();
-    if (typeof body.description === "string" && body.description.trim()) {
-      set.description = body.description.trim();
-    }
-    if (SERVICE_TYPES.includes(body.type as ServiceType)) set.type = body.type;
-    if (body.dueDate !== undefined) set.dueDate = parseDueDate(body.dueDate);
-    if (body.clubSlug !== undefined) {
-      set.clubSlug =
-        typeof body.clubSlug === "string" && body.clubSlug.trim()
-          ? body.clubSlug.trim()
-          : null;
-    }
+    // The row as it stands: the notification copy is written from the state the
+    // listing had *before* this edit, and who held the claim at that point.
+    const existing = await supabaseRpc<Record<string, any>>(
+      "service_get",
+      { p_id: id },
+      admin.id,
+    );
 
     let notifyClaimer: { title: string; body: string } | null = null;
+    let updated: Record<string, unknown>;
 
     if (action === "approve") {
-      if (existing.status !== "submitted") {
-        return NextResponse.json(
-          { error: "Only submitted work can be approved" },
-          { status: 409 },
-        );
-      }
-      if (existing.payment?.status === "paid") {
-        return NextResponse.json({ error: "Payment already made" }, { status: 409 });
-      }
-      const rewardAmount = Number(existing.rewardAmount);
-      if (!existing.acceptedById || !Number.isFinite(rewardAmount) || rewardAmount <= 0) {
-        return NextResponse.json(
-          { error: "A worker and positive reward amount are required" },
-          { status: 400 },
-        );
-      }
+      const payout = await supabaseRpc<Record<string, any>>(
+        "service_payout_check",
+        { p_id: id },
+        admin.id,
+      );
+      const rewardAmount = Number(payout.rewardAmount);
+      const db = await getDb();
       let paymentAccountId: string;
       try {
         paymentAccountId = await payApprovedWorker(
-          existing.acceptedById,
+          String(payout.workerId ?? ""),
           rewardAmount,
-          existing.title,
+          String(payout.title ?? ""),
           id,
           db,
+          String(payout.workerEmail ?? ""),
         );
       } catch (error) {
         return NextResponse.json(
@@ -196,81 +161,59 @@ export async function PATCH(
           { status: 502 },
         );
       }
-      set.payment = {
-        status: "paid",
-        amount: rewardAmount,
-        accountId: paymentAccountId,
-        paidAt: now,
-      };
-      set.status = "approved";
-      set.review = {
-        approved: true,
-        note: typeof body.note === "string" ? body.note.trim() || null : null,
-        reviewedBy: admin.id,
-        reviewedAt: now,
-      };
+      updated = await supabaseRpc<Record<string, unknown>>(
+        "service_edit",
+        {
+          p_id: id,
+          p_action: "approve",
+          p_note: note,
+          p_payment_account_id: paymentAccountId,
+          p_payment_amount: rewardAmount,
+        },
+        admin.id,
+      );
       if (existing.acceptedById) {
         notifyClaimer = {
           title: "Service approved",
           body: `${rewardAmount} was paid to your Smart Saver Relate account. Open Smart Saver to see your new balance.`,
         };
       }
-} else if (action === "reopen") {
-      const reviewNote =
-        typeof body?.note === "string"
-          ? body.note.trim()
-          : null;
+    } else {
+      // Reopen, close and plain field edits all run through one RPC so the state
+      // rules cannot drift from the ones the phone relies on.
+      updated = await supabaseRpc<Record<string, unknown>>(
+        "service_edit",
+        {
+          p_id: id,
+          p_title: typeof body.title === "string" ? body.title : null,
+          p_description: typeof body.description === "string" ? body.description : null,
+          p_type: typeof body.type === "string" ? body.type : null,
+          p_due_date:
+            body.dueDate === undefined ? null : parseDueDate(body.dueDate)?.toISOString() ?? null,
+          p_has_due_date: body.dueDate !== undefined,
+          p_club_slug: typeof body.clubSlug === "string" ? body.clubSlug : null,
+          p_has_club_slug: body.clubSlug !== undefined,
+          p_action: action,
+          p_note: note,
+        },
+        admin.id,
+      );
 
-      if (existing.status === "closed") {
-        // Fully fresh listing again — release any old claim.
-        set.status = "open";
-        set.acceptedById = null;
-        set.acceptedByName = null;
-        set.acceptedAt = null;
-        set.submission = null;
-        set.review = reviewNote
-          ? { note: reviewNote, approved: false, reviewedBy: admin.id, reviewedAt: now }
-          : null;
-      } else if (existing.status === "submitted" || existing.status === "approved") {
-        // Send it back — claim kept so the same member can revise with admin notes.
-        set.status = "accepted";
-        set.review = reviewNote
-          ? { note: reviewNote, approved: false, reviewedBy: admin.id, reviewedAt: now }
-          : { approved: false, reviewedBy: admin.id, reviewedAt: now };
-        if (existing.status === "approved") set.submission = null;
-      } else if (existing.status === "accepted") {
-        set.status = "open";
-        set.acceptedById = null;
-        set.acceptedByName = null;
-        set.acceptedAt = null;
-        set.submission = null;
-        set.review = reviewNote
-          ? { note: reviewNote, approved: false, reviewedBy: admin.id, reviewedAt: now }
-          : null;
-      }
-      if (existing.acceptedById && existing.status !== "open") {
+      if (action === "reopen" && existing.acceptedById && existing.status !== "open") {
         notifyClaimer = {
           title: "Service updated",
           body: `"${existing.title}" was reopened — check what's needed.`,
         };
-      }
-    } else if (action === "close") {
-      set.status = "closed";
-      if (existing.acceptedById && existing.status !== "closed") {
+      } else if (action === "close" && existing.acceptedById && existing.status !== "closed") {
         notifyClaimer = {
           title: "Service closed",
           body: `"${existing.title}" is no longer taking work.`,
         };
       }
-    } else if (action) {
-      return NextResponse.json({ error: "Unknown action" }, { status: 400 });
     }
 
-    await db
-      .collection(CLUB_SERVICES_COLLECTION)
-      .updateOne({ _id: new ObjectId(id) }, { $set: set });
-
     if (notifyClaimer && existing.acceptedById && existing.acceptedById !== admin.id) {
+      const db = await getDb();
       const data = { section: "services", itemId: id };
       await Promise.all([
         createNotification(db, existing.acceptedById, {
@@ -288,11 +231,8 @@ export async function PATCH(
       ]);
     }
 
-    const updated = await db
-      .collection(CLUB_SERVICES_COLLECTION)
-      .findOne({ _id: new ObjectId(id) });
-    return NextResponse.json({ data: serializeService(updated) });
-  } catch {
-    return NextResponse.json({ error: "Failed to update service" }, { status: 500 });
+    return NextResponse.json({ data: updated });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to update service");
   }
 }

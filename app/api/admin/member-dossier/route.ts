@@ -16,9 +16,10 @@ import { getSkillsFramework } from "@/lib/skills";
  * lean payload it was scoped to; this one runs many small projected queries
  * and is only hit when a single member sheet is opened.
  *
- * Streak days, the activity feed and orders are read from Supabase, where those
- * rows now live. The membership, learning, care and governance blocks are
- * still Mongo, so this sheet is the one place the two stores meet.
+ * Streak days, the activity feed, orders and the appraisal history are read from
+ * Supabase, where those rows now live. The membership, learning, care and
+ * governance blocks are still Mongo, so this sheet is the one place the two
+ * stores meet.
  */
 
 const OPEN_ORDER_STATES = ["received", "payment_received"];
@@ -99,8 +100,7 @@ export async function GET(request: NextRequest) {
       coupleRows,
       skillConnections,
       jobApplications,
-      servicesPosted,
-      servicesAccepted,
+      serviceStats,
       chatRows,
       orderRows,
       sponsorships,
@@ -186,8 +186,7 @@ export async function GET(request: NextRequest) {
         .toArray(),
       db.collection("community_skill_connections").countDocuments({ userId: id }),
       db.collection("community_job_applications").countDocuments({ userId: id }),
-      db.collection("club_services").countDocuments({ posterId: id }),
-      db.collection("club_services").countDocuments({ acceptedById: id, status: "accepted" }),
+      supabaseRpc<any>("service_member_stats", { p_member_id: id }, admin.id),
       db
         .collection("club_chat_messages")
         .find({ userId: id }, { projection: { createdAt: 1 } })
@@ -207,12 +206,7 @@ export async function GET(request: NextRequest) {
         .sort({ createdAt: -1 })
         .limit(5)
         .toArray(),
-      db
-        .collection("appraisals")
-        .find({ subjectUserId: id }, { projection: { type: 1, season: 1, seasonYear: 1, status: 1, createdAt: 1 } })
-        .sort({ createdAt: -1 })
-        .limit(5)
-        .toArray(),
+      supabaseRpc<any[]>("appraisal_list", { p_member_id: id, p_limit: 5 }, admin.id),
       supabaseRpc<any>("activity_admin_stats", { p_user_id: id }, admin.id),
       db.collection("event_registrations").countDocuments({ userId: id }),
       db.collection("community_social_joins").countDocuments({ userId: id }),
@@ -337,8 +331,8 @@ export async function GET(request: NextRequest) {
           partner: partner ? { id: partnerId, name: str(partner.name) || "Partner" } : null,
           skillConnections,
           jobApplications,
-          servicesPosted,
-          servicesAccepted,
+          servicesPosted: Number(serviceStats?.posted ?? 0),
+          servicesAccepted: Number(serviceStats?.working ?? 0),
           chat: { count: chatCount, lastAt: chatRows[0] ? iso(chatRows[0].createdAt) : null },
         },
         giving: {

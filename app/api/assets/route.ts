@@ -1,28 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
-import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/community-auth";
-import { buildAsset } from "@/lib/assets";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 
-const COLLECTION = "assets";
+/**
+ * Admin-only register of the equipment Relate World owns.
+ *
+ * The nine categories, the year bounds, the text truncation and the admin gate
+ * all live in Supabase (`asset_list` / `asset_save` / `asset_delete`) so the web
+ * page and the phone cannot drift apart on what a valid row is.
+ */
 
-function serialize(doc: any) {
-  return {
-    _id: doc._id.toString(),
-    name: doc.name ?? "",
-    category: doc.category ?? "Other",
-    description: doc.description ?? "",
-    year: typeof doc.year === "number" ? doc.year : null,
-    model: doc.model ?? "",
-    serialNumber: doc.serialNumber ?? "",
-    createdBy: doc.createdBy ?? null,
-    createdByName: doc.createdByName ?? null,
-    createdAt: doc.createdAt ?? null,
-    updatedAt: doc.updatedAt ?? null,
-  };
-}
-
-/** Admin-only register of the equipment Relate World owns. */
+/** GET /api/assets */
 export async function GET(request: NextRequest) {
   try {
     const admin = await requireAdmin(request);
@@ -30,23 +18,36 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const db = await getDb();
-    const docs = await db
-      .collection(COLLECTION)
-      .find({})
-      .sort({ createdAt: -1 })
-      .limit(500)
-      .toArray();
-
-    return NextResponse.json({ data: docs.map(serialize) });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to load assets" },
-      { status: 500 },
-    );
+    const data = await supabaseRpc<unknown[]>("asset_list", { p_limit: 500 }, admin.id);
+    return NextResponse.json({ data: Array.isArray(data) ? data : [] });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to load assets");
   }
 }
 
+/**
+ * The optional acquisition year, shaped the way the old normaliser did: blank or
+ * unusable values reach Postgres as null instead of as a cast error. The range
+ * itself is the RPC's decision.
+ */
+function yearParam(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.trunc(n) : null;
+}
+
+function assetFields(body: any) {
+  return {
+    p_name: typeof body?.name === "string" ? body.name : String(body?.name ?? ""),
+    p_category: typeof body?.category === "string" ? body.category : null,
+    p_description: typeof body?.description === "string" ? body.description : null,
+    p_year: yearParam(body?.year),
+    p_model: typeof body?.model === "string" ? body.model : null,
+    p_serial_number: typeof body?.serialNumber === "string" ? body.serialNumber : null,
+  };
+}
+
+/** POST /api/assets */
 export async function POST(request: NextRequest) {
   try {
     const admin = await requireAdmin(request);
@@ -54,34 +55,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const asset = buildAsset(await request.json());
-    if (!asset.name) {
-      return NextResponse.json({ error: "Asset name is required" }, { status: 400 });
-    }
+    const body = await request.json().catch(() => ({}));
+    const data = await supabaseRpc<Record<string, unknown>>("asset_save", {
+      ...assetFields(body),
+    }, admin.id);
 
-    const now = new Date();
-    const doc = {
-      ...asset,
-      createdBy: admin.id,
-      createdByName: admin.name,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    const db = await getDb();
-    const result = await db.collection(COLLECTION).insertOne(doc);
-    return NextResponse.json(
-      { data: serialize({ ...doc, _id: result.insertedId }) },
-      { status: 201 },
-    );
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to create asset" },
-      { status: 500 },
-    );
+    return NextResponse.json({ data }, { status: 201 });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to create asset");
   }
 }
 
+/** PUT /api/assets — a full replacement of the row, as it was under Mongo. */
 export async function PUT(request: NextRequest) {
   try {
     const admin = await requireAdmin(request);
@@ -90,34 +75,18 @@ export async function PUT(request: NextRequest) {
     }
 
     const { id, ...body } = await request.json();
-    if (!id || !ObjectId.isValid(String(id))) {
-      return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
-    }
+    const data = await supabaseRpc<Record<string, unknown>>("asset_save", {
+      p_id: String(id ?? ""),
+      ...assetFields(body),
+    }, admin.id);
 
-    const asset = buildAsset(body);
-    if (!asset.name) {
-      return NextResponse.json({ error: "Asset name is required" }, { status: 400 });
-    }
-
-    const db = await getDb();
-    const _id = new ObjectId(String(id));
-    const result = await db
-      .collection(COLLECTION)
-      .updateOne({ _id }, { $set: { ...asset, updatedAt: new Date() } });
-    if (result.matchedCount === 0) {
-      return NextResponse.json({ error: "Asset not found" }, { status: 404 });
-    }
-
-    const doc = await db.collection(COLLECTION).findOne({ _id });
-    return NextResponse.json({ data: serialize(doc) });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update asset" },
-      { status: 500 },
-    );
+    return NextResponse.json({ data });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to update asset");
   }
 }
 
+/** DELETE /api/assets */
 export async function DELETE(request: NextRequest) {
   try {
     const admin = await requireAdmin(request);
@@ -125,18 +94,10 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { id } = await request.json();
-    if (!id || !ObjectId.isValid(String(id))) {
-      return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
-    }
-
-    const db = await getDb();
-    await db.collection(COLLECTION).deleteOne({ _id: new ObjectId(String(id)) });
+    const { id } = await request.json().catch(() => ({}));
+    await supabaseRpc("asset_delete", { p_id: String(id ?? "") }, admin.id);
     return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to delete asset" },
-      { status: 500 },
-    );
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to delete asset");
   }
 }

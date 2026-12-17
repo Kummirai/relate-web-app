@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 import { getDb } from "./mongodb";
+import { supabaseRpc } from "./supabase-rpc";
 import { clearTeamsMineCache } from "./mobile-content-cache";
 
 /**
@@ -323,11 +324,18 @@ export async function executeClubSwitch(
   });
 
   // A service the member took on goes back to the board instead of vanishing
-  // with them, so whoever posted it still has an open listing.
-  const withdrawn = await db.collection("club_services").updateMany(
-    { acceptedById: { $in: ids }, status: { $in: ["accepted", "submitted"] } },
-    { $set: { status: "open", acceptedById: null, updatedAt: new Date() } },
-  );
+  // with them, so whoever posted it still has an open listing. The board lives in
+  // Postgres now, and `service_release_member` with no id means "the caller's own".
+  const released = await supabaseRpc<{ released?: number }>(
+    "service_release_member",
+    {},
+    userId,
+  ).catch((err) => {
+    // Losing the listing is not worth failing the switch over; the board keeps the
+    // claim and an admin can release it.
+    console.error("[club-switch] services were not released", err);
+    return { released: 0 };
+  });
 
   clearTeamsMineCache(userId);
 
@@ -335,7 +343,7 @@ export async function executeClubSwitch(
     retired: { clubSlug, reference: String(membership.reference ?? "") },
     deleted,
     records: total,
-    withdrawnServices: withdrawn.modifiedCount,
+    withdrawnServices: Number(released?.released ?? 0),
   };
 }
 

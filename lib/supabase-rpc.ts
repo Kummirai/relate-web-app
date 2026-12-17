@@ -48,6 +48,20 @@ function unwrap(fn: string, body: unknown): unknown {
 }
 
 /**
+ * SQLSTATEs the RPCs raise, and the HTTP status each one becomes.
+ *
+ * `42501` is Postgres' own privilege code, used for "not signed in" and "not an
+ * admin". The `45P..` codes are ours: a domain rule needs to say *why* it refused,
+ * and a route should not have to recognise the wording of an error message to
+ * answer with the right status.
+ */
+const RPC_STATUS: Record<string, number> = {
+  "42501": 401,
+  "45P04": 404,
+  "45P09": 409,
+};
+
+/**
  * Calls `/rest/v1/rpc/<fn>` with named parameters. `p_actor` is added when the
  * route knows whose request this is, so a null or empty actor is left out and
  * Postgres falls back to the caller's own session.
@@ -94,8 +108,9 @@ export async function supabaseRpc<T>(
       typeof detail.message === "string" && detail.message.trim()
         ? detail.message.trim()
         : `Data request failed (${response.status})`;
-    // 42501 is the errcode the RPCs raise for "not signed in" and "not an admin".
-    const status = code === "42501" ? 401 : response.status >= 500 ? 502 : 400;
+    // Postgres' privilege code and the app's own 45P.. codes carry the status;
+    // anything else is a bad request unless the platform itself failed.
+    const status = RPC_STATUS[code] ?? (response.status >= 500 ? 502 : 400);
     throw new SupabaseRpcError(message, status, code);
   }
 

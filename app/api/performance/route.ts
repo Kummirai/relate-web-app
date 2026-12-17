@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { resolveSession } from "@/lib/community-auth";
 import { getAppDownloadStats } from "@/lib/app-download-stats";
+import { supabaseRpc } from "@/lib/supabase-rpc";
 
 const TARGET = 33_000;
 
@@ -104,73 +105,29 @@ function currentSeason(date: Date) {
 
 /**
  * Approved appraisals for the most recent season on record: individual scores
- * and department scores, exactly as signed off by the admin.
+ * and department scores, exactly as signed off by the admin. The roll-up is the
+ * RPC's — it is the same panel the phone and the member sheet read, so a score
+ * cannot be described two ways.
  */
-async function loadAppraisals(db: any) {
-  const docs = await db
-    .collection("appraisals")
-    .find(
-      { status: "approved" },
-      {
-        projection: {
-          season: 1,
-          seasonYear: 1,
-          type: 1,
-          subjectName: 1,
-          department: 1,
-          score: 1,
-          band: 1,
-          reviewedAt: 1,
-          "answers.collected": 1,
-          "answers.revenueTarget": 1,
-        },
-      },
-    )
-    .sort({ seasonYear: -1, reviewedAt: -1 })
-    .limit(300)
-    .toArray();
-
-  if (docs.length === 0) return null;
-
-  const latest = docs[0];
-  const seasonName = String(latest.season || "");
-  const seasonYear = Number(latest.seasonYear) || 0;
-
-  const inSeason = docs.filter(
-    (doc: any) => doc.season === seasonName && Number(doc.seasonYear) === seasonYear,
-  );
-
-  const round = (value: number) => Math.round(value * 10) / 10;
-
-  const individuals = inSeason
-    .filter((doc: any) => doc.type === "individual")
-    .map((doc: any) => ({
-      id: doc._id.toString(),
-      name: doc.subjectName || "Member",
-      department: doc.department || null,
-      score: typeof doc.score === "number" ? round(doc.score) : 0,
-      band: doc.band || null,
-    }))
-    .sort((a: any, b: any) => b.score - a.score);
-
-  const departments = inSeason
-    .filter((doc: any) => doc.type === "department")
-    .map((doc: any) => ({
-      id: doc._id.toString(),
-      department: doc.department || "Department",
-      lead: doc.subjectName || null,
-      score: typeof doc.score === "number" ? round(doc.score) : 0,
-      band: doc.band || null,
-      collected: Number(doc.answers?.collected) || 0,
-      revenueTarget: Number(doc.answers?.revenueTarget) || 0,
-    }))
-    .sort((a: any, b: any) => a.score - b.score);
-
-  return {
-    season: { name: seasonName, year: seasonYear },
-    individuals,
-    departments,
-  };
+async function loadAppraisals(actor: string) {
+  try {
+    const panel = await supabaseRpc<Record<string, any> | null>(
+      "appraisal_season_scores",
+      {},
+      actor,
+    );
+    if (!panel || typeof panel !== "object") return null;
+    return {
+      season: panel.season ?? null,
+      individuals: Array.isArray(panel.individuals) ? panel.individuals : [],
+      departments: Array.isArray(panel.departments) ? panel.departments : [],
+    };
+  } catch (err) {
+    // The money half of this screen comes from Mongo and stands on its own; a
+    // missing panel shows an empty performance tab rather than no report at all.
+    console.error("[performance] appraisal panel unavailable", err);
+    return null;
+  }
 }
 
 /**
@@ -301,7 +258,7 @@ export async function GET(request: NextRequest) {
     const season = currentSeason(now);
 
     const [appraisals, app] = await Promise.all([
-      loadAppraisals(db),
+      loadAppraisals(user.id),
       getAppDownloadStats(),
     ]);
 
