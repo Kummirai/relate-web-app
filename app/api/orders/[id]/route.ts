@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
-import { getDb } from "@/lib/mongodb";
-import { requireAdmin, resolveSession } from "@/lib/community-auth";
-import { bankingFor, ensureOrderIndexes, serializeOrder } from "@/lib/orders";
+import { resolveSession } from "@/lib/community-auth";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 
 /**
  * A single order — receipt, banking details and progress timeline.
  *
  *   GET /api/orders/[id]   The buyer who placed it, or an admin.
  *
- * The id is either the Mongo `_id` or the human-facing order number
- * (`RW-2026-0001`), so a receipt link works either way.
+ * The id is either the row id or the human-facing order number
+ * (`RW-2026-0001`), so a receipt link works either way. `store_order_get`
+ * applies the owner-or-admin rule itself, so a receipt that exists but is not
+ * yours reads the same as one that does not.
  */
 export async function GET(
   request: NextRequest,
@@ -18,31 +18,19 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const db = await getDb();
-    await ensureOrderIndexes(db);
-    const col = db.collection("orders");
+    const user = await resolveSession(request);
+    const found = await supabaseRpc<{ order: unknown; banking: unknown } | null>(
+      "store_order_get",
+      { p_id: id },
+      user?.id,
+    );
 
-    let doc = null as any;
-    if (ObjectId.isValid(id)) doc = await col.findOne({ _id: new ObjectId(id) });
-    if (!doc) doc = await col.findOne({ orderNumber: id });
-    if (!doc) doc = await col.findOne({ _id: id });
-
-    if (!doc) {
+    if (!found?.order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
     }
 
-    const session = await resolveSession(request);
-    const admin = await requireAdmin(request);
-    const isOwner = !!session && doc.userId === session.id;
-    if (!admin && !isOwner) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    return NextResponse.json({
-      data: serializeOrder(doc),
-      banking: await bankingFor(db),
-    });
-  } catch {
-    return NextResponse.json({ error: "Failed to load order" }, { status: 500 });
+    return NextResponse.json({ data: found.order, banking: found.banking ?? null });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to load order");
   }
 }

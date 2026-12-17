@@ -1,39 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
-import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/community-auth";
-import { buildStoreItemDoc, ensureStoreIndexes, serializeStoreItem } from "@/lib/store";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
+import { publicJson } from "@/lib/public-api/render";
 
 /**
  * Single merch item.
  *
- *   GET    /api/store/[id]        Public — active items only.
- *   PATCH  /api/admin/store/[id]  Admin — partial update.
- *   DELETE /api/admin/store/[id]  Admin — remove.
+ *   GET    /api/admin/store/[id]        Public — active items only.
+ *   PATCH  /api/admin/store/[id]        Admin — partial update.
+ *   DELETE /api/admin/store/[id]        Admin — remove.
+ *
+ * The id is the product slug: `store_item_json` reports it as both `id` and
+ * `_id`, so the console keeps using whichever field it already reads.
  */
-
-/** Accepts either the slug id or the Mongo _id. */
-async function findItem(col: any, id: string) {
-  const bySlug = await col.findOne({ id });
-  if (bySlug) return bySlug;
-  if (ObjectId.isValid(id)) {
-    return col.findOne({ _id: new ObjectId(id) });
-  }
-  return null;
-}
-
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const db = await getDb();
-    await ensureStoreIndexes(db);
-    const doc = await findItem(db.collection("store_items"), id);
-    if (!doc || doc.active === false) {
-      return NextResponse.json({ error: "Item not found" }, { status: 404 });
+    const item = await supabaseRpc<Record<string, unknown> | null>("store_item_get", { p_id: id });
+    if (!item) {
+      return publicJson({ error: "Item not found" }, { status: 404, maxAge: 0 });
     }
-    return NextResponse.json(serializeStoreItem(doc));
+    return publicJson(item);
   } catch {
-    return NextResponse.json({ error: "Failed to load item" }, { status: 500 });
+    return publicJson({ error: "Failed to load item" }, { status: 500, maxAge: 0 });
   }
 }
 
@@ -45,27 +34,18 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
 
     const { id } = await params;
-    const db = await getDb();
-    await ensureStoreIndexes(db);
-    const col = db.collection("store_items");
-    const existing = await findItem(col, id);
-    if (!existing) {
+    const data = await request.json().catch(() => ({}));
+    const saved = await supabaseRpc<Record<string, unknown> | null>(
+      "store_admin_save_item",
+      { p_id: id, p_item: data },
+      admin.id,
+    );
+    if (!saved) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
-
-    const data = await request.json();
-    let doc;
-    try {
-      doc = buildStoreItemDoc(data, existing);
-    } catch (e: any) {
-      return NextResponse.json({ error: e?.message || "Invalid item" }, { status: 400 });
-    }
-
-    await col.updateOne({ _id: existing._id }, { $set: { ...doc, updatedAt: new Date() } });
-    const saved = await col.findOne({ _id: existing._id });
-    return NextResponse.json(serializeStoreItem(saved));
-  } catch {
-    return NextResponse.json({ error: "Failed to update item" }, { status: 500 });
+    return NextResponse.json(saved);
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to update item");
   }
 }
 
@@ -77,17 +57,16 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     }
 
     const { id } = await params;
-    const db = await getDb();
-    await ensureStoreIndexes(db);
-    const col = db.collection("store_items");
-    const existing = await findItem(col, id);
-    if (!existing) {
+    const removed = await supabaseRpc<boolean>(
+      "store_admin_delete_item",
+      { p_id: id },
+      admin.id,
+    );
+    if (!removed) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 });
     }
-
-    await col.deleteOne({ _id: existing._id });
     return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json({ error: "Failed to delete item" }, { status: 500 });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to delete item");
   }
 }

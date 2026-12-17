@@ -1,19 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/community-auth";
-import {
-  buildStoreItemDoc,
-  ensureStoreIndexes,
-  serializeStoreItem,
-  slugifyStoreId,
-} from "@/lib/store";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 
 /**
  * Admin merch management.
  *
- *   GET    /api/admin/store              Every item, including inactive ones.
- *   GET    /api/admin/store?countOnly=1  Catalogue count.
- *   POST   /api/admin/store              Create an item.
+ *   GET    /api/admin/store   Every item, including the unpublished ones.
+ *   POST   /api/admin/store   Create an item.
+ *
+ * The console is authenticated here, so the admin's id travels to Postgres as
+ * `p_actor` and `store_admin_items` / `store_admin_save_item` re-check that the
+ * account really holds role='admin' before they read or write anything.
  */
 export async function GET(request: NextRequest) {
   try {
@@ -23,23 +20,19 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const category = searchParams.get("category");
-    const filter: Record<string, unknown> = {};
-    if (category && category !== "all") filter.category = category;
+    const category = searchParams.get("category") ?? "";
+    const rows = await supabaseRpc<unknown[]>(
+      "store_admin_items",
+      {
+        p_category: category === "all" ? "" : category,
+        p_limit: 300,
+      },
+      admin.id,
+    );
 
-    const db = await getDb();
-    await ensureStoreIndexes(db);
-    const col = db.collection("store_items");
-
-    if (searchParams.get("countOnly") === "1") {
-      const count = await col.countDocuments(filter);
-      return NextResponse.json({ count });
-    }
-
-    const docs = await col.find(filter).sort({ createdAt: -1 }).limit(300).toArray();
-    return NextResponse.json({ data: docs.map(serializeStoreItem) });
-  } catch {
-    return NextResponse.json({ error: "Failed to load merch" }, { status: 500 });
+    return NextResponse.json({ data: Array.isArray(rows) ? rows : [] });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to load merch");
   }
 }
 
@@ -50,30 +43,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const data = await request.json();
-    let doc;
-    try {
-      doc = buildStoreItemDoc(data);
-    } catch (e: any) {
-      return NextResponse.json({ error: e?.message || "Invalid item" }, { status: 400 });
+    const data = await request.json().catch(() => ({}));
+    const saved = await supabaseRpc<Record<string, unknown>>(
+      "store_admin_save_item",
+      { p_id: String(data?.id ?? ""), p_item: data },
+      admin.id,
+    );
+
+    if (!saved) {
+      return NextResponse.json({ error: "Failed to create merch" }, { status: 400 });
     }
-
-    const db = await getDb();
-    await ensureStoreIndexes(db);
-    const col = db.collection("store_items");
-
-    const baseId = slugifyStoreId(doc.name);
-    let id = data.id ? String(data.id).trim() : baseId;
-    // Keep ids unique so /store/[id] deep links stay unambiguous.
-    if (!id || (await col.findOne({ id }))) {
-      id = `${baseId}-${Math.random().toString(36).slice(2, 6)}`;
-    }
-
-    const now = new Date();
-    const result = await col.insertOne({ id, ...doc, createdAt: now, updatedAt: now });
-    const saved = await col.findOne({ _id: result.insertedId });
-    return NextResponse.json(serializeStoreItem(saved), { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Failed to create merch" }, { status: 500 });
+    return NextResponse.json(saved, { status: 201 });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to create merch");
   }
 }

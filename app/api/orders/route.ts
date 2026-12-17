@@ -1,14 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/mongodb";
 import { resolveSession } from "@/lib/community-auth";
-import {
-  bankingFor,
-  buildOrderDoc,
-  ensureOrderIndexes,
-  loadCatalogue,
-  nextOrderNumber,
-  serializeOrder,
-} from "@/lib/orders";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 import { publicOptions } from "@/lib/public-api/render";
 
 /**
@@ -17,9 +9,12 @@ import { publicOptions } from "@/lib/public-api/render";
  *   POST /api/orders   Place an order (signed-in buyers only).
  *   GET  /api/orders   The signed-in buyer's orders, newest first.
  *
- * The receipt returned by POST carries the order number and the banking
- * details so the buyer can pay by EFT immediately — payment is confirmed by
- * an admin, which moves the order to `payment_received`.
+ * The receipt carries the order number and the banking details so the buyer can
+ * pay by EFT immediately — payment is confirmed by an admin, which moves the
+ * order to `payment_received`.
+ *
+ * Prices, the total and the receipt number are all worked out inside
+ * `store_order_place`, so nothing the browser sends decides what is charged.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -33,34 +28,18 @@ export async function POST(request: NextRequest) {
 
     // The body must be read before any auth helper touches the stream again.
     const body = await request.json().catch(() => ({}));
-    const rawItems = Array.isArray(body.items) ? body.items : [];
-    const ids = rawItems
-      .map((it: any) => String(it?.itemId ?? "").trim())
-      .filter(Boolean);
-
-    const db = await getDb();
-    await ensureOrderIndexes(db);
-
-    const catalogue = await loadCatalogue(db, ids);
-    const doc = await buildOrderDoc({
-      items: rawItems,
-      customer: body.customer,
-      user,
-      catalogue,
-    });
-
-    doc.orderNumber = await nextOrderNumber(db);
-    const result = await db.collection("orders").insertOne(doc);
-
-    const order = serializeOrder({ ...doc, _id: result.insertedId });
-    return NextResponse.json(
-      { data: { order, banking: await bankingFor(db) } },
-      { status: 201 },
+    const receipt = await supabaseRpc<{ order: unknown; banking: unknown }>(
+      "store_order_place",
+      {
+        p_items: Array.isArray(body.items) ? body.items : [],
+        p_customer: body.customer && typeof body.customer === "object" ? body.customer : {},
+      },
+      user.id,
     );
-  } catch (err: any) {
-    const message =
-      typeof err?.message === "string" ? err.message : "Couldn't place the order";
-    return NextResponse.json({ error: message }, { status: 400 });
+
+    return NextResponse.json({ data: receipt }, { status: 201 });
+  } catch (err) {
+    return rpcFailureResponse(err, "Couldn't place the order");
   }
 }
 
@@ -74,16 +53,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const db = await getDb();
-    await ensureOrderIndexes(db);
-    const docs = await db
-      .collection("orders")
-      .find({ userId: user.id })
-      .sort({ createdAt: -1 })
-      .limit(50)
-      .toArray();
-
-    return NextResponse.json({ data: docs.map(serializeOrder) });
+    const rows = await supabaseRpc<unknown[]>("store_orders_mine", {}, user.id);
+    return NextResponse.json({ data: Array.isArray(rows) ? rows : [] });
   } catch {
     return NextResponse.json(
       { error: "Failed to load orders" },
