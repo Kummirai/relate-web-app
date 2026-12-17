@@ -1,6 +1,7 @@
 import type { Db } from "mongodb";
 import { listAllClubs } from "./clubs";
 import { parseTimeRange } from "./calendar-ics";
+import { supabaseRpc } from "./supabase-rpc";
 import {
   ORGANIZATION_CALENDAR_NAME,
   ORGANIZATION_SCOPE,
@@ -76,13 +77,6 @@ const EVENT_FIELDS = {
   description: 1,
   category: 1,
   clubSlug: 1,
-} as const;
-
-const MEETING_FIELDS = {
-  title: 1,
-  scheduledDate: 1,
-  location: 1,
-  status: 1,
 } as const;
 
 const TRAINING_FIELDS = {
@@ -297,12 +291,18 @@ export type FeedQuery = {
   year: number;
   scope: string;
   isAdmin: boolean;
+  /**
+   * The admin whose session `board_meeting_feed` answers for. Governance rows
+   * are only readable through that RPC, so a caller that cannot name one simply
+   * gets the shared calendar.
+   */
+  actor?: string | null;
   memberClubSlug?: string | null;
 };
 
 export async function buildCalendarFeed(
   db: Db,
-  { year, scope, isAdmin, memberClubSlug }: FeedQuery,
+  { year, scope, isAdmin, actor, memberClubSlug }: FeedQuery,
 ): Promise<CalendarFeed> {
   const isMine = scope === MY_SCOPE;
   const scopedClubSlug = isMine ? memberClubSlug || null : null;
@@ -313,6 +313,7 @@ export async function buildCalendarFeed(
   // Board meetings and trainings belong to the organization, so a club filter
   // must not pull them in — and a member never reads those collections at all.
   const includeGovernance = isAdmin && !clubSlug && !scopedClubSlug;
+  const boardActor = includeGovernance ? actor || null : null;
   const { from, to } = yearBounds(year);
   const allowedProgramScopes =
     scope === ALL_SCOPES
@@ -350,15 +351,10 @@ export async function buildCalendarFeed(
         )
         .limit(500)
         .toArray(),
-      includeGovernance
-        ? db
-            .collection("board_meetings")
-            .find(
-              { scheduledDate: { $gte: from, $lt: to }, status: { $ne: "CANCELLED" } },
-              { projection: MEETING_FIELDS },
-            )
-            .limit(200)
-            .toArray()
+      boardActor
+        ? supabaseRpc<any[]>("board_meeting_feed", { p_year: year }, boardActor).then(
+            (rows) => (Array.isArray(rows) ? rows : []),
+          )
         : Promise.resolve([]),
       includeGovernance
         ? db

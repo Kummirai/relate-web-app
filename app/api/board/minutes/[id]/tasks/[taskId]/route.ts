@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
-import { requireAdmin, resolveSession } from "@/lib/community-auth";
-import {
-  isTaskStatus,
-  notifyBoardMember,
-  serializeMinutes,
-} from "@/lib/board-governance";
+import { resolveSession } from "@/lib/community-auth";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
+import { notifyBoardMember, serializeMinutes } from "@/lib/board-governance";
 
 /**
  * Assignee (or an admin) moves an action item through
  * PENDING -> IN_PROGRESS -> DONE.
+ *
+ * Which of those two a caller is — assignee, board, or neither — is decided
+ * against the row in Postgres, which answers with the item, the record beside it
+ * for the counts, and whether the caller was acting as an admin.
  *
  * PATCH /api/board/minutes/[id]/tasks/[taskId]  { status }
  */
@@ -25,92 +25,47 @@ export async function PATCH(
     }
 
     const { id, taskId } = await params;
-    if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid minutes" }, { status: 400 });
-    }
-
     const body = await request.json().catch(() => ({}));
-    if (!isTaskStatus(body?.status)) {
-      return NextResponse.json({ error: "Unknown task status" }, { status: 400 });
-    }
 
-    const db = await getDb();
-    const minutes = db.collection("board_minutes");
-    const doc = await minutes.findOne({ _id: new ObjectId(id) });
-    if (!doc) {
-      return NextResponse.json({ error: "Minutes not found" }, { status: 404 });
-    }
-
-    const items = Array.isArray(doc.actionItems) ? doc.actionItems : [];
-    const task = items.find((item: any) => item.taskId === taskId);
-    if (!task) {
-      return NextResponse.json({ error: "Action item not found" }, { status: 404 });
-    }
-
-    const admin = await requireAdmin(request);
-    if (!admin && task.assigneeId !== session.id) {
-      return NextResponse.json(
-        { error: "Only the assignee can update this action item" },
-        { status: 403 },
-      );
-    }
-
-    const now = new Date();
-    await minutes.updateOne(
-      { _id: doc._id },
+    const result = await supabaseRpc<any>(
+      "board_task_update",
       {
-        $set: {
-          "actionItems.$[item].status": body.status,
-          "actionItems.$[item].updatedAt": now,
-          updatedAt: now,
-        },
+        p_minutes_id: id,
+        p_task_id: taskId,
+        p_status: String(body?.status ?? ""),
       },
-      { arrayFilters: [{ "item.taskId": taskId }] },
+      session.id,
     );
 
-    const updated = await minutes.findOne({ _id: doc._id });
-    const updatedTask = (Array.isArray(updated?.actionItems) ? updated.actionItems : []).find(
-      (item: any) => item.taskId === taskId,
-    );
-
+    const minutes = serializeMinutes(result?.minutes, session.id);
     // Keep the secretary in the loop when an assignee finishes their item.
-    if (!admin && body.status === "DONE" && doc.publishedBy) {
+    if (!result?.isAdmin && minutes.publishedBy && body?.status === "DONE") {
+      const db = await getDb();
       await notifyBoardMember(
         db,
         {
-          id: doc.publishedBy,
-          name: doc.publishedByName || "Board Secretary",
+          id: minutes.publishedBy,
+          name: minutes.publishedByName || "Board Secretary",
           email: "",
           role: "admin",
         },
         {
           type: "board_action_completed",
           title: "Board action completed",
-          body: `${task.assigneeName || "A board member"} completed: ${task.taskDescription}`,
-          data: { minutesId: id, meetingId: doc.meetingId, taskId },
+          body: `${result.task?.assigneeName || "A board member"} completed: ${result.task?.taskDescription}`,
+          data: {
+            minutesId: minutes._id,
+            meetingId: minutes.meetingId,
+            taskId,
+          },
         },
       );
     }
 
     return NextResponse.json({
-      data: {
-        task: updatedTask
-          ? {
-              taskId: updatedTask.taskId,
-              assigneeId: updatedTask.assigneeId,
-              assigneeName: updatedTask.assigneeName,
-              taskDescription: updatedTask.taskDescription,
-              dueDate: updatedTask.dueDate || null,
-              status: updatedTask.status,
-            }
-          : null,
-        counts: serializeMinutes(updated, session.id).counts,
-      },
+      data: { task: result?.task ?? null, counts: minutes.counts },
     });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update the action item" },
-      { status: 500 },
-    );
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to update the action item");
   }
 }

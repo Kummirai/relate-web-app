@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/community-auth";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 import {
   agendaEmailLines,
   formatBoardDate,
-  isMeetingStatus,
   listBoardMembers,
   notifyBoardMembers,
-  parseDate,
   parseMeetingLink,
   pickText,
   sanitizeAgenda,
@@ -19,6 +18,12 @@ import {
  * Board meetings — the secretary schedules them here and every board member
  * (admin user) is notified by in-app, push and email.
  *
+ * The schedule itself is Supabase's: `board_meeting_list` answers the scope
+ * toggle, the status override and the ordering, and `board_meeting_create`
+ * decides what a usable title, date and register are. What stays here is the
+ * board roster the register is built from and the notices that go out after a
+ * sitting is written — neither of which Postgres can see.
+ *
  * GET  /api/board/meetings?scope=upcoming|past|all
  * POST /api/board/meetings
  */
@@ -29,63 +34,35 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const db = await getDb();
     const { searchParams } = new URL(request.url);
     const scope = searchParams.get("scope") || "upcoming";
+    // A status the schedule does not recognise is dropped by the RPC, which is
+    // what the Mongo filter did by refusing to add the clause at all.
     const status = searchParams.get("status");
-    const now = new Date();
 
-    const filter: any = {};
-    if (scope === "upcoming") {
-      filter.scheduledDate = { $gte: now };
-      filter.status = "SCHEDULED";
-    } else if (scope === "past") {
-      filter.$or = [
-        { scheduledDate: { $lt: now } },
-        { status: { $in: ["COMPLETED", "CANCELLED"] } },
-      ];
-    }
-    if (status && isMeetingStatus(status)) filter.status = status;
+    const rows = await supabaseRpc<any[]>(
+      "board_meeting_list",
+      { p_scope: scope, p_status: status, p_limit: 200 },
+      admin.id,
+    );
+    const meetings = Array.isArray(rows) ? rows : [];
 
     // List screens only need the card fields — agenda and RSVPs load on open.
-    const cardsOnly = searchParams.get("view") === "cards";
-    const docs = await db
-      .collection("board_meetings")
-      .find(
-        filter,
-        cardsOnly
-          ? {
-              projection: {
-                title: 1,
-                scheduledDate: 1,
-                location: 1,
-                meetingLink: 1,
-                status: 1,
-              },
-            }
-          : {},
-      )
-      .sort({ scheduledDate: scope === "upcoming" ? 1 : -1 })
-      .limit(200)
-      .toArray();
-
-    if (cardsOnly) {
+    if (searchParams.get("view") === "cards") {
       return NextResponse.json({
-        data: docs.map(serializeMeetingCard),
+        data: meetings.map(serializeMeetingCard),
         currentUserId: admin.id,
       });
     }
 
+    const db = await getDb();
     return NextResponse.json({
-      data: docs.map(serializeMeeting),
+      data: meetings.map(serializeMeeting),
       boardMembers: await listBoardMembers(db),
       currentUserId: admin.id,
     });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to load board meetings" },
-      { status: 500 },
-    );
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to load board meetings");
   }
 }
 
@@ -98,17 +75,6 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json().catch(() => ({}));
-    const title = pickText(body?.title, 160);
-    const scheduledDate = parseDate(body?.scheduledDate);
-    if (!title) {
-      return NextResponse.json({ error: "Give the meeting a title" }, { status: 400 });
-    }
-    if (!scheduledDate) {
-      return NextResponse.json(
-        { error: "Choose a valid date and time" },
-        { status: 400 },
-      );
-    }
     const meetingLink = parseMeetingLink(body?.meetingLink);
     if (meetingLink === null) {
       return NextResponse.json(
@@ -118,53 +84,51 @@ export async function POST(request: NextRequest) {
     }
 
     const db = await getDb();
+    // The roster is Mongo's own — every active admin — and the register starts
+    // as that list with the scheduler already confirmed. An empty roster means
+    // the RPC refuses, exactly as the route did.
     const members = await listBoardMembers(db);
-    if (!members.length) {
-      return NextResponse.json({ error: "No board members found" }, { status: 409 });
-    }
-
-    const location = pickText(body?.location, 160) || "Relate World HQ";
     const agenda = sanitizeAgenda(body?.agenda);
-    const now = new Date();
-    const doc = {
-      title,
-      scheduledDate,
-      location,
-      meetingLink,
-      agenda,
-      rsvps: members.map((m) => ({
-        userId: m.id,
-        name: m.name,
-        role: m.role,
-        status: m.id === admin.id ? "ATTENDING" : "PENDING",
-      })),
-      status: "SCHEDULED",
-      createdBy: admin.id,
-      createdByName: admin.name || "Board Secretary",
-      createdAt: now,
-      updatedAt: now,
-    };
 
-    const result = await db.collection("board_meetings").insertOne(doc);
+    const created = await supabaseRpc<any>(
+      "board_meeting_create",
+      {
+        p_title: pickText(body?.title, 160),
+        p_scheduled_at: String(body?.scheduledDate ?? ""),
+        p_location: pickText(body?.location, 160),
+        p_meeting_link: meetingLink,
+        p_agenda: agenda,
+        p_rsvps: members.map((m) => ({
+          userId: m.id,
+          name: m.name,
+          role: m.role,
+          status: m.id === admin.id ? "ATTENDING" : "PENDING",
+        })),
+      },
+      admin.id,
+    );
 
-    const when = formatBoardDate(scheduledDate);
+    // Everything the board is told about comes off the row that was written, so
+    // a default location or a trimmed title reads the same here as on the portal.
+    const meeting = serializeMeeting(created);
+    const when = formatBoardDate(meeting.scheduledDate);
     await notifyBoardMembers(
       db,
       members,
       {
         type: "board_meeting_scheduled",
         title: "Board meeting scheduled",
-        body: `${title} — ${when}.`,
-        data: { meetingId: result.insertedId.toString() },
+        body: `${meeting.title} — ${when}.`,
+        data: { meetingId: meeting._id },
         email: {
-          subject: `Board meeting scheduled: ${title}`,
+          subject: `Board meeting scheduled: ${meeting.title}`,
           paragraphs: [
             `A board meeting has been scheduled.`,
             `When: ${when}`,
-            `Where: ${location}`,
-            ...(meetingLink ? [`Join online: ${meetingLink}`] : []),
-            ...(agenda.length
-              ? ["Agenda:", ...agendaEmailLines(agenda)]
+            `Where: ${meeting.location}`,
+            ...(meeting.meetingLink ? [`Join online: ${meeting.meetingLink}`] : []),
+            ...(meeting.agenda.length
+              ? ["Agenda:", ...agendaEmailLines(meeting.agenda)]
               : []),
             "Open the board governance portal to confirm your attendance or send apologies.",
           ],
@@ -173,14 +137,8 @@ export async function POST(request: NextRequest) {
       admin.id,
     );
 
-    return NextResponse.json(
-      { data: serializeMeeting({ ...doc, _id: result.insertedId }) },
-      { status: 201 },
-    );
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to schedule the meeting" },
-      { status: 500 },
-    );
+    return NextResponse.json({ data: meeting }, { status: 201 });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to schedule the meeting");
   }
 }

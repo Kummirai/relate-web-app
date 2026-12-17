@@ -58,10 +58,12 @@ export async function GET(request: NextRequest) {
       scope === MY_SCOPE
         ? resolveAccessContext(request).then((access) => ({
             isAdmin: access.isAdmin,
+            userId: access.userId,
             memberClubSlug: access.membershipClubSlug,
           }))
         : requireAdmin(request).then((admin) => ({
             isAdmin: !!admin,
+            userId: admin?.id ?? null,
             memberClubSlug: null as string | null,
           })),
     ]);
@@ -69,6 +71,9 @@ export async function GET(request: NextRequest) {
       year,
       scope,
       isAdmin: auth.isAdmin,
+      // Board sittings come from Supabase now, and that RPC only opens for a
+      // named admin.
+      actor: auth.userId,
       memberClubSlug: auth.memberClubSlug,
     });
 

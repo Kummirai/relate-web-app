@@ -1,24 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/community-auth";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 import {
-  applyAttendance,
-  canEditMinutes,
   composeMinutesSummary,
   formatBoardDate,
   listBoardMembers,
   mergeActionItems,
   notifyBoardMembers,
   pickText,
+  rsvpCounts,
   sanitizeMinutesSections,
-  serializeAttendance,
   serializeMinutes,
+  serializeRsvps,
 } from "@/lib/board-governance";
+
+/** The record with its sitting's register beside it, as the detail screen reads it. */
+function minutesDocument(row: any, viewerId: string) {
+  const attendance = row?.attendance
+    ? {
+        ...row.attendance,
+        rsvps: serializeRsvps(row.attendance.rsvps),
+        counts: rsvpCounts(serializeRsvps(row.attendance.rsvps)),
+      }
+    : null;
+  return { ...serializeMinutes(row, viewerId), attendance };
+}
 
 /**
  * Admin (board member): one full minutes record for the detail screen — the
  * archive lists cards only, so the decisions and action items load on demand.
+ *
+ * `board_minutes_get` reads the sitting's register in the same pass the Mongo
+ * route needed a second query for, and answers null when the sitting is gone so
+ * the record still opens.
  *
  * GET /api/board/minutes/[id]
  */
@@ -33,36 +48,11 @@ export async function GET(
     }
 
     const { id } = await params;
-    if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid minutes" }, { status: 400 });
-    }
+    const row = await supabaseRpc<any>("board_minutes_get", { p_id: id }, admin.id);
 
-    const db = await getDb();
-    const minutes = await db
-      .collection("board_minutes")
-      .findOne({ _id: new ObjectId(id) });
-    if (!minutes) {
-      return NextResponse.json({ error: "Minutes not found" }, { status: 404 });
-    }
-
-    const meetingId = String(minutes.meetingId || "");
-    const meeting = ObjectId.isValid(meetingId)
-      ? await db
-          .collection("board_meetings")
-          .findOne({ _id: new ObjectId(meetingId) })
-      : null;
-
-    return NextResponse.json({
-      data: {
-        ...serializeMinutes(minutes, admin.id),
-        attendance: serializeAttendance(meeting),
-      },
-    });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to load the minutes" },
-      { status: 500 },
-    );
+    return NextResponse.json({ data: minutesDocument(row, admin.id) });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to load the minutes");
   }
 }
 
@@ -70,6 +60,10 @@ export async function GET(
  * Admin (secretary): correct published minutes. Sections, the signed document
  * and action items can all change; existing tasks keep their id and progress,
  * and the original 48-hour compliance figures are left untouched.
+ *
+ * The flat summary is written with the sections it was composed from, so the
+ * archive's search text cannot fall behind the decisions. Who may write the
+ * record at all is the RPC's rule, not a second copy of it here.
  *
  * PATCH /api/board/minutes/[id]
  */
@@ -84,113 +78,62 @@ export async function PATCH(
     }
 
     const { id } = await params;
-    if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid minutes" }, { status: 400 });
-    }
-
-    const db = await getDb();
-    const minutes = await db
-      .collection("board_minutes")
-      .findOne({ _id: new ObjectId(id) });
-    if (!minutes) {
-      return NextResponse.json({ error: "Minutes not found" }, { status: 404 });
-    }
-
-    if (!canEditMinutes(minutes, admin.id)) {
-      return NextResponse.json(
-        { error: "Only the secretary who published these minutes can edit them." },
-        { status: 403 },
-      );
-    }
-
     const body = await request.json().catch(() => ({}));
-    const updates: Record<string, unknown> = {};
-
-    if (body?.sections !== undefined) {
-      const sections = sanitizeMinutesSections(body.sections);
-      const summary = composeMinutesSummary(sections);
-      if (!summary) {
-        return NextResponse.json(
-          { error: "Add at least one decision or note" },
-          { status: 400 },
-        );
-      }
-      updates.sections = sections;
-      updates.summary = summary;
-    } else if (typeof body?.summary === "string") {
-      const summary = pickText(body.summary, 20000);
-      if (!summary) {
-        return NextResponse.json(
-          { error: "Write the meeting summary and key decisions" },
-          { status: 400 },
-        );
-      }
-      updates.summary = summary;
-    }
-
-    if (body?.minutesDocumentUrl !== undefined) {
-      const documentUrl = pickText(body.minutesDocumentUrl, 600);
-      if (!/^https?:\/\//i.test(documentUrl)) {
-        return NextResponse.json(
-          { error: "Upload the signed minutes or paste a valid document link" },
-          { status: 400 },
-        );
-      }
-      updates.minutesDocumentUrl = documentUrl;
-    }
-
-    const members = await listBoardMembers(db);
-    if (body?.actionItems !== undefined) {
-      const existing = Array.isArray(minutes.actionItems) ? minutes.actionItems : [];
-      updates.actionItems = mergeActionItems(body.actionItems, members, existing);
-    }
-
-    if (body?.attendance !== undefined && ObjectId.isValid(minutes.meetingId)) {
-      const meeting = await db
-        .collection("board_meetings")
-        .findOne({ _id: new ObjectId(minutes.meetingId) });
-      if (meeting) {
-        const rsvps = applyAttendance(
-          Array.isArray(meeting.rsvps) ? meeting.rsvps : [],
-          body.attendance,
-        );
-        await db
-          .collection("board_meetings")
-          .updateOne(
-            { _id: meeting._id },
-            { $set: { rsvps, updatedAt: new Date() } },
-          );
-      }
-    }
-
-    if (!Object.keys(updates).length) {
+    const sending = {
+      sections: body?.sections !== undefined,
+      summary: typeof body?.summary === "string",
+      documentUrl: body?.minutesDocumentUrl !== undefined,
+      actionItems: body?.actionItems !== undefined,
+      attendance: Array.isArray(body?.attendance),
+    };
+    if (!Object.values(sending).some(Boolean)) {
       return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
     }
 
-    const now = new Date();
-    updates.updatedAt = now;
-    updates.editedAt = now;
-    updates.editedByName = admin.name || "Board Secretary";
+    // Assignees and task ids come from the board roster and the items already on
+    // the record, neither of which Postgres can resolve on its own.
+    const db = await getDb();
+    const [members, current] = await Promise.all([
+      listBoardMembers(db),
+      supabaseRpc<any>("board_minutes_get", { p_id: id }, admin.id),
+    ]);
 
-    await db
-      .collection("board_minutes")
-      .updateOne({ _id: minutes._id }, { $set: updates });
-    const updated = await db
-      .collection("board_minutes")
-      .findOne({ _id: minutes._id });
+    const sections = sending.sections
+      ? sanitizeMinutesSections(body.sections)
+      : null;
+    const summary = sections
+      ? composeMinutesSummary(sections)
+      : sending.summary
+        ? pickText(body.summary, 20000)
+        : null;
+
+    const updated = await supabaseRpc<any>(
+      "board_minutes_update",
+      {
+        p_id: id,
+        p_sections: sections,
+        p_summary: summary,
+        p_document_url: sending.documentUrl
+          ? pickText(body.minutesDocumentUrl, 600)
+          : null,
+        p_action_items: sending.actionItems
+          ? mergeActionItems(body.actionItems, members, current?.actionItems ?? [])
+          : null,
+        p_rsvps: sending.attendance ? body.attendance : null,
+      },
+      admin.id,
+    );
 
     return NextResponse.json({ data: serializeMinutes(updated, admin.id) });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to update the minutes" },
-      { status: 500 },
-    );
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to update the minutes");
   }
 }
 
 /**
  * Admin (secretary): remove minutes that were logged against the wrong
- * meeting. The meeting goes back to awaiting minutes so it can be re-logged.
+ * meeting. The meeting goes back to awaiting minutes so it can be re-logged,
+ * and the withdrawn record comes back so the board can be told what happened.
  *
  * DELETE /api/board/minutes/[id]
  */
@@ -205,52 +148,26 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: "Invalid minutes" }, { status: 400 });
-    }
+    const minutes = serializeMinutes(
+      await supabaseRpc<any>("board_minutes_delete", { p_id: id }, admin.id),
+      admin.id,
+    );
 
     const db = await getDb();
-    const minutes = await db
-      .collection("board_minutes")
-      .findOne({ _id: new ObjectId(id) });
-    if (!minutes) {
-      return NextResponse.json({ error: "Minutes not found" }, { status: 404 });
-    }
-
-    if (!canEditMinutes(minutes, admin.id)) {
-      return NextResponse.json(
-        { error: "Only the secretary who published these minutes can remove them." },
-        { status: 403 },
-      );
-    }
-
-    await db.collection("board_minutes").deleteOne({ _id: minutes._id });
-
-    if (ObjectId.isValid(minutes.meetingId)) {
-      await db.collection("board_meetings").updateOne(
-        { _id: new ObjectId(minutes.meetingId) },
-        {
-          $set: { status: "SCHEDULED", updatedAt: new Date() },
-          $unset: { minutesId: "", minutesPublishedAt: "" },
-        },
-      );
-    }
-
-    const title = minutes.meetingTitle || "Board meeting";
-    const when = formatBoardDate(minutes.meetingDate);
     const members = await listBoardMembers(db);
+    const when = formatBoardDate(minutes.meetingDate);
     await notifyBoardMembers(
       db,
       members,
       {
         type: "board_minutes_deleted",
         title: "Board minutes removed",
-        body: `${title} — ${when}. The minutes were withdrawn for correction.`,
-        data: { meetingId: String(minutes.meetingId || "") },
+        body: `${minutes.meetingTitle} — ${when}. The minutes were withdrawn for correction.`,
+        data: { meetingId: minutes.meetingId },
         email: {
-          subject: `Board minutes removed: ${title}`,
+          subject: `Board minutes removed: ${minutes.meetingTitle}`,
           paragraphs: [
-            `The minutes logged for ${title} have been removed.`,
+            `The minutes logged for ${minutes.meetingTitle} have been removed.`,
             `Meeting: ${when}`,
             "They can be logged again once corrected.",
           ],
@@ -260,10 +177,7 @@ export async function DELETE(
     );
 
     return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json(
-      { error: "Failed to delete the minutes" },
-      { status: 500 },
-    );
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to delete the minutes");
   }
 }

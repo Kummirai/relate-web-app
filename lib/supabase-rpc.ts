@@ -53,10 +53,13 @@ function unwrap(fn: string, body: unknown): unknown {
  * `42501` is Postgres' own privilege code, used for "not signed in" and "not an
  * admin". The `45P..` codes are ours: a domain rule needs to say *why* it refused,
  * and a route should not have to recognise the wording of an error message to
- * answer with the right status.
+ * answer with the right status. `45P03` is the row that exists but belongs to
+ * someone else — the minutes publisher, or an action item's assignee — which is
+ * forbidden rather than unauthorised, because the caller did sign in.
  */
 const RPC_STATUS: Record<string, number> = {
   "42501": 401,
+  "45P03": 403,
   "45P04": 404,
   "45P09": 409,
 };

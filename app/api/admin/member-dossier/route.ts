@@ -133,12 +133,11 @@ export async function GET(request: NextRequest) {
       db
         .collection("onboarding_induction")
         .findOne({ userId: id }, { projection: { status: 1, startDate: 1, dueDate: 1, submittedAt: 1, reviewedAt: 1 } }),
-      db
-        .collection("board_meetings")
-        .find({ "rsvps.userId": id }, { projection: { title: 1, scheduledDate: 1, status: 1, rsvps: 1 } })
-        .sort({ scheduledDate: -1 })
-        .limit(20)
-        .toArray(),
+      supabaseRpc<any[]>(
+        "board_meetings_for_member",
+        { p_member_id: id, p_limit: 20 },
+        admin.id,
+      ).then((rows) => (Array.isArray(rows) ? rows : [])),
       db
         .collection("skill_progress")
         .find({ userId: id }, { projection: { skillId: 1, levelId: 1, status: 1, updatedAt: 1 } })
@@ -243,10 +242,13 @@ export async function GET(request: NextRequest) {
         )
       : null;
 
+    // The register keys a sitting may hold for this member: the better-auth id
+    // and, for rows written while the console was Mongo's, their ObjectId.
+    const memberKeys = new Set([str(user.id), str(user._id)].filter(Boolean));
     const myRsvps = meetings
       .map((meeting: any) => ({
         meeting,
-        rsvp: (meeting.rsvps ?? []).find((r: any) => str(r.userId) === id),
+        rsvp: (meeting.rsvps ?? []).find((r: any) => memberKeys.has(str(r.userId))),
       }))
       .filter((row: any) => row.rsvp);
     const attending = myRsvps.filter((row: any) => row.rsvp.status === "ATTENDING").length;

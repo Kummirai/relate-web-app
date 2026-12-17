@@ -6,6 +6,11 @@ import { getPushTokensByUserIds, sendPushNotifications } from "./push";
  * Board governance domain: meetings, attendance RSVPs, minutes and action
  * items. Board members are admin users — the governance portal lives inside
  * the admin console, so "the board" is whoever holds the admin role.
+ *
+ * The rows live in Supabase (20260419_board_governance.sql), which owns the
+ * state machine, the vocabularies and the 48-hour rule. What is left here is
+ * the board roster Mongo still keeps, the shapes the screens read, and the
+ * notices that go out with a write.
  */
 
 export const RSVP_STATUSES = ["ATTENDING", "APOLOGY", "PENDING"] as const;
@@ -16,9 +21,6 @@ export type MeetingStatus = (typeof MEETING_STATUSES)[number];
 
 export const TASK_STATUSES = ["PENDING", "IN_PROGRESS", "DONE"] as const;
 export type TaskStatus = (typeof TASK_STATUSES)[number];
-
-export const MINUTES_WINDOW_HOURS = 48;
-const HOUR_MS = 60 * 60 * 1000;
 
 export type BoardMember = {
   id: string;
@@ -359,75 +361,6 @@ export function serializeMinutesSummary(doc: any) {
     within48h: doc.within48h !== false,
     counts: { total, done, open: total - done },
   };
-}
-
-/**
- * Who was at the sitting, read live from the meeting's register so the minutes
- * record stands on its own without opening the meeting again.
- */
-export function serializeAttendance(doc: any) {
-  if (!doc) return null;
-  const rsvps = serializeRsvps(doc.rsvps);
-  return {
-    meetingId: doc._id.toString(),
-    title: doc.title || "Board meeting",
-    scheduledDate: iso(doc.scheduledDate),
-    status: isMeetingStatus(doc.status) ? doc.status : "SCHEDULED",
-    rsvps,
-    counts: rsvpCounts(rsvps),
-  };
-}
-
-/**
- * The 48-hour rule: minutes should be logged within two days of the meeting.
- * Late logs are accepted (never lost) but flagged so the archive can show
- * compliance rather than silently letting the deadline pass.
- */
-export function minutesWindow(meetingDate: Date, publishedAt: Date) {
-  const hours = Math.max(0, (publishedAt.getTime() - meetingDate.getTime()) / HOUR_MS);
-  const rounded = Math.round(hours * 10) / 10;
-  return {
-    hoursAfterMeeting: rounded,
-    within48h: rounded <= MINUTES_WINDOW_HOURS,
-  };
-}
-
-type AttendanceUpdate = {
-  status: "ATTENDING" | "APOLOGY";
-  /** null means the register did not send a reason, so keep the existing one. */
-  reason: string | null;
-};
-
-export function applyAttendance(
-  rsvps: BoardRsvp[],
-  raw: unknown,
-): BoardRsvp[] {
-  const updates = new Map<string, AttendanceUpdate>();
-  for (const entry of Array.isArray(raw) ? raw : []) {
-    const userId = pickText((entry as any)?.userId, 64);
-    const status = (entry as any)?.status;
-    if (userId && (status === "ATTENDING" || status === "APOLOGY")) {
-      updates.set(userId, {
-        status,
-        reason:
-          typeof (entry as any)?.reason === "string"
-            ? pickText((entry as any).reason, 300)
-            : null,
-      });
-    }
-  }
-  return rsvps.map((rsvp) => {
-    const update = updates.get(rsvp.userId);
-    if (!update) return rsvp;
-    if (update.status === "ATTENDING") {
-      return { ...rsvp, status: update.status, reason: "" };
-    }
-    return {
-      ...rsvp,
-      status: update.status,
-      ...(update.reason !== null ? { reason: update.reason } : {}),
-    };
-  });
 }
 
 export function sanitizeActionItems(
