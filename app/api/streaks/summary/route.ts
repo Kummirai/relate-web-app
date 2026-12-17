@@ -1,40 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/mongodb";
 import { resolveUser } from "@/lib/community-auth";
+import { supabaseRpc } from "@/lib/supabase-rpc";
 import { withCpuTiming } from "@/lib/api-timing";
 
 type SummaryData = {
   streaks: Record<string, unknown>;
 };
 
-const summaryCache = new Map<string, { data: SummaryData; ts: number }>();
-const SUMMARY_TTL = 60_000;
-
+/**
+ * The streak map under its `data.streaks` wrapper, which is the shape released
+ * builds poll. A published row is one indexed read, so it is served straight
+ * rather than through a minute of server-side cache that would show a stale
+ * streak just after a member ticked a prayer.
+ */
 async function handleGet(request: NextRequest) {
+  const empty: SummaryData = { streaks: {} };
   try {
     const userId = await resolveUser(request);
     if (!userId) {
-      return NextResponse.json({ data: { streaks: {} } });
+      return NextResponse.json({ data: empty });
     }
-
-    const cached = summaryCache.get(userId);
-    if (cached && Date.now() - cached.ts < SUMMARY_TTL) {
-      return NextResponse.json({ data: cached.data });
-    }
-
-    const db = await getDb();
-    const streakDoc = await db.collection("user_streaks").findOne({ userId });
-    const data: SummaryData = {
-      streaks:
-        streakDoc?.streaks && typeof streakDoc.streaks === "object"
-          ? (streakDoc.streaks as Record<string, unknown>)
-          : {},
-    };
-    summaryCache.set(userId, { data, ts: Date.now() });
-
-    return NextResponse.json({ data });
+    const days = await supabaseRpc<Record<string, unknown> | null>("streak_days_get", {}, userId);
+    return NextResponse.json({
+      data: { streaks: days && typeof days === "object" ? days : {} },
+    });
   } catch {
-    return NextResponse.json({ data: { streaks: {} } });
+    return NextResponse.json({ data: empty });
   }
 }
 

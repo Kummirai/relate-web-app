@@ -4,6 +4,7 @@ import { ObjectId } from "mongodb";
 import { resolveSession } from "@/lib/community-auth";
 import { invalidateCards } from "@/lib/card-view";
 import { createNotification } from "@/lib/inapp-notify";
+import { recordActivity } from "@/lib/supabase-rpc";
 import { getUserPushTokens, sendPushNotifications } from "@/lib/push";
 import { NextRequest } from "next/server";
 
@@ -53,14 +54,12 @@ export async function POST(
       );
 
       if (group.userId && group.userId !== userId) {
-        await db.collection("user_activity").insertOne({
-          userId: group.userId,
-          actorId: userId,
+        await recordActivity(userId, {
+          subject: group.userId,
           type: "join",
           section: "groups",
           itemId: id,
           itemTitle: group.name || group.title || "Group",
-          createdAt: new Date(),
         });
 
         // Let the group owner know someone joined (in-app + device banner).

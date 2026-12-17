@@ -3,6 +3,7 @@ import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { resolveSession } from "@/lib/community-auth";
 import { createNotification } from "@/lib/inapp-notify";
+import { recordActivity } from "@/lib/supabase-rpc";
 import { getUserPushTokens, sendPushNotifications } from "@/lib/push";
 import { NextRequest } from "next/server";
 
@@ -42,14 +43,12 @@ export async function POST(
 
     const job = await db.collection("community_jobs").findOne({ _id: new ObjectId(id) });
     if (job && job.userId && job.userId !== userId) {
-      await db.collection("user_activity").insertOne({
-        userId: job.userId,
-        actorId: userId,
+      await recordActivity(userId, {
+        subject: job.userId,
         type: "apply",
         section: "jobs",
         itemId: id,
         itemTitle: job.title || "Job",
-        createdAt: new Date(),
       });
 
       // Let the job owner know someone applied (in-app + device banner).

@@ -3,6 +3,7 @@ import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { resolveSession } from "@/lib/community-auth";
 import { createNotification } from "@/lib/inapp-notify";
+import { recordActivity } from "@/lib/supabase-rpc";
 import { getUserPushTokens, sendPushNotifications } from "@/lib/push";
 import { NextRequest } from "next/server";
 
@@ -43,14 +44,12 @@ export async function POST(
       );
 
       if (req.userId && req.userId !== userId) {
-        await db.collection("user_activity").insertOne({
-          userId: req.userId,
-          actorId: userId,
+        await recordActivity(userId, {
+          subject: req.userId,
           type: "pray",
           section: "requests",
           itemId: id,
           itemTitle: req.title || req.name || "Prayer Request",
-          createdAt: new Date(),
         });
 
         // Let the requester know someone prayed for them (in-app + push).

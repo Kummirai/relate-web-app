@@ -3,6 +3,7 @@ import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { resolveUser, resolveSession } from "@/lib/community-auth";
 import { createNotification } from "@/lib/inapp-notify";
+import { recordActivity } from "@/lib/supabase-rpc";
 import { getUserPushTokens, sendPushNotifications } from "@/lib/push";
 import { parseFee } from "@/lib/fees";
 import { NextRequest } from "next/server";
@@ -144,14 +145,12 @@ export async function POST(
       }
 
       if (event.userId && event.userId !== userId) {
-        await db.collection("user_activity").insertOne({
-          userId: event.userId,
-          actorId: userId,
+        await recordActivity(userId, {
+          subject: event.userId,
           type: "rsvp",
           section: "events",
           itemId: id,
           itemTitle: event.title || "Event",
-          createdAt: new Date(),
         });
 
         // Let the event owner know someone is coming (in-app + device banner).

@@ -1,40 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
-import { requireAdmin, fetchParticipants } from "@/lib/community-auth";
+import { requireAdmin } from "@/lib/community-auth";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 
-// Matches the mobile app's prayer-streak calculation
-// (mobile_app/src/utils/streaks.ts).
-const PRAYER_THRESHOLD = 3;
-const MAX_STREAK_DAYS = 3650;
-
-function dateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function calcPrayerStreak(streaks: Record<string, Record<string, boolean>>): number {
-  let streak = 0;
-  const today = new Date();
-  const todayKey = dateKey(today);
-  const todayDay = streaks[todayKey];
-  if (todayDay) {
-    const completed = Object.values(todayDay).filter(Boolean).length;
-    if (completed >= PRAYER_THRESHOLD) streak++;
-  }
-  for (let i = 1; i <= MAX_STREAK_DAYS; i++) {
-    const d = new Date(today);
-    d.setDate(d.getDate() - i);
-    const day = streaks[dateKey(d)];
-    if (!day) break;
-    const completed = Object.values(day).filter(Boolean).length;
-    if (completed < PRAYER_THRESHOLD) break;
-    streak++;
-  }
-  return streak;
-}
+/**
+ * The console's prayer-streak sheet: search, one member's panel, the restore
+ * audit log, and the restore write itself.
+ *
+ * Streak storage and the 3-prayers-a-day rule live in Supabase now, so the
+ * numbers on this screen are the same ones the phone computes — the route only
+ * decides which view was asked for. The member record and the counts that are
+ * still Mongo-backed (skills, requests, events, groups, bookmarks) are read
+ * beside it.
+ */
 
 async function findUserDoc(db: any, id: string) {
   const byId = await db.collection("user").findOne({ id });
@@ -56,82 +35,49 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const adminId = admin.id;
-    const db = await getDb();
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search")?.trim() || "";
     const userId = searchParams.get("userId")?.trim() || "";
 
     // Activity log view: recent admin streak restores.
     if (searchParams.get("logs") === "1") {
-      const logs = await db
-        .collection("user_activity")
-        .find({ type: "streak_restore" })
-        .sort({ createdAt: -1 })
-        .limit(50)
-        .toArray();
-      const participants = await fetchParticipants(db, [
-        ...logs.map((l: any) => l.actorId),
-        ...logs.map((l: any) => l.userId),
-      ]);
-      const data = logs.map((l: any) => ({
-        _id: l._id?.toString(),
-        type: l.type,
-        section: l.section,
-        itemTitle: l.itemTitle,
-        details: l.details || null,
-        actorName: participants.get(l.actorId)?.name || "Admin",
-        actorEmail: participants.get(l.actorId)?.email || "",
-        userName: participants.get(l.userId)?.name || "User",
-        createdAt: l.createdAt,
-      }));
-      return NextResponse.json({ data });
+      const logs = await supabaseRpc<any[]>("activity_admin_list", {
+        p_type: "streak_restore",
+        p_limit: 50,
+      }, adminId);
+      return NextResponse.json({ data: Array.isArray(logs) ? logs : [] });
     }
 
     // Detail view for a single user: profile, engagement stats and a recent
     // activity feed, used by the mobile dashboard and the web admin sheet.
     if (userId) {
+      const db = await getDb();
       const user = await findUserDoc(db, userId);
       if (!user) {
         return NextResponse.json({ error: "User not found" }, { status: 404 });
       }
       const uid = uidOf(user);
-      const [
-        prayerDoc,
-        skillRows,
-        studyRows,
-        prayerRequests,
-        eventsJoined,
-        groupsJoined,
-        savedItems,
-        recentActivity,
-      ] = await Promise.all([
-        db.collection("user_streaks").findOne({ userId: uid }),
-        db
-          .collection("skill_progress")
-          .find({ userId: uid }, { projection: { skillId: 1, status: 1 } })
-          .toArray(),
-        db
-          .collection("user_study_progress")
-          .find({ userId: uid }, { projection: { completedLessons: 1, totalLessons: 1 } })
-          .toArray(),
-        db.collection("community_requests").countDocuments({ userId: uid }),
-        db.collection("event_registrations").countDocuments({ userId: uid }),
-        db.collection("community_social_joins").countDocuments({ userId: uid }),
-        db.collection("user_bookmarks").countDocuments({ userId: uid }),
-        db
-          .collection("user_activity")
-          .find({ userId: uid })
-          .sort({ createdAt: -1 })
-          .limit(12)
-          .toArray(),
-      ]);
+      const [panel, studyRows, skillRows, recentActivity, prayerRequests, eventsJoined, groupsJoined, savedItems] =
+        await Promise.all([
+          supabaseRpc<any>("streak_admin_stats", { p_user_id: uid }, adminId),
+          supabaseRpc<any[]>("study_progress_list", { p_user_id: uid }, adminId),
+          db
+            .collection("skill_progress")
+            .find({ userId: uid }, { projection: { skillId: 1, status: 1 } })
+            .toArray(),
+          supabaseRpc<any[]>("activity_admin_list", { p_user_id: uid, p_limit: 12 }, adminId),
+          db.collection("community_requests").countDocuments({ userId: uid }),
+          db.collection("event_registrations").countDocuments({ userId: uid }),
+          db.collection("community_social_joins").countDocuments({ userId: uid }),
+          db.collection("user_bookmarks").countDocuments({ userId: uid }),
+        ]);
 
-      const prayerStreaks: Record<string, Record<string, boolean>> =
-        prayerDoc?.streaks && typeof prayerDoc.streaks === "object" ? prayerDoc.streaks : {};
-      const prayerStreak = calcPrayerStreak(prayerStreaks);
-      const prayerDayCount = Object.keys(prayerStreaks).length;
+      const days: Record<string, unknown> = panel?.days && typeof panel.days === "object" ? panel.days : {};
+      const prayerStreak = Number(panel?.prayerStreak) || 0;
+      const prayerDayCount = Number(panel?.prayerDayCount ?? Object.keys(days).length) || 0;
+      const studies = Array.isArray(studyRows) ? studyRows : [];
       const skillsCompleted = skillRows.filter((r: any) => r.status === "complete").length;
-      const lessonsCompleted = studyRows.reduce(
+      const lessonsCompleted = studies.reduce(
         (sum: number, r: any) => sum + (Number(r.completedLessons) || 0),
         0,
       );
@@ -158,12 +104,14 @@ export async function GET(request: NextRequest) {
           },
           prayerStreak,
           prayerDayCount,
-          prayerRecentDays: Object.keys(prayerStreaks).sort().reverse().slice(0, 14),
+          prayerRecentDays: Array.isArray(panel?.prayerRecentDays)
+            ? panel.prayerRecentDays
+            : Object.keys(days).sort().reverse().slice(0, 14),
           stats: {
             prayerStreak,
             prayerDayCount,
             lessonsCompleted,
-            coursesStarted: studyRows.length,
+            coursesStarted: studies.length,
             skillsCompleted,
             skillsEnrolled: skillRows.length,
             prayerRequests,
@@ -171,8 +119,8 @@ export async function GET(request: NextRequest) {
             groupsJoined,
             savedItems,
           },
-          recentActivity: recentActivity.map((a: any) => ({
-            _id: a._id?.toString(),
+          recentActivity: (Array.isArray(recentActivity) ? recentActivity : []).map((a: any) => ({
+            _id: a._id,
             type: a.type || "",
             section: a.section || null,
             itemTitle: a.itemTitle || null,
@@ -186,31 +134,13 @@ export async function GET(request: NextRequest) {
     if (search.length < 2) {
       return NextResponse.json({ data: [] });
     }
-    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const regex = new RegExp(escaped, "i");
-    const users = await db
-      .collection("user")
-      .find({ $or: [{ name: regex }, { email: regex }] })
-      .limit(10)
-      .toArray();
-    const ids = users.map(uidOf).filter(Boolean);
-    const prayerDocs = ids.length
-      ? await db.collection("user_streaks").find({ userId: { $in: ids } }).toArray()
-      : [];
-    const prayerMap = new Map<string, any>(prayerDocs.map((d: any) => [d.userId, d.streaks || {}]));
-    const data = users.map((u: any) => {
-      const uid = uidOf(u);
-      return {
-        id: uid,
-        name: u.name || "Unknown",
-        email: u.email || "",
-        image: u.image || null,
-        prayerStreak: calcPrayerStreak(prayerMap.get(uid) || {}),
-      };
-    });
-    return NextResponse.json({ data });
-  } catch {
-    return NextResponse.json({ error: "Failed to fetch streaks" }, { status: 500 });
+    const hits = await supabaseRpc<any[]>("streak_admin_search", {
+      p_search: search,
+      p_limit: 10,
+    }, adminId);
+    return NextResponse.json({ data: Array.isArray(hits) ? hits : [] });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to fetch streaks");
   }
 }
 
@@ -220,11 +150,13 @@ export async function POST(request: NextRequest) {
     if (!admin) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const adminId = admin.id;
     const body = await request.json();
     const userId = typeof body.userId === "string" ? body.userId.trim() : "";
     if (!userId) {
       return NextResponse.json({ error: "userId is required" }, { status: 400 });
+    }
+    if (body.prayerStreak === undefined) {
+      return NextResponse.json({ success: true, data: {} });
     }
 
     const db = await getDb();
@@ -232,70 +164,15 @@ export async function POST(request: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
-    const uid = uidOf(user);
-    const now = new Date();
-    const out: Record<string, unknown> = {};
+    // The backfill, the bounds and the audit entry are the RPC's job so a
+    // restore cannot land halfway: days written, log missing.
+    const out = await supabaseRpc<Record<string, unknown>>("streak_admin_restore", {
+      p_user_id: uidOf(user),
+      p_target: Number(body.prayerStreak),
+    }, admin.id);
 
-    const parseTarget = (value: unknown) => {
-      const n = Number(value);
-      if (!Number.isInteger(n) || n < 0 || n > MAX_STREAK_DAYS) return null;
-      return n;
-    };
-
-    // Restore prayer streak: backfill the last N days (each fully completed),
-    // merging with whatever days the user already has.
-    if (body.prayerStreak !== undefined) {
-      const target = parseTarget(body.prayerStreak);
-      if (target === null) {
-        return NextResponse.json(
-          { error: "prayerStreak must be a whole number between 0 and 3650" },
-          { status: 400 },
-        );
-      }
-      let streaks: Record<string, Record<string, boolean>> = {};
-      if (target > 0) {
-        const existing = await db.collection("user_streaks").findOne({ userId: uid });
-        streaks =
-          existing?.streaks && typeof existing.streaks === "object"
-            ? { ...existing.streaks }
-            : {};
-        for (let i = 0; i < target; i++) {
-          const d = new Date(now);
-          d.setDate(d.getDate() - i);
-          streaks[dateKey(d)] = {
-            dawn: true,
-            sunrise: true,
-            noon: true,
-            afternoon: true,
-            sunset: true,
-            evening: true,
-          };
-        }
-      }
-      await db.collection("user_streaks").updateOne(
-        { userId: uid },
-        { $set: { streaks, updatedAt: new Date() } },
-        { upsert: true },
-      );
-      out.prayerStreak = calcPrayerStreak(streaks);
-      out.prayerDayCount = Object.keys(streaks).length;
-      await db.collection("user_activity").insertOne({
-        userId: uid,
-        actorId: adminId,
-        type: "streak_restore",
-        section: "prayer",
-        itemId: uid,
-        itemTitle:
-          target > 0
-            ? `Prayer streak restored to ${target} days`
-            : "Prayer streak reset to 0 days",
-        details: { target, streak: out.prayerStreak, dayCount: out.prayerDayCount },
-        createdAt: new Date(),
-      });
-    }
-
-    return NextResponse.json({ success: true, data: out });
-  } catch {
-    return NextResponse.json({ error: "Failed to restore streaks" }, { status: 500 });
+    return NextResponse.json({ success: true, data: out ?? {} });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to restore streaks");
   }
 }

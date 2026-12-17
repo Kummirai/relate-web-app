@@ -11,7 +11,6 @@
  * Missing configuration is an error rather than an empty result: a storefront
  * that silently shows nothing looks like an empty catalogue.
  */
-
 import { NextResponse } from "next/server";
 
 const SUPABASE_URL =
@@ -59,7 +58,7 @@ export async function supabaseRpc<T>(
   actor?: string | null,
 ): Promise<T> {
   if (!isSupabaseRpcConfigured()) {
-    throw new SupabaseRpcError("Store service is not configured", 503);
+    throw new SupabaseRpcError("Data service is not configured", 503);
   }
 
   const body: Record<string, unknown> = { ...params };
@@ -94,7 +93,7 @@ export async function supabaseRpc<T>(
     const message =
       typeof detail.message === "string" && detail.message.trim()
         ? detail.message.trim()
-        : `Store request failed (${response.status})`;
+        : `Data request failed (${response.status})`;
     // 42501 is the errcode the RPCs raise for "not signed in" and "not an admin".
     const status = code === "42501" ? 401 : response.status >= 500 ? 502 : 400;
     throw new SupabaseRpcError(message, status, code);
@@ -112,4 +111,39 @@ export function rpcFailureResponse(err: unknown, fallback: string): NextResponse
     return NextResponse.json({ error: err.message }, { status: err.status });
   }
   return NextResponse.json({ error: fallback }, { status: 500 });
+}
+
+export type ActivityEntry = {
+  type: string;
+  section?: string;
+  itemId?: string | null;
+  itemTitle?: string | null;
+  details?: Record<string, unknown> | null;
+  /** The member the entry is about; defaults to the actor. */
+  subject?: string | null;
+};
+
+/**
+ * Appends one `user_activity` row. Activity is a side effect of the action that
+ * logged it, so a failed write is reported and swallowed rather than turning an
+ * RSVP or a role change into an error the member has to retry.
+ */
+export async function recordActivity(
+  actor: string,
+  entry: ActivityEntry,
+): Promise<boolean> {
+  try {
+    await supabaseRpc("activity_record", {
+      p_type: entry.type,
+      p_section: entry.section ?? null,
+      p_item_id: entry.itemId ?? null,
+      p_item_title: entry.itemTitle ?? null,
+      p_details: entry.details ?? null,
+      p_user_id: entry.subject ?? null,
+    }, actor);
+    return true;
+  } catch (err) {
+    console.error(`[activity] ${entry.type} was not logged`, err);
+    return false;
+  }
 }

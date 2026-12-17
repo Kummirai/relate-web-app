@@ -1,13 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/mongodb";
 import { requireAdmin, resolveSession } from "@/lib/community-auth";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 
 /**
- * Study progress.
+ * Study progress, stored in Supabase `user_study_progress`.
  *
  * Progress is personal, so the caller must be signed in and may only touch their
- * own rows. Admins may read another member's progress via ?userId=.
+ * own rows. Admins may read another member's progress via ?userId=. Both rules
+ * live in the RPCs (`study_progress_list` / `study_progress_save`), which is why
+ * the route only forwards the member it authenticated as `p_actor`.
  */
+
+type ProgressRow = {
+  _id: string;
+  userId: string;
+  slug: string;
+  title: string;
+  completedLessons: number;
+  totalLessons: number;
+  startedAt: string | null;
+  updatedAt: string | null;
+};
+
+const num = (value: unknown): number | null => {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.trunc(n) : null;
+};
 
 export async function GET(request: NextRequest) {
   try {
@@ -26,13 +44,8 @@ export async function GET(request: NextRequest) {
       userId = requested;
     }
 
-    const db = await getDb();
-    const progress = await db
-      .collection("user_study_progress")
-      .find({ userId })
-      .sort({ startedAt: -1 })
-      .toArray();
-    return NextResponse.json({ data: progress });
+    const rows = await supabaseRpc<ProgressRow[]>("study_progress_list", { p_user_id: userId }, session.id);
+    return NextResponse.json({ data: Array.isArray(rows) ? rows : [] });
   } catch {
     return NextResponse.json({ data: [] });
   }
@@ -45,39 +58,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const db = await getDb();
     const data = await request.json();
-    const { slug, title, completedLessons, totalLessons } = data;
-
+    const { slug, title, completedLessons, totalLessons } = data ?? {};
     if (!slug) {
       return NextResponse.json({ error: "slug is required" }, { status: 400 });
     }
 
-    // Writes always land on the caller's own row, whatever userId was sent.
-    const userId = session.id;
-
-    await db
-      .collection("user_study_progress")
-      .updateOne(
-        { userId, slug },
-        {
-          $set: {
-            completedLessons,
-            totalLessons,
-            updatedAt: new Date(),
-          },
-          $setOnInsert: {
-            userId,
-            slug,
-            title,
-            startedAt: new Date(),
-          },
-        },
-        { upsert: true },
-      );
+    // Writes always land on the caller's own row, whatever userId was sent:
+    // the RPC keys off the actor it was handed, never off the payload.
+    await supabaseRpc(
+      "study_progress_save",
+      {
+        p_slug: String(slug),
+        p_title: typeof title === "string" ? title : "",
+        p_completed: num(completedLessons),
+        p_total: num(totalLessons),
+      },
+      session.id,
+    );
 
     return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json({ error: "Failed to save progress" }, { status: 500 });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to save progress");
   }
 }

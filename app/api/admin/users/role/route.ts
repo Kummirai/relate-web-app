@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/community-auth";
+import { recordActivity, supabaseRpc } from "@/lib/supabase-rpc";
 
 async function findUserDoc(db: any, id: string) {
   const byId = await db.collection("user").findOne({ id });
@@ -45,20 +46,34 @@ export async function POST(request: NextRequest) {
     }
     const uid = user.id || user._id?.toString() || "";
 
+    // Every Supabase admin gate reads profiles.role, so the flag moves here too.
+    // A promotion that lands only in Mongo leaves the new admin out of the
+    // console pages that are already Postgres-backed.
+    try {
+      const synced = await supabaseRpc<{ synced?: boolean }>(
+        "admin_set_role",
+        { p_user_id: uid, p_role: role },
+        admin.id,
+      );
+      if (synced && synced.synced === false) {
+        console.warn(`[admin] ${uid} has no profiles row, so the database gate cannot see the change`);
+      }
+    } catch (err) {
+      console.error("[admin] profiles.role was not updated", err);
+    }
+
     await db.collection("user").updateOne(
       { _id: user._id },
       { $set: { role, updatedAt: new Date() } },
     );
 
-    await db.collection("user_activity").insertOne({
-      userId: uid,
-      actorId: admin.id,
+    await recordActivity(admin.id, {
+      subject: uid,
       type: "role_change",
       section: "admin",
       itemId: uid,
       itemTitle: `${user.name || "User"} ${role === "admin" ? "promoted to admin" : "demoted to user"}`,
       details: { role },
-      createdAt: new Date(),
     });
 
     return NextResponse.json({

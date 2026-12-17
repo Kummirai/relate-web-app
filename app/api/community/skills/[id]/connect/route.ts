@@ -3,6 +3,7 @@ import { getDb } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { resolveSession } from "@/lib/community-auth";
 import { createNotification } from "@/lib/inapp-notify";
+import { recordActivity } from "@/lib/supabase-rpc";
 import { getUserPushTokens, sendPushNotifications } from "@/lib/push";
 import { NextRequest } from "next/server";
 
@@ -38,14 +39,12 @@ export async function POST(
 
     const skill = await db.collection("community_skills").findOne({ _id: new ObjectId(id) });
     if (skill && skill.userId && skill.userId !== userId) {
-      await db.collection("user_activity").insertOne({
-        userId: skill.userId,
-        actorId: userId,
+      await recordActivity(userId, {
+        subject: skill.userId,
         type: "connect",
         section: "skills",
         itemId: id,
         itemTitle: skill.title || "Skill",
-        createdAt: new Date(),
       });
 
       // Let the skill owner know someone wants to connect (in-app + device banner).

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { requireAdmin } from "@/lib/community-auth";
+import { recordActivity, supabaseRpc } from "@/lib/supabase-rpc";
 
 function uidOf(doc: any): string {
   return doc?.id || doc?._id?.toString() || "";
@@ -96,15 +97,21 @@ export async function DELETE(request: NextRequest) {
     await db.collection("account").deleteMany({ userId: uid });
     await db.collection("user").deleteOne({ _id: user._id });
 
-    await db.collection("user_activity").insertOne({
-      userId: uid,
-      actorId: admin.id,
+    // Same cascade on the Supabase side: streaks, course progress and orders,
+    // with the activity log left behind as the audit trail.
+    try {
+      await supabaseRpc("admin_purge_member", { p_user_id: uid }, admin.id);
+    } catch (err) {
+      console.error(`[admin] ${uid} still has rows in Supabase`, err);
+    }
+
+    await recordActivity(admin.id, {
+      subject: uid,
       type: "user_delete",
       section: "admin",
       itemId: uid,
       itemTitle: `${user.name || "User"} account deleted`,
       details: { email: user.email || "", role: user.role || "user" },
-      createdAt: new Date(),
     });
 
     return NextResponse.json({ success: true });

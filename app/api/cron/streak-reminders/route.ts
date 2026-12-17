@@ -6,15 +6,8 @@ import {
   type PushMessage,
 } from "@/lib/push";
 import { withCpuTiming } from "@/lib/api-timing";
+import { supabaseRpc } from "@/lib/supabase-rpc";
 
-const PRAYERS = [
-  "dawn",
-  "sunrise",
-  "noon",
-  "afternoon",
-  "sunset",
-  "evening",
-] as const;
 const STREAK_THRESHOLD = 3;
 const TIME_ZONE = "Africa/Lusaka";
 
@@ -23,28 +16,11 @@ function dayKey(date: Date) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE }).format(date);
 }
 
-function previousDayKey(key: string) {
-  const date = new Date(`${key}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() - 1);
-  return date.toISOString().slice(0, 10);
-}
-
-function completedIn(day: unknown) {
-  if (!day || typeof day !== "object") return 0;
-  const record = day as Record<string, unknown>;
-  return PRAYERS.filter((prayer) => record[prayer] === true).length;
-}
-
-function streakThroughYesterday(streaks: Record<string, unknown>, today: string) {
-  let streak = 0;
-  let key = previousDayKey(today);
-  for (let i = 0; i < 3660; i++) {
-    if (completedIn(streaks[key]) < STREAK_THRESHOLD) break;
-    streak++;
-    key = previousDayKey(key);
-  }
-  return streak;
-}
+type BatchRow = {
+  userId: string;
+  done: number;
+  streak: number;
+};
 
 function buildReminder(done: number, pastStreak: number) {
   const remaining = STREAK_THRESHOLD - done;
@@ -78,6 +54,10 @@ function buildReminder(done: number, pastStreak: number) {
  * that day: users behind on prayers are nudged (streak at risk, or start a
  * streak), and users who already reached the threshold get a "streak secured"
  * note. Requires CRON_SECRET when set (Vercel sends it automatically).
+ *
+ * The day maps are in Supabase now, so the sweep asks the database for the two
+ * numbers each message needs — today's prayer count and the chain through
+ * yesterday — a page at a time instead of shipping every member's map.
  */
 async function handleGet(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -94,7 +74,7 @@ async function handleGet(request: NextRequest) {
     const today = dayKey(new Date());
     const force = hasSecret && request.nextUrl.searchParams.get("force") === "1";
     const progressId = `streak-reminders:${today}`;
-    let cursor: unknown = null;
+    let cursor = "";
 
     if (force) {
       await db.collection("cron_progress").deleteOne({ _id: progressId });
@@ -113,7 +93,7 @@ async function handleGet(request: NextRequest) {
         if (!progress || progress.done) {
           return NextResponse.json({ skipped: "already ran today", day: today });
         }
-        cursor = progress.cursor ?? null;
+        cursor = typeof progress.cursor === "string" ? progress.cursor : "";
       }
     }
 
@@ -122,37 +102,31 @@ async function handleGet(request: NextRequest) {
     let sent = 0;
 
     while (true) {
-      const streakDocs = await db
-        .collection("user_streaks")
-        .find(cursor ? { _id: { $gt: cursor } } : {}, {
-          projection: { userId: 1, streaks: 1 },
-        })
-        .sort({ _id: 1 })
-        .limit(PAGE_SIZE)
-        .toArray();
-      if (!streakDocs.length) break;
-      cursor = streakDocs[streakDocs.length - 1]._id;
+      const batch = await supabaseRpc<BatchRow[]>("streak_cron_batch", {
+        p_today: today,
+        p_after: cursor,
+        p_limit: PAGE_SIZE,
+      });
+      const rows = Array.isArray(batch) ? batch : [];
+      if (!rows.length) break;
+      cursor = String(rows[rows.length - 1]?.userId || "");
 
       const streakUserIds = [
-        ...new Set(
-          streakDocs.map((doc) => String(doc?.userId || "")).filter(Boolean),
-        ),
+        ...new Set(rows.map((row) => String(row?.userId || "")).filter(Boolean)),
       ] as string[];
       const tokensByUser = streakUserIds.length
         ? await getPushTokensByUserIds(db, streakUserIds)
         : new Map<string, string[]>();
       const messages: PushMessage[] = [];
 
-      for (const doc of streakDocs) {
-        const userId = doc?.userId ? String(doc.userId) : "";
+      for (const row of rows) {
+        const userId = String(row?.userId || "");
         const tokens = tokensByUser.get(userId);
         if (!tokens?.length) continue;
 
         processedUsers++;
-        const streaks =
-          doc?.streaks && typeof doc.streaks === "object" ? doc.streaks : {};
-        const done = completedIn(streaks[today]);
-        const pastStreak = streakThroughYesterday(streaks, today);
+        const done = Number(row.done) || 0;
+        const pastStreak = Number(row.streak) || 0;
         const { title, body } = buildReminder(done, pastStreak);
         const remaining = Math.max(0, STREAK_THRESHOLD - done);
 
@@ -173,7 +147,7 @@ async function handleGet(request: NextRequest) {
         { $set: { day: today, cursor, updatedAt: new Date() } },
         { upsert: true },
       );
-      if (streakDocs.length < PAGE_SIZE) break;
+      if (rows.length < PAGE_SIZE) break;
     }
 
     await db.collection("cron_progress").updateOne(

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
-import { requireAdmin, fetchParticipants } from "@/lib/community-auth";
+import { requireAdmin } from "@/lib/community-auth";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 import { getSkillsFramework } from "@/lib/skills";
 
 /**
@@ -14,9 +15,13 @@ import { getSkillsFramework } from "@/lib/skills";
  * Kept separate from `/api/admin/streaks?userId=` so that screen stays the
  * lean payload it was scoped to; this one runs many small projected queries
  * and is only hit when a single member sheet is opened.
+ *
+ * Streak days, the activity feed and orders are read from Supabase, where those
+ * rows now live. The membership, learning, care and governance blocks are
+ * still Mongo, so this sheet is the one place the two stores meet.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const OPEN_ORDER_STATES = ["received", "payment_received"];
 
 function iso(value: unknown): string | null {
   if (!value) return null;
@@ -26,6 +31,11 @@ function iso(value: unknown): string | null {
 
 function str(value: unknown): string {
   return typeof value === "string" ? value : value == null ? "" : String(value);
+}
+
+/** An RPC that failed shape-wise must not throw the whole sheet out. */
+function list(value: unknown): any[] {
+  return Array.isArray(value) ? value : [];
 }
 
 async function findUserDoc(db: any, id: string) {
@@ -73,7 +83,6 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
     const id = str(user.id) || str(user._id);
-    const since30 = new Date(Date.now() - 30 * DAY_MS);
 
     const [
       applications,
@@ -94,19 +103,17 @@ export async function GET(request: NextRequest) {
       servicesAccepted,
       chatRows,
       orderRows,
-      openOrders,
       sponsorships,
       offices,
       appraisals,
-      lastSeen,
-      activity30,
+      reach,
       eventsJoined,
       groupsJoined,
       savedItems,
       camps,
       sports,
       grants,
-      streakDoc,
+      panel,
       pushRows,
       prayerPrefs,
       restores,
@@ -187,15 +194,7 @@ export async function GET(request: NextRequest) {
         .sort({ createdAt: -1 })
         .limit(1)
         .toArray(),
-      db
-        .collection("orders")
-        .find({ userId: id }, { projection: { orderNumber: 1, status: 1, total: 1, currency: 1, createdAt: 1 } })
-        .sort({ createdAt: -1 })
-        .limit(4)
-        .toArray(),
-      db
-        .collection("orders")
-        .countDocuments({ userId: id, status: { $in: ["received", "payment_received"] } }),
+      supabaseRpc<any[]>("store_orders_mine", {}, id),
       db
         .collection("sponsorships")
         .find({ userId: id }, { projection: { status: 1, createdAt: 1 } })
@@ -214,13 +213,7 @@ export async function GET(request: NextRequest) {
         .sort({ createdAt: -1 })
         .limit(5)
         .toArray(),
-      db
-        .collection("user_activity")
-        .find({ userId: id }, { projection: { createdAt: 1 } })
-        .sort({ createdAt: -1 })
-        .limit(1)
-        .toArray(),
-      db.collection("user_activity").countDocuments({ userId: id, createdAt: { $gte: since30 } }),
+      supabaseRpc<any>("activity_admin_stats", { p_user_id: id }, admin.id),
       db.collection("event_registrations").countDocuments({ userId: id }),
       db.collection("community_social_joins").countDocuments({ userId: id }),
       db.collection("user_bookmarks").countDocuments({ userId: id }),
@@ -231,18 +224,17 @@ export async function GET(request: NextRequest) {
         .limit(4)
         .toArray(),
       db.collection("school_grants").countDocuments({ userId: id }),
-      db.collection("user_streaks").findOne({ userId: id }, { projection: { streaks: 1 } }),
+      supabaseRpc<any>("streak_admin_stats", { p_user_id: id }, admin.id),
       db
         .collection("push_tokens")
         .find({ userId: id }, { projection: { platform: 1, updatedAt: 1 } })
         .toArray(),
       db.collection("user_prayer_preferences").findOne({ userId: id }, { projection: { enabled: 1 } }),
-      db
-        .collection("user_activity")
-        .find({ userId: id, type: "streak_restore" }, { projection: { actorId: 1, itemTitle: 1, details: 1, createdAt: 1 } })
-        .sort({ createdAt: -1 })
-        .limit(5)
-        .toArray(),
+      supabaseRpc<any[]>(
+        "activity_admin_list",
+        { p_user_id: id, p_type: "streak_restore", p_limit: 5 },
+        admin.id,
+      ),
     ]);
 
     const partnerId = coupleRows[0]
@@ -266,13 +258,10 @@ export async function GET(request: NextRequest) {
     const attending = myRsvps.filter((row: any) => row.rsvp.status === "ATTENDING").length;
     const apologies = myRsvps.filter((row: any) => row.rsvp.status === "APOLOGY").length;
 
-    const streaks: Record<string, unknown> =
-      streakDoc?.streaks && typeof streakDoc.streaks === "object" ? streakDoc.streaks : {};
-    const streakKeys = Object.keys(streaks).sort().reverse();
-
+    const orders = list(orderRows);
+    const openOrders = orders.filter((row: any) => OPEN_ORDER_STATES.includes(str(row.status))).length;
     const chatCount = await db.collection("club_chat_messages").countDocuments({ userId: id });
     const modulesDone = moduleRows.filter((row: any) => row.completed).length;
-    const actors = await fetchParticipants(db, restores.map((row: any) => row.actorId));
 
     return NextResponse.json({
       data: {
@@ -354,7 +343,7 @@ export async function GET(request: NextRequest) {
         },
         giving: {
           openOrders,
-          orders: orderRows.map((row: any) => ({
+          orders: orders.slice(0, 4).map((row: any) => ({
             orderNumber: str(row.orderNumber) || null,
             status: str(row.status) || null,
             total: typeof row.total === "number" ? row.total : null,
@@ -382,8 +371,8 @@ export async function GET(request: NextRequest) {
           })),
         },
         engagement: {
-          lastSeenAt: lastSeen[0] ? iso(lastSeen[0].createdAt) : null,
-          activity30: activity30 && Number.isFinite(activity30) ? activity30 : 0,
+          lastSeenAt: str(reach?.lastSeenAt) || null,
+          activity30: Number(reach?.activity30) || 0,
           eventsJoined,
           groupsJoined,
           savedItems,
@@ -394,8 +383,8 @@ export async function GET(request: NextRequest) {
             position: str(row.position) || null,
             status: str(row.status) || null,
           })),
-          prayerDayCount: streakKeys.length,
-          prayerDays30: streakKeys.filter((key) => new Date(`${key}T00:00:00`) >= since30).length,
+          prayerDayCount: Number(panel?.prayerDayCount) || 0,
+          prayerDays30: Number(panel?.prayerDays30) || 0,
         },
         device: {
           pushTokens: pushRows.length,
@@ -411,15 +400,15 @@ export async function GET(request: NextRequest) {
           prayerReminders: prayerPrefs?.enabled !== false,
         },
         admin: {
-          restores: restores.map((row: any) => ({
-            actorName: actors.get(str(row.actorId))?.name || "Admin",
+          restores: list(restores).map((row: any) => ({
+            actorName: str(row.actorName) || "Admin",
             itemTitle: str(row.itemTitle) || "Streak restored",
-            createdAt: iso(row.createdAt),
+            createdAt: str(row.createdAt) || null,
           })),
         },
       },
     });
-  } catch {
-    return NextResponse.json({ error: "Failed to load member dossier" }, { status: 500 });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to load member dossier");
   }
 }
