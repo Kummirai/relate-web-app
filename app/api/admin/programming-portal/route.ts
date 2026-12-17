@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
-import { ensureIndexes, requireAdmin } from "@/lib/community-auth";
+import { requireAdmin } from "@/lib/community-auth";
 import { createNotification } from "@/lib/inapp-notify";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 
 /**
  * Instructor approval for the Sprout Tweens programming portal.
@@ -9,42 +10,11 @@ import { createNotification } from "@/lib/inapp-notify";
  * Blueprint §4: students never tick their own milestones — an admin reviews
  * the capstone and approves each milestone here, which unlocks the next
  * curriculum pages on the student's portal.
+ *
+ * The roster, the milestone key rules and the XP total all live in Supabase
+ * (`portal_admin_list` / `portal_admin_approve`), so an approval and the number
+ * it is worth cannot disagree with what the student's own card shows.
  */
-
-const MILESTONE_XP = 50;
-const QUIZ_XP_PER_POINT = 25;
-const MASTER_BADGE_XP = 200;
-const MAX_ID = 64;
-
-type Row = {
-  userId: string;
-  name: string;
-  email: string;
-  milestones: string[];
-  approvedCount: number;
-  updatedAt: Date | string | null;
-};
-
-function milestoneKey(year: number, id: string) {
-  return `${year}:${id}`;
-}
-
-function readId(value: unknown): string | null {
-  const id = String(value ?? "").trim();
-  if (!id || id.length > MAX_ID) return null;
-  if (!/^[a-z0-9][a-z0-9_-]*$/i.test(id)) return null;
-  return id;
-}
-
-function computeXp(doc: any): number {
-  const milestoneCount = Object.keys(doc.milestones ?? {}).length;
-  let quizPoints = 0;
-  for (const record of Object.values(doc.quizzes ?? {}) as any[]) {
-    quizPoints += Math.min(Number(record?.score) || 0, 3) * QUIZ_XP_PER_POINT;
-  }
-  const badgeXp = doc.masterBadgeAwarded ? MASTER_BADGE_XP : 0;
-  return milestoneCount * MILESTONE_XP + quizPoints + badgeXp;
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -52,47 +22,13 @@ export async function GET(request: NextRequest) {
     if (!admin)
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const db = await getDb();
-    await ensureIndexes(db);
+    const data = await supabaseRpc<unknown[]>("portal_admin_list", {
+      p_limit: 500,
+    }, admin.id);
 
-    const docs = await db
-      .collection("programming_portal_progress")
-      .find({})
-      .sort({ updatedAt: -1 })
-      .limit(500)
-      .toArray();
-
-    const userIds = docs.map((d: any) => String(d.userId ?? "")).filter(Boolean);
-    const users: any[] = userIds.length
-      ? await db
-          .collection("user")
-          .find({ id: { $in: userIds } })
-          .project({ id: 1, name: 1, email: 1 })
-          .toArray()
-      : [];
-    const byId: Record<string, { name?: string; email?: string }> = {};
-    for (const u of users) byId[String(u.id)] = { name: u.name, email: u.email };
-
-    const data: Row[] = docs.map((doc: any) => {
-      const user = byId[String(doc.userId)] ?? {};
-      const milestones = Object.keys(doc.milestones ?? {});
-      return {
-        userId: String(doc.userId ?? ""),
-        name: user.name || "Unknown member",
-        email: user.email || "",
-        milestones,
-        approvedCount: milestones.length,
-        updatedAt: doc.updatedAt ?? null,
-      };
-    });
-
-    return NextResponse.json({ data });
+    return NextResponse.json({ data: Array.isArray(data) ? data : [] });
   } catch (e) {
-    console.error("GET /api/admin/programming-portal failed", e);
-    return NextResponse.json(
-      { error: "Failed to load portal progress" },
-      { status: 500 },
-    );
+    return rpcFailureResponse(e, "Failed to load portal progress");
   }
 }
 
@@ -103,71 +39,28 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = (await request.json().catch(() => ({}))) ?? {};
-    const userId = String(body.userId || "").trim();
-    if (!userId)
-      return NextResponse.json({ error: "userId is required." }, { status: 400 });
-
     const { year, id, approved } = body.milestone ?? {};
-    const yearNum = Number(year);
-    const milestoneId = readId(id);
-    if (![1, 2, 3, 4].includes(yearNum))
-      return NextResponse.json(
-        { error: "milestone.year must be 1, 2, 3 or 4." },
-        { status: 400 },
-      );
-    if (!milestoneId)
-      return NextResponse.json(
-        { error: "milestone.id is required." },
-        { status: 400 },
-      );
     if (typeof approved !== "boolean")
       return NextResponse.json(
         { error: "milestone.approved must be a boolean." },
         { status: 400 },
       );
 
-    const db = await getDb();
-    await ensureIndexes(db);
+    // Everything the approval means — the member key, the year and id bounds,
+    // the milestone map, the XP reprice — is decided in one place: Postgres.
+    // A value that is not a number reaches the RPC as null and is refused there.
+    const yearNum = Number(year);
+    const out = await supabaseRpc<Record<string, unknown>>("portal_admin_approve", {
+      p_user_id: String(body.userId ?? ""),
+      p_year: Number.isInteger(yearNum) ? yearNum : null,
+      p_id: String(id ?? ""),
+      p_approved: approved,
+    }, admin.id);
 
-    const existing =
-      (await db
-        .collection("programming_portal_progress")
-        .findOne({ userId })) ?? {};
-
-    const milestones: Record<string, true> = { ...(existing.milestones ?? {}) };
-    const key = milestoneKey(yearNum, milestoneId);
-    if (approved) milestones[key] = true;
-    else delete milestones[key];
-
-    const now = new Date();
-    const xp = computeXp({ ...existing, milestones });
-
-    await db.collection("programming_portal_progress").updateOne(
-      { userId },
-      {
-        $set: {
-          milestones,
-          xp,
-          updatedAt: now,
-          approvedBy: admin.id,
-          approvedByName: admin.name,
-          approvedAt: now,
-        },
-        $setOnInsert: {
-          createdAt: now,
-          quizzes: {},
-          masterBadgeAwarded: false,
-          masterBadgeAwardedAt: null,
-          streakCurrent: 0,
-          streakLongest: 0,
-          streakLastActiveDate: null,
-        },
-      },
-      { upsert: true },
-    );
-
-    if (approved) {
-      await createNotification(db, userId, {
+    const milestoneId = String(id ?? "").trim();
+    if (approved && milestoneId) {
+      const db = await getDb();
+      await createNotification(db, String(body.userId ?? "").trim(), {
         type: "portal_milestone",
         title: "Milestone approved",
         body: `Your instructor approved ${milestoneId} (Year ${yearNum}).`,
@@ -175,19 +68,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({
-      data: {
-        userId,
-        milestones: Object.keys(milestones),
-        approvedCount: Object.keys(milestones).length,
-        xp,
-      },
-    });
+    return NextResponse.json({ data: out ?? {} });
   } catch (e) {
-    console.error("POST /api/admin/programming-portal failed", e);
-    return NextResponse.json(
-      { error: "Failed to save milestone approval" },
-      { status: 500 },
-    );
+    return rpcFailureResponse(e, "Failed to save milestone approval");
   }
 }
