@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
 import { resolveSession } from "@/lib/community-auth";
 import { withCpuTiming } from "@/lib/api-timing";
 import { runScheduledReminders } from "@/lib/scheduled-notifications";
@@ -7,7 +6,7 @@ import { runScheduledReminders } from "@/lib/scheduled-notifications";
 async function handlePost(request: NextRequest) {
   try {
     const user = await resolveSession(request);
-    if (!user || !ObjectId.isValid(user.id)) {
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

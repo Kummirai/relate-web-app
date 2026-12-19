@@ -1,11 +1,21 @@
-import { getDb } from "./mongodb";
 import {
   getWebPushSubscriptionsByUserIds,
   sendWebPushToSubscriptions,
   type WebPushSubscription,
 } from "./push";
+import { supabaseRpc } from "./supabase-rpc";
 
 type SunMinutes = { sunrise: number; noon: number; sunset: number };
+
+type ReminderPrefs = {
+  userId: string;
+  tzOffset: number | null;
+  lat: number | null;
+  lng: number | null;
+  advanceMinutes: number | null;
+  disabled: unknown;
+  votdEnabled: boolean | null;
+};
 
 type ScheduledEvent = {
   type: string;
@@ -296,66 +306,31 @@ type ClaimEntry = {
 };
 
 type PendingScheduledSend = ClaimEntry & {
-  claimIndex: number;
   subscriptions: WebPushSubscription[];
 };
 
 const CLAIM_BATCH_SIZE = 250;
 
-function addUpsertedIndexes(result: any, offset: number, claimed: Set<number>) {
-  const ids =
-    result?.result?.result?.upsertedIds ??
-    result?.result?.upsertedIds ??
-    result?.upsertedIds ??
-    {};
-  if (Array.isArray(ids)) {
-    for (let index = 0; index < ids.length; index++) {
-      if (ids[index]) claimed.add(offset + index);
-    }
-    return;
-  }
-  for (const index of Object.keys(ids)) {
-    const parsed = Number(index);
-    if (Number.isInteger(parsed) && parsed >= 0 && ids[index]) {
-      claimed.add(offset + parsed);
-    }
-  }
+function claimKey(userId: string, dayKey: string, event: ScheduledEvent): string {
+  return `${userId}:${dayKey}:${event.type}:${event.eventKey}`;
 }
 
-async function claimEvents(db: any, entries: ClaimEntry[]): Promise<Set<number>> {
-  const claimed = new Set<number>();
+async function claimEvents(entries: ClaimEntry[]): Promise<Set<string>> {
+  const claimed = new Set<string>();
   for (let start = 0; start < entries.length; start += CLAIM_BATCH_SIZE) {
     const batch = entries.slice(start, start + CLAIM_BATCH_SIZE);
-    const ops = batch.map(({ userId, dayKey, event }) => {
-      const key = `${userId}:${dayKey}:${event.type}:${event.eventKey}`;
-      return {
-        updateOne: {
-          filter: { _id: key },
-          update: {
-            $setOnInsert: {
-              userId,
-              key,
-              day: dayKey,
-              type: event.type,
-              eventKey: event.eventKey,
-              createdAt: new Date(),
-            },
-          },
-          upsert: true,
-        },
-      };
-    });
-    try {
-      const result = await db
-        .collection("scheduled_push_sent")
-        .bulkWrite(ops, { ordered: false });
-      addUpsertedIndexes(result, start, claimed);
-    } catch (error: any) {
-      const writeErrors = error?.writeErrors ?? error?.result?.writeErrors ?? [];
-      if (!writeErrors.length || writeErrors.some((item: any) => item?.code !== 11000)) {
-        throw error;
+    const payload = batch.map(({ userId, dayKey, event }) => ({
+      key: claimKey(userId, dayKey, event),
+      user_id: userId,
+      day: dayKey,
+      type: event.type,
+      event_key: event.eventKey,
+    }));
+    const keys = await supabaseRpc<unknown>("scheduled_push_claim", { p_entries: payload });
+    if (Array.isArray(keys)) {
+      for (const key of keys) {
+        if (typeof key === "string") claimed.add(key);
       }
-      addUpsertedIndexes(error, start, claimed);
     }
   }
   return claimed;
@@ -365,74 +340,52 @@ export async function runScheduledReminders(
   now: Date = new Date(),
   options: ScheduledReminderRunOptions = {},
 ): Promise<ScheduledReminderResult> {
-  const db = await getDb();
-  const userIdsFilter = options.userIds?.length ? { userId: { $in: options.userIds } } : {};
+  const userIdsFilter = options.userIds?.length ? options.userIds : null;
   const useCursor = !options.userIds?.length;
-  const baseFilter: Record<string, unknown> = {
-    enabled: { $ne: false },
-    ...userIdsFilter,
-  };
-  const progressId = "scheduled-reminders:cursor";
-  let cursorFilter: Record<string, unknown> = {};
+  const progressKey = "scheduled-reminders:cursor";
+  let cursor = "";
   if (useCursor) {
-    const progress = await db.collection("cron_progress").findOne({ _id: progressId });
-    if (progress?.cursor) cursorFilter = { _id: { $gt: progress.cursor } };
+    const progress = await supabaseRpc<{ cursor?: string | null } | null>(
+      "cron_progress_get",
+      { p_key: progressKey },
+    );
+    if (progress?.cursor) cursor = String(progress.cursor);
   }
 
-  let prefsDocs = await db
-    .collection("user_prayer_preferences")
-    .find({ ...baseFilter, ...cursorFilter })
-    .sort({ _id: 1 })
-    .limit(MAX_USERS_PER_RUN)
-    .project({
-      userId: 1,
-      tzOffset: 1,
-      lat: 1,
-      lng: 1,
-      advanceMinutes: 1,
-      disabled: 1,
-      votdEnabled: 1,
-    })
-    .toArray();
-  if (useCursor && !prefsDocs.length && Object.keys(cursorFilter).length) {
-    prefsDocs = await db
-      .collection("user_prayer_preferences")
-      .find(baseFilter)
-      .sort({ _id: 1 })
-      .limit(MAX_USERS_PER_RUN)
-      .project({
-        userId: 1,
-        tzOffset: 1,
-        lat: 1,
-        lng: 1,
-        advanceMinutes: 1,
-        disabled: 1,
-        votdEnabled: 1,
-      })
-      .toArray();
+  const fetchPage = async (after: string) => {
+    const out = await supabaseRpc<{ rows?: ReminderPrefs[]; total?: number } | null>(
+      "scheduled_reminder_users",
+      {
+        p_after: after,
+        p_limit: MAX_USERS_PER_RUN,
+        p_user_ids: userIdsFilter,
+      },
+    );
+    return {
+      rows: Array.isArray(out?.rows) ? out!.rows : [],
+      total: Number(out?.total) || 0,
+    };
+  };
+
+  let page = await fetchPage(cursor);
+  let userDocs = page.rows;
+  const totalEligible = page.total;
+  if (useCursor && !userDocs.length && cursor) {
+    page = await fetchPage("");
+    userDocs = page.rows;
   }
 
-  const userDocs = prefsDocs;
-  const totalEligible = await db
-    .collection("user_prayer_preferences")
-    .countDocuments(baseFilter);
   const skippedUsers = Math.max(0, totalEligible - userDocs.length);
   if (useCursor && userDocs.length) {
-    await db.collection("cron_progress").updateOne(
-      { _id: progressId },
-      {
-        $set: {
-          cursor: userDocs[userDocs.length - 1]._id,
-          updatedAt: new Date(),
-        },
-      },
-      { upsert: true },
-    );
+    await supabaseRpc("cron_progress_set", {
+      p_key: progressKey,
+      p_patch: { cursor: userDocs[userDocs.length - 1].userId },
+    });
   }
 
-  const userIds = [...new Set<string>(userDocs.map((doc: any) => text(doc?.userId)).filter(Boolean))];
+  const userIds = [...new Set<string>(userDocs.map((doc) => text(doc?.userId)).filter(Boolean))];
   const subscriptionsByUser = userIds.length
-    ? await getWebPushSubscriptionsByUserIds(db, userIds)
+    ? await getWebPushSubscriptionsByUserIds(null, userIds)
     : new Map<string, WebPushSubscription[]>();
 
   const lookbackMs = Math.min(
@@ -451,11 +404,11 @@ export async function runScheduledReminders(
   const pendingSends: PendingScheduledSend[] = [];
 
   for (const doc of userDocs) {
-    const userId = text((doc as any)?.userId);
+    const userId = text(doc.userId);
     const subscriptions = subscriptionsByUser.get(userId) || [];
     if (!userId || !subscriptions.length) continue;
 
-    const prefs = doc as Record<string, any>;
+    const prefs = doc;
     const tzOffset = integerIn(prefs.tzOffset, -120, -840, 840);
     const lat = numberIn(prefs.lat, -25.7, -90, 90);
     const lng = numberIn(prefs.lng, 28.2, -180, 180);
@@ -530,15 +483,14 @@ export async function runScheduledReminders(
 
     for (const event of readyEvents) {
       due++;
-      const claimIndex = claimEntries.length;
       claimEntries.push({ userId, dayKey: event.dayKey, event });
-      pendingSends.push({ claimIndex, userId, dayKey: event.dayKey, event, subscriptions });
+      pendingSends.push({ userId, dayKey: event.dayKey, event, subscriptions });
     }
   }
 
-  const claimedIndexes = await claimEvents(db, claimEntries);
+  const claimedKeys = await claimEvents(claimEntries);
   for (const pending of pendingSends) {
-    if (!claimedIndexes.has(pending.claimIndex)) {
+    if (!claimedKeys.has(claimKey(pending.userId, pending.dayKey, pending.event))) {
       skipped++;
       continue;
     }

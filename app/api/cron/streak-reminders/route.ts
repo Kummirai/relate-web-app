@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/mongodb";
 import {
   getPushTokensByUserIds,
   sendPushMessages,
@@ -70,26 +69,22 @@ async function handleGet(request: NextRequest) {
   }
 
   try {
-    const db = await getDb();
     const today = dayKey(new Date());
     const force = hasSecret && request.nextUrl.searchParams.get("force") === "1";
+    const runKey = `streak-reminders:${today}`;
     const progressId = `streak-reminders:${today}`;
     let cursor = "";
 
     if (force) {
-      await db.collection("cron_progress").deleteOne({ _id: progressId });
+      await supabaseRpc("cron_release", { p_key: runKey });
+      await supabaseRpc("cron_progress_clear", { p_key: progressId });
     } else {
-      const claim = await db
-        .collection("cron_runs")
-        .updateOne(
-          { _id: `streak-reminders:${today}` },
-          { $setOnInsert: { createdAt: new Date() } },
-          { upsert: true },
+      const claimed = await supabaseRpc<boolean>("cron_claim", { p_key: runKey });
+      if (!claimed) {
+        const progress = await supabaseRpc<{ done?: boolean; cursor?: string | null } | null>(
+          "cron_progress_get",
+          { p_key: progressId },
         );
-      if (!claim.upsertedCount) {
-        const progress = await db
-          .collection("cron_progress")
-          .findOne({ _id: progressId });
         if (!progress || progress.done) {
           return NextResponse.json({ skipped: "already ran today", day: today });
         }
@@ -115,7 +110,7 @@ async function handleGet(request: NextRequest) {
         ...new Set(rows.map((row) => String(row?.userId || "")).filter(Boolean)),
       ] as string[];
       const tokensByUser = streakUserIds.length
-        ? await getPushTokensByUserIds(db, streakUserIds)
+        ? await getPushTokensByUserIds(null, streakUserIds)
         : new Map<string, string[]>();
       const messages: PushMessage[] = [];
 
@@ -142,27 +137,17 @@ async function handleGet(request: NextRequest) {
 
       await sendPushMessages(messages);
       sent += messages.length;
-      await db.collection("cron_progress").updateOne(
-        { _id: progressId },
-        { $set: { day: today, cursor, updatedAt: new Date() } },
-        { upsert: true },
-      );
+      await supabaseRpc("cron_progress_set", {
+        p_key: progressId,
+        p_patch: { day: today, phase: "streak", cursor },
+      });
       if (rows.length < PAGE_SIZE) break;
     }
 
-    await db.collection("cron_progress").updateOne(
-      { _id: progressId },
-      {
-        $set: {
-          day: today,
-          cursor: null,
-          done: true,
-          updatedAt: new Date(),
-          completedAt: new Date(),
-        },
-      },
-      { upsert: true },
-    );
+    await supabaseRpc("cron_progress_set", {
+      p_key: progressId,
+      p_patch: { day: today, phase: "done", cursor: null, done: true },
+    });
 
     return NextResponse.json({
       day: today,

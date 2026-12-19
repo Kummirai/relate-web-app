@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getDb } from "@/lib/mongodb";
 import {
   createNotifications,
   type InAppNotificationEntry,
@@ -10,12 +9,25 @@ import {
   sendPushMessages,
   type PushMessage,
 } from "@/lib/push";
-import { ONBOARDING_COLLECTION, getApproverId } from "@/lib/onboarding-induction";
 import { withCpuTiming } from "@/lib/api-timing";
+import { supabaseRpc } from "@/lib/supabase-rpc";
 
 const TIME_ZONE = "Africa/Lusaka";
-/** Records the assignee still has to act on. "pending" means it is already with the approver. */
-const OUTSTANDING_STATUSES = ["assigned", "retake", "rejected"];
+
+type AssigneeRow = {
+  id: string;
+  userId: string;
+  status: string;
+  dueDate: string | null;
+};
+
+type ApproverRow = {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  submittedAt: string | null;
+};
 
 function dayKey(date: Date) {
   // en-CA formats as YYYY-MM-DD.
@@ -83,58 +95,47 @@ async function handleGet(request: NextRequest) {
   }
 
   try {
-    const db = await getDb();
     const today = dayKey(new Date());
-    const startOfTodayUtc = new Date(`${today}T00:00:00+02:00`);
+    const startOfTodayUtc = new Date(`${today}T00:00:00+02:00`).toISOString();
     const force = hasSecret && request.nextUrl.searchParams.get("force") === "1";
-
+    const runKey = `onboarding-reminders:${today}`;
     const progressId = `onboarding-reminders:${today}`;
     const PAGE_SIZE = 200;
     let phase: "assignees" | "approvers" = "assignees";
-    let cursor: unknown = null;
+    let cursor = "";
     let records = 0;
     let pendingReview = 0;
     const messages: PushMessage[] = [];
 
     if (force) {
-      await db.collection("cron_progress").deleteOne({ _id: progressId });
+      await supabaseRpc("cron_release", { p_key: runKey });
+      await supabaseRpc("cron_progress_clear", { p_key: progressId });
     } else {
-      const claim = await db
-        .collection("cron_runs")
-        .updateOne(
-          { _id: `onboarding-reminders:${today}` },
-          { $setOnInsert: { createdAt: new Date() } },
-          { upsert: true },
-        );
-      if (!claim.upsertedCount) {
-        const progress = await db
-          .collection("cron_progress")
-          .findOne({ _id: progressId });
+      const claimed = await supabaseRpc<boolean>("cron_claim", { p_key: runKey });
+      if (!claimed) {
+        const progress = await supabaseRpc<{
+          phase?: string | null;
+          cursor?: string | null;
+          done?: boolean;
+        } | null>("cron_progress_get", { p_key: progressId });
         if (!progress || progress.done) {
           return NextResponse.json({ skipped: "already ran today", day: today });
         }
         phase = progress.phase === "approvers" ? "approvers" : "assignees";
-        cursor = progress.cursor ?? null;
+        cursor = typeof progress.cursor === "string" ? progress.cursor : "";
       }
     }
 
     if (phase === "assignees") {
       while (true) {
-        const docs = await db
-          .collection(ONBOARDING_COLLECTION)
-          .find(
-            {
-              status: { $in: OUTSTANDING_STATUSES },
-              dueDate: { $type: "date" },
-              ...(cursor ? { _id: { $gt: cursor } } : {}),
-            },
-            { projection: { userId: 1, status: 1, dueDate: 1 } },
-          )
-          .sort({ _id: 1 })
-          .limit(PAGE_SIZE)
-          .toArray();
+        const batch = await supabaseRpc<AssigneeRow[]>("onboarding_reminder_batch", {
+          p_phase: "assignees",
+          p_after: cursor,
+          p_limit: PAGE_SIZE,
+        });
+        const docs = Array.isArray(batch) ? batch : [];
         if (!docs.length) break;
-        cursor = docs[docs.length - 1]._id;
+        cursor = String(docs[docs.length - 1]?.id || "");
 
         const userIds = [
           ...new Set(
@@ -142,14 +143,15 @@ async function handleGet(request: NextRequest) {
           ),
         ] as string[];
         const tokensByUser = userIds.length
-          ? await getPushTokensByUserIds(db, userIds)
+          ? await getPushTokensByUserIds(null, userIds)
           : new Map<string, string[]>();
 
         const notifications: InAppNotificationEntry[] = [];
         for (const doc of docs) {
           const userId = String(doc.userId || "");
           if (!userId) continue;
-          const dueKey = dayKey(new Date(doc.dueDate));
+          const dueKey = String(doc.dueDate || "").slice(0, 10);
+          if (!dueKey) continue;
           const status = String(doc.status || "assigned");
           const { title, body } = buildReminder(
             status,
@@ -159,7 +161,7 @@ async function handleGet(request: NextRequest) {
           const data = {
             route: "/onboarding-induction",
             action: "form",
-            submissionId: String(doc._id),
+            submissionId: String(doc.id),
             status,
             dueDate: dueKey,
             onboardingReminder: true,
@@ -176,69 +178,44 @@ async function handleGet(request: NextRequest) {
             messages.push({ to, title, body, data });
           }
         }
-        await createNotifications(db, notifications);
+        await createNotifications(null, notifications);
         records += docs.length;
-        await db.collection("cron_progress").updateOne(
-          { _id: progressId },
-          {
-            $set: {
-              day: today,
-              phase: "assignees",
-              cursor,
-              updatedAt: new Date(),
-            },
-          },
-          { upsert: true },
-        );
+        await supabaseRpc("cron_progress_set", {
+          p_key: progressId,
+          p_patch: { day: today, phase: "assignees", cursor },
+        });
         if (docs.length < PAGE_SIZE) break;
       }
       phase = "approvers";
-      cursor = null;
-      await db.collection("cron_progress").updateOne(
-        { _id: progressId },
-        {
-          $set: {
-            day: today,
-            phase: "approvers",
-            cursor: null,
-            updatedAt: new Date(),
-          },
-        },
-        { upsert: true },
-      );
+      cursor = "";
+      await supabaseRpc("cron_progress_set", {
+        p_key: progressId,
+        p_patch: { day: today, phase: "approvers", cursor: null },
+      });
     }
 
     if (phase === "approvers") {
-      const approverId = await getApproverId(db);
+      const approverId = await supabaseRpc<string | null>("onb_approver_id");
       if (approverId) {
-        const approverTokens = [...new Set(await getUserPushTokens(db, approverId))];
+        const approverTokens = [...new Set(await getUserPushTokens(null, approverId))];
         while (true) {
-          const pending = await db
-            .collection(ONBOARDING_COLLECTION)
-            .find(
-              {
-                status: "pending",
-                submittedAt: { $type: "date", $lt: startOfTodayUtc },
-                ...(cursor ? { _id: { $gt: cursor } } : {}),
-              },
-              {
-                projection: {
-                  userId: 1,
-                  userName: 1,
-                  userEmail: 1,
-                  submittedAt: 1,
-                },
-              },
-            )
-            .sort({ _id: 1 })
-            .limit(PAGE_SIZE)
-            .toArray();
+          const batch = await supabaseRpc<ApproverRow[]>("onboarding_reminder_batch", {
+            p_phase: "approvers",
+            p_after: cursor,
+            p_before: startOfTodayUtc,
+            p_limit: PAGE_SIZE,
+          });
+          const pending = Array.isArray(batch) ? batch : [];
           if (!pending.length) break;
-          cursor = pending[pending.length - 1]._id;
+          cursor = String(pending[pending.length - 1]?.id || "");
 
           const notifications: InAppNotificationEntry[] = [];
           for (const doc of pending) {
-            const waiting = daysBetween(dayKey(new Date(doc.submittedAt)), today);
+            const submittedAt = new Date(String(doc.submittedAt || ""));
+            const submittedKey = Number.isNaN(submittedAt.getTime())
+              ? today
+              : dayKey(submittedAt);
+            const waiting = daysBetween(submittedKey, today);
             if (waiting < 1) continue;
             pendingReview++;
             const who = String(doc.userName || doc.userEmail || "An admin");
@@ -249,7 +226,7 @@ async function handleGet(request: NextRequest) {
             const data = {
               route: "/onboarding-induction",
               action: "review",
-              submissionId: String(doc._id),
+              submissionId: String(doc.id),
               status: "pending",
               reviewReminder: true,
             };
@@ -264,39 +241,21 @@ async function handleGet(request: NextRequest) {
               messages.push({ to, title, body, data });
             }
           }
-          await createNotifications(db, notifications);
-          await db.collection("cron_progress").updateOne(
-            { _id: progressId },
-            {
-              $set: {
-                day: today,
-                phase: "approvers",
-                cursor,
-                updatedAt: new Date(),
-              },
-            },
-            { upsert: true },
-          );
+          await createNotifications(null, notifications);
+          await supabaseRpc("cron_progress_set", {
+            p_key: progressId,
+            p_patch: { day: today, phase: "approvers", cursor },
+          });
           if (pending.length < PAGE_SIZE) break;
         }
       }
     }
 
     await sendPushMessages(messages);
-    await db.collection("cron_progress").updateOne(
-      { _id: progressId },
-      {
-        $set: {
-          day: today,
-          phase: "done",
-          cursor: null,
-          done: true,
-          updatedAt: new Date(),
-          completedAt: new Date(),
-        },
-      },
-      { upsert: true },
-    );
+    await supabaseRpc("cron_progress_set", {
+      p_key: progressId,
+      p_patch: { day: today, phase: "done", cursor: null, done: true },
+    });
 
     return NextResponse.json({
       day: today,
