@@ -1,17 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
-import { resolveSession, resolveUser } from "@/lib/community-auth";
+import { resolveMember, resolveSession } from "@/lib/community-auth";
 import { getAdminPushTokens, sendPushNotifications } from "@/lib/push";
 import { notifyAdmins } from "@/lib/inapp-notify";
 
 async function requireAdmin(request: NextRequest) {
-  const userId = await resolveUser(request);
-  if (!userId || !ObjectId.isValid(userId)) return null;
-  const db = await getDb();
-  const user = await db.collection("user").findOne({ _id: new ObjectId(userId) });
-  if (!user || user.role !== "admin") return null;
-  return userId;
+  const member = await resolveMember(request);
+  if (!member || member.role !== "admin") return null;
+  return member.id;
 }
 
 export async function GET(request: NextRequest) {

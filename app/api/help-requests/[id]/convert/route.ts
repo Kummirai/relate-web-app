@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
-import { resolveSession } from "@/lib/community-auth";
+import { resolveMember } from "@/lib/community-auth";
 import { ensureFamilyRecordIndexes } from "@/lib/models";
 import { getUserPushTokens, sendPushNotifications } from "@/lib/push";
 import { createNotification } from "@/lib/inapp-notify";
@@ -22,17 +22,14 @@ export async function POST(
       return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
     }
 
-    const user = await resolveSession(request);
-    if (!user || !ObjectId.isValid(user.id)) {
+    const user = await resolveMember(request);
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const db = await getDb();
     await ensureFamilyRecordIndexes();
-    const adminRecord = await db
-      .collection("user")
-      .findOne({ _id: new ObjectId(user.id) });
-    if (adminRecord?.role !== "admin") {
+    if (user.role !== "admin") {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

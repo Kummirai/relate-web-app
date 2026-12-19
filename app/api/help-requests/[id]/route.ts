@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
-import { resolveSession } from "@/lib/community-auth";
+import { resolveMember } from "@/lib/community-auth";
 import { getUserPushTokens, sendPushNotifications } from "@/lib/push";
 import { createNotification } from "@/lib/inapp-notify";
 
@@ -41,11 +41,9 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 async function getActor(request: NextRequest) {
-  const user = await resolveSession(request);
-  if (!user || !ObjectId.isValid(user.id)) return null;
-  const db = await getDb();
-  const record = await db.collection("user").findOne({ _id: new ObjectId(user.id) });
-  return { id: user.id, name: user.name, role: record?.role === "admin" ? "admin" : "user" };
+  const member = await resolveMember(request);
+  if (!member) return null;
+  return { id: member.id, name: member.name, role: member.role === "admin" ? "admin" : "user" };
 }
 
 export async function GET(

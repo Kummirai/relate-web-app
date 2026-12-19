@@ -1,24 +1,41 @@
 import { NextRequest } from "next/server";
 import { ObjectId } from "mongodb";
 import { auth } from "./auth";
-import { getDb } from "./mongodb";
 
 export type ResolvedUser = { id: string; name: string | null };
 
-const sessionByRequest = new WeakMap<NextRequest, Promise<any>>();
+/** A member as public.profiles knows them — the only role authority. */
+export type MemberRecord = {
+  /** Supabase auth uid. */
+  uid: string;
+  /** MongoDB user id, for the records and routes that have not moved yet. */
+  legacyId: string | null;
+  /** The member key both stores and every RPC understands. */
+  id: string;
+  name: string | null;
+  email: string;
+  image: string | null;
+  role: string;
+};
 
 const SUPABASE_URL = (
+  process.env.SUPABASE_URL ||
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
   process.env.EXPO_PUBLIC_SUPABASE_URL ||
   ""
 ).replace(/\/$/, "");
 const SUPABASE_PUBLISHABLE_KEY =
+  process.env.SUPABASE_PUBLISHABLE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   process.env.EXPO_PUBLIC_SUPABASE_KEY ||
+  process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ||
   "";
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const SUPABASE_SERVICE_ROLE_KEY =
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || "";
+
+const memberByRequest = new WeakMap<NextRequest, Promise<MemberRecord | null>>();
 
 function bearerToken(request: NextRequest): string | null {
   const value = request.headers.get("authorization") || "";
@@ -26,19 +43,17 @@ function bearerToken(request: NextRequest): string | null {
   return match?.[1]?.trim() || null;
 }
 
-async function supabaseProfile(authId: string, token: string): Promise<any | null> {
-  if (!SUPABASE_URL) return null;
-  const key = SUPABASE_SERVICE_ROLE_KEY || SUPABASE_PUBLISHABLE_KEY;
-  if (!key) return null;
+async function profileRow(column: "id" | "legacy_id", value: string): Promise<any | null> {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !value) return null;
   try {
     const url = new URL(`${SUPABASE_URL}/rest/v1/profiles`);
-    url.searchParams.set("select", "id,legacy_id,email,name");
-    url.searchParams.set("id", `eq.${authId}`);
+    url.searchParams.set("select", "id,legacy_id,name,full_name,email,image,role");
+    url.searchParams.set(column, `eq.${value}`);
     url.searchParams.set("limit", "1");
     const res = await fetch(url.toString(), {
       headers: {
-        apikey: key,
-        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY ? key : token}`,
+        apikey: SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
         Accept: "application/json",
       },
       cache: "no-store",
@@ -51,19 +66,37 @@ async function supabaseProfile(authId: string, token: string): Promise<any | nul
   }
 }
 
-async function supabaseUserId(db: any, authId: string, token: string, email: string): Promise<string> {
-  const profile = await supabaseProfile(authId, token);
-  const legacyId = profile?.legacy_id || authId;
-  const byId = await findUserById(db, legacyId);
-  if (byId) return String(byId.id || byId._id || legacyId);
-  if (email) {
-    const byEmail = await db.collection("user").findOne({ email: email.toLowerCase() });
-    if (byEmail) return String(byEmail.id || byEmail._id || legacyId);
-  }
-  return legacyId;
+function toMember(row: any): MemberRecord {
+  const uid = String(row.id ?? "");
+  const legacyId = String(row.legacy_id ?? "").trim();
+  // legacy_id is the MongoDB id for imported accounts and the uuid for anyone who
+  // signed up afterwards, so preferring it addresses both the ported RPCs and the
+  // routes that still query MongoDB.
+  return {
+    uid,
+    legacyId: legacyId && legacyId !== uid ? legacyId : null,
+    id: legacyId || uid,
+    name: row.name || row.full_name || null,
+    email: String(row.email ?? ""),
+    image: row.image ?? null,
+    role: String(row.role ?? "user"),
+  };
 }
 
-async function supabaseSession(request: NextRequest): Promise<any | null> {
+/** Shapes a member like a user document for the routes that read one. */
+export function memberDoc(member: MemberRecord): any {
+  return {
+    _id: ObjectId.isValid(member.id) ? new ObjectId(member.id) : member.id,
+    id: member.id,
+    name: member.name || member.email.split("@")[0] || "Member",
+    email: member.email,
+    image: member.image,
+    role: member.role,
+  };
+}
+
+/** The request's Supabase access token, resolved against the member table. */
+async function bearerMember(request: NextRequest): Promise<MemberRecord | null> {
   const token = bearerToken(request);
   if (!token || !SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return null;
   try {
@@ -78,69 +111,93 @@ async function supabaseSession(request: NextRequest): Promise<any | null> {
     if (!res.ok) return null;
     const user: any = await res.json();
     if (!user?.id) return null;
-    const db = await getDb();
-    const id = await supabaseUserId(db, user.id, token, String(user.email || ""));
-    const name =
-      user.user_metadata?.full_name ||
-      user.user_metadata?.name ||
-      user.email?.split("@")?.[0] ||
-      "Member";
-    return { user: { id, name } };
+    const row = await profileRow("id", String(user.id));
+    if (row) return toMember(row);
+    // GoTrue knows them but the member table does not: an account predating the
+    // signup trigger. They act as a member, never as an admin.
+    return {
+      uid: String(user.id),
+      legacyId: null,
+      id: String(user.id),
+      name: user.user_metadata?.full_name || user.user_metadata?.name || null,
+      email: String(user.email ?? ""),
+      image: null,
+      role: "user",
+    };
   } catch {
     return null;
   }
 }
 
-function getSession(request: NextRequest): Promise<any> {
-  const pending = sessionByRequest.get(request);
+/**
+ * relateworld.org still signs in through a better-auth cookie. The cookie only
+ * ever names the member; the role still comes from the member table, so a legacy
+ * session cannot outrank a Supabase one.
+ */
+async function cookieMember(request: NextRequest): Promise<MemberRecord | null> {
+  if (bearerToken(request)) return null;
+  try {
+    const session = await auth.api.getSession({ headers: request.headers });
+    const userId = String(session?.user?.id ?? "");
+    if (!userId) return null;
+    const row =
+      (await profileRow("legacy_id", userId)) ?? (await profileRow("id", userId));
+    if (row) return toMember(row);
+    return {
+      uid: "",
+      legacyId: null,
+      id: userId,
+      name: session.user.name ?? null,
+      email: String(session.user.email ?? ""),
+      image: null,
+      role: "user",
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Resolves the caller once per request: Supabase bearer first, then the legacy cookie. */
+export function resolveMember(request: NextRequest): Promise<MemberRecord | null> {
+  const pending = memberByRequest.get(request);
   if (pending) return pending;
-  const next = (async () => {
-    try {
-      const session = await auth.api.getSession({ headers: request.headers });
-      if (session?.user) return session;
-    } catch {}
-    return supabaseSession(request);
-  })().catch((err) => {
-    sessionByRequest.delete(request);
-    throw err;
-  });
-  sessionByRequest.set(request, next);
+  const next = (async () =>
+    (await bearerMember(request)) ?? (await cookieMember(request)))().catch(() => null);
+  memberByRequest.set(request, next);
   return next;
 }
 
 export async function resolveUser(request: NextRequest): Promise<string | null> {
-  try {
-    const session = await getSession(request);
-    if (!session?.user) return null;
-    return session.user.id;
-  } catch {
-    return null;
-  }
+  return (await resolveMember(request))?.id ?? null;
 }
 
-/** Finds a user doc by better-auth `id` field (falling back to `_id`). */
+/**
+ * Finds a member by either id form. The document keeps whatever MongoDB still
+ * holds for the account, but the role always comes from the member table.
+ */
 export async function findUserById(db: any, id: string): Promise<any | null> {
   if (!id) return null;
-  const byId = await db.collection("user").findOne({ id });
-  if (byId) return byId;
-  if (ObjectId.isValid(id)) {
-    return db.collection("user").findOne({ _id: new ObjectId(id) });
-  }
-  return null;
+  const fromMongo = async () => {
+    const byId = await db.collection("user").findOne({ id });
+    if (byId) return byId;
+    if (ObjectId.isValid(id)) {
+      return db.collection("user").findOne({ _id: new ObjectId(id) });
+    }
+    return null;
+  };
+  const row =
+    (await profileRow("legacy_id", id)) ?? (await profileRow("id", id));
+  if (!row) return fromMongo();
+  const member = toMember(row);
+  const doc = await fromMongo().catch(() => null);
+  return { ...memberDoc(member), ...(doc ?? {}), id: member.id, role: member.role };
 }
 
-/** Resolves the session and returns the user only when their role is "admin". */
+/** Resolves the member and returns them only when the member table says "admin". */
 export async function requireAdmin(request: NextRequest): Promise<ResolvedUser | null> {
-  try {
-    const session = await getSession(request);
-    if (!session?.user) return null;
-    const db = await getDb();
-    const user = await findUserById(db, session.user.id);
-    if (!user || user.role !== "admin") return null;
-    return { id: session.user.id, name: session.user.name || null };
-  } catch {
-    return null;
-  }
+  const member = await resolveMember(request);
+  if (!member || member.role !== "admin") return null;
+  return { id: member.id, name: member.name };
 }
 
 /**
@@ -151,45 +208,32 @@ export async function resolveAdminOrOwner(
   request: NextRequest,
   item: { userId?: string | null; author?: string | null } | null,
 ): Promise<"admin" | "owner" | null> {
-  const session = await resolveSession(request);
-  if (!session) return null;
-  if (await requireAdmin(request)) return "admin";
+  const member = await resolveMember(request);
+  if (!member) return null;
+  if (member.role === "admin") return "admin";
   if (item) {
     const isOwner =
-      item.userId === session.id ||
-      (!item.userId && !!session.name && item.author === session.name);
+      item.userId === member.id ||
+      (!item.userId && !!member.name && item.author === member.name);
     if (isOwner) return "owner";
   }
   return null;
 }
 
 /**
- * Resolves the session and returns the full user doc only when they are
- * allowed to create community groups — admins only (the old facilitator
- * role gate was retired).
+ * Returns the requester as a user document, but only when they are allowed to
+ * create community groups — admins only (the old facilitator role gate was
+ * retired).
  */
 export async function requireGroupCreator(request: NextRequest): Promise<any | null> {
-  try {
-    const session = await getSession(request);
-    if (!session?.user) return null;
-    const db = await getDb();
-    const user = await findUserById(db, session.user.id);
-    if (!user) return null;
-    if (user.role === "admin") return user;
-    return null;
-  } catch {
-    return null;
-  }
+  const member = await resolveMember(request);
+  if (!member || member.role !== "admin") return null;
+  return memberDoc(member);
 }
 
 export async function resolveSession(request: NextRequest): Promise<ResolvedUser | null> {
-  try {
-    const session = await getSession(request);
-    if (!session?.user) return null;
-    return { id: session.user.id, name: session.user.name || null };
-  } catch {
-    return null;
-  }
+  const member = await resolveMember(request);
+  return member ? { id: member.id, name: member.name } : null;
 }
 
 export type ParticipantUser = { id: string; name: string; email: string; image: string | null };

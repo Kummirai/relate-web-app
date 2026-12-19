@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
-import { resolveSession } from "@/lib/community-auth";
+import { resolveMember } from "@/lib/community-auth";
 import { getUserPushTokens, sendPushNotifications } from "@/lib/push";
 import { createNotification } from "@/lib/inapp-notify";
 
@@ -15,16 +15,13 @@ export async function POST(
       return NextResponse.json({ error: "Invalid ID format" }, { status: 400 });
     }
 
-    const actor = await resolveSession(request);
-    if (!actor || !ObjectId.isValid(actor.id)) {
+    const actor = await resolveMember(request);
+    if (!actor) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const db = await getDb();
-    const userRecord = await db
-      .collection("user")
-      .findOne({ _id: new ObjectId(actor.id) });
-    if (userRecord?.role !== "admin") {
+    if (actor.role !== "admin") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
