@@ -218,10 +218,11 @@ export async function GET(request: NextRequest) {
         .toArray(),
       db.collection("school_grants").countDocuments({ userId: id }),
       supabaseRpc<any>("streak_admin_stats", { p_user_id: id }, admin.id),
-      db
-        .collection("push_tokens")
-        .find({ userId: id }, { projection: { platform: 1, updatedAt: 1 } })
-        .toArray(),
+      supabaseRpc<any[]>(
+        "push_recipients",
+        { p_scope: "ids", p_user_ids: [id] },
+        admin.id,
+      ),
       db.collection("user_prayer_preferences").findOne({ userId: id }, { projection: { enabled: 1 } }),
       supabaseRpc<any[]>(
         "activity_admin_list",

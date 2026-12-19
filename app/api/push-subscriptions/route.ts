@@ -1,51 +1,47 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
-import { getDb } from "@/lib/mongodb";
 import { resolveSession } from "@/lib/community-auth";
 import { withCpuTiming } from "@/lib/api-timing";
-import { WEB_PUSH_COLLECTION } from "@/lib/push";
+import { supabaseRpc } from "@/lib/supabase-rpc";
+
+/**
+ * Web push subscriptions are `push_tokens` rows too: the endpoint is the token
+ * and the p256dh/auth pair rides along in `subscription`, because a sender
+ * cannot encrypt a payload from the endpoint alone. Kept as an endpoint for the
+ * PWA bundle that already calls it.
+ */
+function readSubscription(body: any) {
+  const subscription = body?.subscription;
+  const endpoint = typeof subscription?.endpoint === "string" ? subscription.endpoint.trim() : "";
+  const p256dh = typeof subscription?.keys?.p256dh === "string" ? subscription.keys.p256dh.trim() : "";
+  const auth = typeof subscription?.keys?.auth === "string" ? subscription.keys.auth.trim() : "";
+  if (!/^https?:\/\//i.test(endpoint) || endpoint.length > 2048 || !p256dh || !auth) return null;
+  const deviceId = typeof body?.deviceId === "string" ? body.deviceId.trim().slice(0, 64) : "";
+  return { endpoint, deviceId, subscription: { endpoint, keys: { p256dh, auth } } };
+}
 
 async function handlePost(request: NextRequest) {
   try {
     const user = await resolveSession(request);
-    if (!user || !ObjectId.isValid(user.id)) {
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const body = await request.json();
-    const subscription = body?.subscription;
-    const endpoint = typeof subscription?.endpoint === "string" ? subscription.endpoint.trim() : "";
-    const p256dh = typeof subscription?.keys?.p256dh === "string" ? subscription.keys.p256dh.trim() : "";
-    const auth = typeof subscription?.keys?.auth === "string" ? subscription.keys.auth.trim() : "";
-    if (!/^https?:\/\//i.test(endpoint) || endpoint.length > 2048 || !p256dh || !auth) {
+    const parsed = readSubscription(await request.json().catch(() => ({})));
+    if (!parsed) {
       return NextResponse.json({ error: "Invalid subscription" }, { status: 400 });
     }
-    const deviceId = typeof body?.deviceId === "string" ? body.deviceId.trim().slice(0, 64) : "";
 
-    const db = await getDb();
-    await db.collection(WEB_PUSH_COLLECTION).updateOne(
-      { userId: user.id, endpoint },
+    const ok = await supabaseRpc<boolean>(
+      "push_token_register",
       {
-        $set: {
-          userId: user.id,
-          endpoint,
-          keys: { p256dh, auth },
-          ...(deviceId ? { deviceId } : {}),
-          updatedAt: new Date(),
-        },
-        $setOnInsert: { createdAt: new Date() },
+        p_token: parsed.endpoint,
+        p_platform: "web",
+        p_device_id: parsed.deviceId || null,
+        p_subscription: parsed.subscription,
       },
-      { upsert: true },
+      user.id,
     );
-    if (deviceId) {
-      // A browser holds one account at a time: clear the device marker from
-      // rows still filed under a previous account so they don't exempt it.
-      await db.collection(WEB_PUSH_COLLECTION).updateMany(
-        { endpoint, userId: { $ne: user.id } },
-        { $set: { deviceId: null } },
-      );
-    }
-
+    if (!ok) return NextResponse.json({ error: "Failed to register push subscription" }, { status: 400 });
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: "Failed to register push subscription" }, { status: 500 });
@@ -55,7 +51,7 @@ async function handlePost(request: NextRequest) {
 async function handleDelete(request: NextRequest) {
   try {
     const user = await resolveSession(request);
-    if (!user || !ObjectId.isValid(user.id)) {
+    if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -65,8 +61,7 @@ async function handleDelete(request: NextRequest) {
       return NextResponse.json({ error: "Endpoint is required" }, { status: 400 });
     }
 
-    const db = await getDb();
-    await db.collection(WEB_PUSH_COLLECTION).deleteMany({ userId: user.id, endpoint });
+    await supabaseRpc("push_token_unregister", { p_token: endpoint }, user.id);
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: "Failed to remove push subscription" }, { status: 500 });

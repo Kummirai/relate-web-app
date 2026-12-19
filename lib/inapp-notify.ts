@@ -1,4 +1,4 @@
-import { getDb } from "./mongodb";
+import { supabaseRpc } from "./supabase-rpc";
 
 export type InAppNotificationInput = {
   type: string;
@@ -6,6 +6,18 @@ export type InAppNotificationInput = {
   body: string;
   data?: Record<string, unknown>;
 };
+
+/**
+ * In-app notifications live in Postgres `app_notifications`, because that is the
+ * table the phone reads for its bell. Anything written to the Mongo
+ * `notifications` collection is invisible to a member, so every helper here goes
+ * through an RPC instead.
+ *
+ * `db` stays in each signature — the routes that call these still use it for
+ * their own reads — but it plays no part in the write. Failures are logged and
+ * dropped: a notification is a courtesy, not a reason to fail the action that
+ * earned it.
+ */
 
 /** Inserts a notification for a single user. */
 export async function createNotification(
@@ -15,16 +27,16 @@ export async function createNotification(
 ) {
   if (!userId) return;
   try {
-    await db.collection("notifications").insertOne({
-      userId,
-      type: input.type,
-      title: input.title,
-      body: input.body,
-      data: input.data || {},
-      read: false,
-      createdAt: new Date(),
+    await supabaseRpc("notify_user", {
+      p_user_id: String(userId),
+      p_type: input.type,
+      p_title: input.title,
+      p_body: input.body,
+      p_data: input.data || {},
     });
-  } catch {}
+  } catch (e) {
+    console.error("[createNotification] Failed:", e);
+  }
 }
 
 export type InAppNotificationEntry = InAppNotificationInput & {
@@ -35,21 +47,21 @@ export async function createNotifications(
   db: any,
   entries: InAppNotificationEntry[],
 ) {
-  const docs = entries
+  const rows = entries
     .filter((entry) => Boolean(entry.userId))
     .map((entry) => ({
-      userId: entry.userId,
+      userId: String(entry.userId),
       type: entry.type,
       title: entry.title,
       body: entry.body,
       data: entry.data || {},
-      read: false,
-      createdAt: new Date(),
     }));
-  if (!docs.length) return;
+  if (!rows.length) return;
   try {
-    await db.collection("notifications").insertMany(docs, { ordered: false });
-  } catch {}
+    await supabaseRpc("notify_users", { p_entries: rows });
+  } catch (e) {
+    console.error("[createNotifications] Failed:", e);
+  }
 }
 
 /** Inserts a notification for every user (optionally excluding one user). */
@@ -59,25 +71,13 @@ export async function notifyAllUsers(
   exceptUserId?: string | null,
 ) {
   try {
-    const users = await db
-      .collection("user")
-      .find({})
-      .project({ id: 1, _id: 1 })
-      .toArray();
-    const ids = users
-      .map((u: any) => String(u.id || u._id?.toString() || ""))
-      .filter((id: string) => id && id !== exceptUserId);
-    if (!ids.length) return;
-    const docs = ids.map((userId: string) => ({
-      userId,
-      type: input.type,
-      title: input.title,
-      body: input.body,
-      data: input.data || {},
-      read: false,
-      createdAt: new Date(),
-    }));
-    await db.collection("notifications").insertMany(docs);
+    await supabaseRpc("notify_all_users", {
+      p_type: input.type,
+      p_title: input.title,
+      p_body: input.body,
+      p_data: input.data || {},
+      p_except_user_id: exceptUserId ?? null,
+    });
   } catch (e) {
     console.error("[notifyAllUsers] Failed:", e);
   }
@@ -90,28 +90,14 @@ export async function notifyAdmins(
   exceptUserId?: string | null,
 ) {
   try {
-    const admins = await db
-      .collection("user")
-      .find({ role: "admin" })
-      .project({ id: 1, _id: 1 })
-      .toArray();
-    const ids = admins
-      .map((a: any) => String(a.id || a._id?.toString() || ""))
-      .filter((id: string) => id && id !== exceptUserId);
-    if (!ids.length) {
-      console.warn("[notifyAdmins] No admin users found");
-      return;
-    }
-    const docs = ids.map((userId: string) => ({
-      userId,
-      type: input.type,
-      title: input.title,
-      body: input.body,
-      data: input.data || {},
-      read: false,
-      createdAt: new Date(),
-    }));
-    await db.collection("notifications").insertMany(docs);
+    const written = await supabaseRpc<number>("notify_admins", {
+      p_type: input.type,
+      p_title: input.title,
+      p_body: input.body,
+      p_data: input.data || {},
+      p_except_user_id: exceptUserId ?? null,
+    });
+    if (!written) console.warn("[notifyAdmins] No admin users found");
   } catch (e) {
     console.error("[notifyAdmins] Failed:", e);
   }

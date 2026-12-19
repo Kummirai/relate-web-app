@@ -1,3 +1,5 @@
+import { supabaseRpc } from "./supabase-rpc";
+
 export function lastMessageAt(sender: "user" | "admin") {
   return {
     $let: {
@@ -71,5 +73,10 @@ export async function getNotificationUnreadCount(
   db: any,
   userId: string,
 ): Promise<number> {
-  return db.collection("notifications").countDocuments({ userId, read: false });
+  try {
+    return await supabaseRpc<number>("notifications_unread", {}, userId);
+  } catch (e) {
+    console.error("[unread] notification count failed", e);
+    return 0;
+  }
 }

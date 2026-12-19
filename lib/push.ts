@@ -1,7 +1,6 @@
 import { sendNotification, setVapidDetails } from "web-push";
-import { getDb } from "./mongodb";
+import { supabaseRpc } from "./supabase-rpc";
 
-export const WEB_PUSH_COLLECTION = "web_push_subscriptions";
 export const DEFAULT_PUSH_ICON = "/app/icons/icon-192.png";
 
 export type WebPushSubscription = {
@@ -108,6 +107,51 @@ export function toWebPushSubscription(doc: any): WebPushSubscription | null {
   return { endpoint, keys: { p256dh, auth }, ...(userId ? { userId } : {}) };
 }
 
+/**
+ * The registry lives in Supabase `push_tokens` — the same table the app writes
+ * when it registers. Native rows carry an Expo token, web rows carry the
+ * subscription endpoint as their token plus the keys in `subscription`, and the
+ * senders below split them by shape exactly as they did across two Mongo
+ * collections. `db` stays in each exported signature because the routes still
+ * pass it for their own reads.
+ */
+type PushRow = {
+  userId?: string;
+  token?: string;
+  platform?: string;
+  subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } } | null;
+};
+
+function rowSubscription(row: PushRow): WebPushSubscription | null {
+  return toWebPushSubscription({
+    endpoint: row.subscription?.endpoint || row.token,
+    keys: row.subscription?.keys,
+    userId: row.userId,
+  });
+}
+
+async function fetchRecipients(params: Record<string, unknown>): Promise<PushRow[]> {
+  try {
+    const rows = await supabaseRpc<PushRow[]>("push_recipients", params);
+    return Array.isArray(rows) ? rows : [];
+  } catch (error) {
+    console.error("[push] failed to load the token registry", error);
+    return [];
+  }
+}
+
+function collectTokens(rows: PushRow[]): string[] {
+  const tokens: string[] = [];
+  for (const row of rows) {
+    const token = text(row.token);
+    // A browser row without its keys is undeliverable; Expo would reject an
+    // endpoint sent to it as a push token.
+    if (!token || (isWebEndpoint(token) && !rowSubscription(row))) continue;
+    tokens.push(token);
+  }
+  return [...new Set(tokens)];
+}
+
 let vapidConfigured = false;
 
 function getWebPush() {
@@ -127,15 +171,12 @@ function getWebPush() {
   return true;
 }
 
-async function removeStaleSubscriptions(staleEndpoints: Set<string>, db?: any) {
+async function removeStaleSubscriptions(staleEndpoints: Set<string>) {
   if (!staleEndpoints.size) return;
   try {
-    const client = db ?? (await getDb());
-    await client
-      .collection(WEB_PUSH_COLLECTION)
-      .deleteMany({ endpoint: { $in: [...staleEndpoints] } });
+    await supabaseRpc("push_tokens_prune", { p_tokens: [...staleEndpoints] });
   } catch (error) {
-    console.error("[push] failed to remove stale web subscription", error);
+    console.error("[push] failed to remove stale push credentials", error);
   } finally {
     staleEndpoints.clear();
   }
@@ -181,30 +222,8 @@ export async function getUserWebPushSubscriptions(
   userId: string,
 ): Promise<WebPushSubscription[]> {
   if (!userId) return [];
-  const docs = await db
-    .collection(WEB_PUSH_COLLECTION)
-    .find({ userId })
-    .project({ endpoint: 1, keys: 1, p256dh: 1, auth: 1, userId: 1 })
-    .toArray();
-  return docs
-    .map((doc: any) => toWebPushSubscription(doc))
-    .filter((sub: WebPushSubscription | null): sub is WebPushSubscription => Boolean(sub));
-}
-
-async function getWebPushEndpoints(db: any, query: Record<string, unknown>): Promise<string[]> {
-  try {
-    const docs = await db
-      .collection(WEB_PUSH_COLLECTION)
-      .find(query)
-      .project({ endpoint: 1, keys: 1, p256dh: 1, auth: 1 })
-      .toArray();
-    return docs
-      .map((doc: any) => toWebPushSubscription(doc)?.endpoint || "")
-      .filter(Boolean);
-  } catch (error) {
-    console.error("[push] failed to load web push endpoints", error);
-    return [];
-  }
+  const byUser = await getWebPushSubscriptionsByUserIds(db, [userId]);
+  return byUser.get(userId) || [];
 }
 
 export async function getPushTokensByUserIds(
@@ -213,42 +232,48 @@ export async function getPushTokensByUserIds(
   excludeDeviceId?: string,
 ): Promise<Map<string, string[]>> {
   const ids = [...new Set(userIds.map((id) => String(id)).filter(Boolean))];
-  const skipDevice = text(excludeDeviceId);
   const tokensByUser = new Map<string, string[]>();
   if (!ids.length) return tokensByUser;
 
-  const addToken = (userId: string, token: string) => {
-    if (!userId || !token) return;
+  const rows = await fetchRecipients({
+    p_scope: "ids",
+    p_user_ids: ids,
+    p_exclude_device: text(excludeDeviceId) || null,
+  });
+  for (const row of rows) {
+    const userId = String(row.userId ?? "");
+    const token = text(row.token);
+    // A browser row without its keys cannot be encrypted for, and an Expo
+    // endpoint would only be rejected by Expo. Same skip the Mongo version had
+    // when a subscription document was missing its p256dh/auth pair.
+    if (!userId || !token || (isWebEndpoint(token) && !rowSubscription(row))) continue;
     const tokens = tokensByUser.get(userId) || [];
     if (!tokens.includes(token)) tokens.push(token);
     tokensByUser.set(userId, tokens);
-  };
-
-  const [nativeDocs, webDocs] = await Promise.all([
-    db
-      .collection("push_tokens")
-      .find({ userId: { $in: ids } })
-      .project({ userId: 1, token: 1, deviceId: 1 })
-      .toArray(),
-    db
-      .collection(WEB_PUSH_COLLECTION)
-      .find({ userId: { $in: ids } })
-      .project({ endpoint: 1, keys: 1, p256dh: 1, auth: 1, userId: 1, deviceId: 1 })
-      .toArray(),
-  ]);
-
-  for (const doc of nativeDocs) {
-    // The install that sent the message never notifies itself, even when a
-    // stale subscription on that device is still filed under another account.
-    if (skipDevice && text(doc?.deviceId) === skipDevice) continue;
-    addToken(String(doc?.userId ?? ""), text(doc?.token));
-  }
-  for (const doc of webDocs) {
-    if (skipDevice && text(doc?.deviceId) === skipDevice) continue;
-    const subscription = toWebPushSubscription(doc);
-    if (subscription?.userId) addToken(subscription.userId, subscription.endpoint);
   }
   return tokensByUser;
+}
+
+/** The same roster keyed by member, for a send that varies the message per user. */
+export async function getWebPushSubscriptionsByUserIds(
+  db: any,
+  userIds: string[],
+): Promise<Map<string, WebPushSubscription[]>> {
+  const ids = [...new Set(userIds.map((id) => String(id)).filter(Boolean))];
+  const byUser = new Map<string, WebPushSubscription[]>();
+  if (!ids.length) return byUser;
+
+  const rows = await fetchRecipients({ p_scope: "ids", p_user_ids: ids });
+  for (const row of rows) {
+    if (!isWebEndpoint(String(row.token ?? ""))) continue;
+    const subscription = rowSubscription(row);
+    const userId = String(row.userId ?? "");
+    if (!subscription || !userId) continue;
+    const list = byUser.get(userId) || [];
+    list.push(subscription);
+    byUser.set(userId, list);
+  }
+  return byUser;
 }
 
 export async function sendWebPushToSubscriptions(
@@ -282,16 +307,11 @@ export async function sendWebPushToSubscriptions(
 export async function sendWebPushMessages(messages: PushMessage[]) {
   const targets = messages.filter((message) => isWebEndpoint(message.to));
   if (!targets.length || !getWebPush()) return;
-  const db = await getDb();
   const endpoints = [...new Set(targets.map((message) => message.to))];
-  const docs = await db
-    .collection(WEB_PUSH_COLLECTION)
-    .find({ endpoint: { $in: endpoints } })
-    .project({ endpoint: 1, keys: 1, p256dh: 1, auth: 1 })
-    .toArray();
+  const rows = await fetchRecipients({ p_scope: "endpoints", p_endpoints: endpoints });
   const subscriptions = new Map<string, WebPushSubscription>();
-  for (const doc of docs) {
-    const subscription = toWebPushSubscription(doc);
+  for (const row of rows) {
+    const subscription = rowSubscription(row);
     if (subscription) subscriptions.set(subscription.endpoint, subscription);
   }
   const staleEndpoints = new Set<string>();
@@ -303,20 +323,15 @@ export async function sendWebPushMessages(messages: PushMessage[]) {
         : Promise.resolve(false);
     }),
   );
-  await removeStaleSubscriptions(staleEndpoints, db);
+  await removeStaleSubscriptions(staleEndpoints);
 }
 
 /** Push tokens registered by a specific user (e.g. the owner of a request). */
 export async function getUserPushTokens(db: any, userId: string): Promise<string[]> {
   if (!userId) return [];
-  const tokens = await db
-    .collection("push_tokens")
-    .find({ userId })
-    .project({ token: 1 })
-    .toArray();
-  const native = tokens.map((t: any) => t.token).filter(Boolean);
-  const web = await getWebPushEndpoints(db, { userId });
-  return [...native, ...new Set(web)];
+  return collectTokens(
+    await fetchRecipients({ p_scope: "ids", p_user_ids: [userId] }),
+  );
 }
 
 /** Push tokens of every admin user (optionally excluding one user). */
@@ -324,23 +339,12 @@ export async function getAdminPushTokens(
   db: any,
   exceptUserId?: string | null,
 ): Promise<string[]> {
-  const admins = await db
-    .collection("user")
-    .find({ role: "admin" })
-    .project({ id: 1, _id: 1 })
-    .toArray();
-  const ids = admins
-    .map((a: any) => String(a.id || a._id?.toString() || ""))
-    .filter((id: string) => id && id !== exceptUserId);
-  if (!ids.length) return [];
-  const tokens = await db
-      .collection("push_tokens")
-      .find({ userId: { $in: ids } })
-      .project({ token: 1 })
-      .toArray();
-  const native = tokens.map((t: any) => t.token).filter(Boolean);
-  const web = await getWebPushEndpoints(db, { userId: { $in: ids } });
-  return [...native, ...new Set(web)];
+  return collectTokens(
+    await fetchRecipients({
+      p_scope: "admins",
+      p_except_user_id: text(exceptUserId) || null,
+    }),
+  );
 }
 
 /** Push tokens of every user (optionally excluding one user, e.g. the author). */
@@ -348,23 +352,12 @@ export async function getAllPushTokens(
   db: any,
   exceptUserId?: string | null,
 ): Promise<string[]> {
-  const users = await db
-    .collection("user")
-    .find({})
-    .project({ id: 1, _id: 1 })
-    .toArray();
-  const ids = users
-    .map((u: any) => String(u.id || u._id?.toString() || ""))
-    .filter((id: string) => id && id !== exceptUserId);
-  if (!ids.length) return [];
-  const tokens = await db
-      .collection("push_tokens")
-      .find({ userId: { $in: ids } })
-      .project({ token: 1 })
-      .toArray();
-  const native = tokens.map((t: any) => t.token).filter(Boolean);
-  const web = await getWebPushEndpoints(db, { userId: { $in: ids } });
-  return [...native, ...new Set(web)];
+  return collectTokens(
+    await fetchRecipients({
+      p_scope: "all",
+      p_except_user_id: text(exceptUserId) || null,
+    }),
+  );
 }
 
 /**

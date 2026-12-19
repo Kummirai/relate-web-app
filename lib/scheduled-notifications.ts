@@ -1,7 +1,6 @@
 import { getDb } from "./mongodb";
 import {
-  WEB_PUSH_COLLECTION,
-  toWebPushSubscription,
+  getWebPushSubscriptionsByUserIds,
   sendWebPushToSubscriptions,
   type WebPushSubscription,
 } from "./push";
@@ -431,22 +430,10 @@ export async function runScheduledReminders(
     );
   }
 
-  const userIds = [...new Set(userDocs.map((doc: any) => text(doc?.userId)).filter(Boolean))];
-  const subscriptionsByUser = new Map<string, WebPushSubscription[]>();
-  if (userIds.length) {
-    const subDocs = await db
-      .collection(WEB_PUSH_COLLECTION)
-      .find({ userId: { $in: userIds } })
-      .project({ endpoint: 1, keys: 1, p256dh: 1, auth: 1, userId: 1 })
-      .toArray();
-    for (const doc of subDocs) {
-      const subscription = toWebPushSubscription(doc);
-      if (!subscription?.userId) continue;
-      const list = subscriptionsByUser.get(subscription.userId) || [];
-      list.push(subscription);
-      subscriptionsByUser.set(subscription.userId, list);
-    }
-  }
+  const userIds = [...new Set<string>(userDocs.map((doc: any) => text(doc?.userId)).filter(Boolean))];
+  const subscriptionsByUser = userIds.length
+    ? await getWebPushSubscriptionsByUserIds(db, userIds)
+    : new Map<string, WebPushSubscription[]>();
 
   const lookbackMs = Math.min(
     MAX_REMINDER_LOOKBACK_MS,

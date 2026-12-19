@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { createNotifications } from "./inapp-notify";
 import { sendBoardEmails } from "./mailer";
 import { getPushTokensByUserIds, sendPushNotifications } from "./push";
 
@@ -441,16 +442,14 @@ export async function notifyBoardMembers(
   if (!targets.length) return;
 
   try {
-    const now = new Date();
-    await db.collection("notifications").insertMany(
+    await createNotifications(
+      db,
       targets.map((member) => ({
         userId: member.id,
         type: notice.type,
         title: notice.title,
         body: notice.body,
         data: notice.data || {},
-        read: false,
-        createdAt: now,
       })),
     );
   } catch (e) {

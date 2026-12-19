@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ObjectId } from "mongodb";
-import { getDb } from "@/lib/mongodb";
 import { resolveSession } from "@/lib/community-auth";
+import { rpcFailureResponse, supabaseRpc } from "@/lib/supabase-rpc";
 
 /**
  * POST /api/notifications/[id]
  *   → marks ONE notification as read (opening a single item must never
  *     clear the rest). Returns the caller's remaining unread count.
+ *
+ * The ids are `ntf_...` strings from Postgres, so the ObjectId check this
+ * carried while the rows lived in Mongo would reject every real call. The RPC
+ * only touches rows belonging to the actor, so an id from someone else's inbox
+ * clears nothing.
  */
 export async function POST(
   request: NextRequest,
@@ -15,21 +19,15 @@ export async function POST(
   try {
     const { id } = await params;
     const user = await resolveSession(request);
-    if (!user || !ObjectId.isValid(user.id) || !ObjectId.isValid(id)) {
+    if (!user || !id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const db = await getDb();
-    await db
-      .collection("notifications")
-      .updateOne({ _id: new ObjectId(id), userId: user.id }, { $set: { read: true } });
-
-    const unread = await db
-      .collection("notifications")
-      .countDocuments({ userId: user.id, read: false });
-
+    const unread = await supabaseRpc<number>("notifications_mark_read", {
+      p_id: id,
+    }, user.id);
     return NextResponse.json({ success: true, unread });
-  } catch {
-    return NextResponse.json({ error: "Failed to update notification" }, { status: 500 });
+  } catch (err) {
+    return rpcFailureResponse(err, "Failed to update notification");
   }
 }
