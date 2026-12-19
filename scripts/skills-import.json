@@ -712,6 +712,68 @@
             }
           ],
           "image": "https://relateworld.org/images/skills/video-editing.jpg"
+        },
+        {
+          "id": "surge_launch_pad",
+          "name": "Launch Pad",
+          "icon": "rocket",
+          "type": "Compulsory",
+          "description": "Nine monthly lessons, March to November, that move a member from what is in their hand to a road they have launched: starting point, pathways, gap plan, a DECIDE choice, first steps and launch.",
+          "output": "A one-page Launch Sheet: my road, my why, my next 90 days, and the people around the plan.",
+          "detail": {
+            "tools": [
+              "Starting Point Sheet",
+              "Pathways sheet",
+              "Gap Plan",
+              "DECIDE decision sheet",
+              "90-day launch plan"
+            ],
+            "appFeatures": [
+              "Monthly lessons that unlock one at a time",
+              "Private launch card you keep",
+              "Monthly check-in and support nudge",
+              "Support options for fees, papers and safety"
+            ],
+            "learningProvider": "RelateWorld Surge Launch Pad curriculum"
+          },
+          "levels": [
+            {
+              "id": "1",
+              "name": "Level 1",
+              "levelNumber": 1,
+              "color": "#FF6B00",
+              "colorDark": "#C2410C",
+              "description": "Work the season: know your starting point, choose a road, and launch it with a plan.",
+              "image": "https://relateworld.org/images/skills/goal-setting.jpg",
+              "requirements": [
+                {
+                  "text": "Name what is in your hand and what is missing.",
+                  "criteria": [
+                    "Lists education, skills, experience and assets",
+                    "Writes the gaps that stand in the way",
+                    "Sorts each gap to a real source of help"
+                  ]
+                },
+                {
+                  "text": "Choose a road with a backup.",
+                  "criteria": [
+                    "Researches two or three pathways",
+                    "Uses DECIDE to pick a first road and a backup",
+                    "Sets the trigger that means switching"
+                  ]
+                },
+                {
+                  "text": "Launch with a plan and people.",
+                  "criteria": [
+                    "Takes the first real steps",
+                    "Keeps moving after the mid-season check",
+                    "Asks wise counsel and completes the Launch Sheet"
+                  ]
+                }
+              ]
+            }
+          ],
+          "image": "https://relateworld.org/images/skills/launch-pad.webp"
         }
       ]
     },
