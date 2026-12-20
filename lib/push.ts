@@ -1,4 +1,3 @@
-import { sendNotification, setVapidDetails } from "web-push";
 import { supabaseRpc } from "./supabase-rpc";
 
 export const DEFAULT_PUSH_ICON = "/app/icons/icon-192.png";
@@ -18,83 +17,6 @@ function text(value: unknown): string {
 
 function isWebEndpoint(value: string): boolean {
   return /^https?:\/\//i.test(value);
-}
-
-function normalizePath(value: string): string {
-  let path = value.split(/[?#]/)[0];
-  if (isWebEndpoint(path)) {
-    try {
-      path = new URL(path).pathname;
-    } catch {
-      path = "/";
-    }
-  }
-  if (!path.startsWith("/")) path = `/${path}`;
-  path = path.replace(/\/\(([^)]+)\)/g, "");
-  if (path.startsWith("/app")) return path || "/app/";
-  return `/app${path === "/" ? "/" : path}`;
-}
-
-function inferPath(data: Record<string, unknown>): string {
-  const reportId = text(data.reportId);
-  if (reportId) return "/app/financial-report-view";
-  const appraisalId = text(data.appraisalId);
-  if (appraisalId) return `/app/appraisal/${encodeURIComponent(appraisalId)}`;
-  const trainingId = text(data.trainingId);
-  if (trainingId) return "/app/admin/trainings";
-  if (text(data.submissionId)) return "/app/onboarding-induction";
-
-  const section = text(data.section).toLowerCase();
-  const sectionPaths: Record<string, string> = {
-    requests: "/app/requests",
-    groups: "/app/community",
-    services: "/app/services",
-    jobs: "/app/skills",
-    skills: "/app/skills",
-    prayer: "/app/prayer-history",
-    admin: "/app/dashboard",
-    store: "/app/store",
-    clubs: "/app/clubs",
-    spark: "/app/spark",
-  };
-  if (sectionPaths[section]) return sectionPaths[section];
-
-  const tab = text(data.tab).toLowerCase();
-  const tabPaths: Record<string, string> = {
-    requests: "/app/requests",
-    spiritual: "/app/community",
-    community: "/app/community",
-    skills: "/app/skills",
-    store: "/app/store",
-    bible: "/app/bible",
-  };
-  if (tabPaths[tab]) return tabPaths[tab];
-
-  if (text(data.requestId)) return "/app/requests";
-  const clubSlug = text(data.clubSlug);
-  if (clubSlug) return `/app/clubs/${encodeURIComponent(clubSlug)}`;
-  if (text(data.itemId)) return "/app/details";
-  return "/app/";
-}
-
-export function buildAppUrl(data: Record<string, unknown> = {}): string {
-  const raw = text(data.url) || text(data.route);
-  const base = normalizePath(raw || inferPath(data));
-  const params = new URLSearchParams();
-  if (raw.includes("?")) {
-    for (const [key, value] of new URLSearchParams(raw.split("?")[1])) {
-      params.set(key, value);
-    }
-  }
-  const skip = new Set(["url", "route", "title", "body", "icon", "sound", "priority", "channelId"]);
-  for (const [key, value] of Object.entries(data)) {
-    if (skip.has(key)) continue;
-    if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") continue;
-    const entry = text(value);
-    if (entry) params.set(key, entry);
-  }
-  const query = params.toString();
-  return `${base}${query ? `?${query}` : ""}`;
 }
 
 export function toWebPushSubscription(doc: any): WebPushSubscription | null {
@@ -150,71 +72,6 @@ function collectTokens(rows: PushRow[]): string[] {
     tokens.push(token);
   }
   return [...new Set(tokens)];
-}
-
-let vapidConfigured = false;
-
-function getWebPush() {
-  const subject = text(process.env.VAPID_SUBJECT);
-  const publicKey = text(process.env.VAPID_PUBLIC_KEY).replace(/\\n/g, "\n");
-  const privateKey = text(process.env.VAPID_PRIVATE_KEY).replace(/\\n/g, "\n");
-  if (!subject || !publicKey || !privateKey) return null;
-  if (!vapidConfigured) {
-    try {
-      setVapidDetails(subject, publicKey, privateKey);
-      vapidConfigured = true;
-    } catch (error) {
-      console.error("[push] invalid VAPID configuration", error);
-      return null;
-    }
-  }
-  return true;
-}
-
-async function removeStaleSubscriptions(staleEndpoints: Set<string>) {
-  if (!staleEndpoints.size) return;
-  try {
-    await supabaseRpc("push_tokens_prune", { p_tokens: [...staleEndpoints] });
-  } catch (error) {
-    console.error("[push] failed to remove stale push credentials", error);
-  } finally {
-    staleEndpoints.clear();
-  }
-}
-
-async function deliverWebPush(
-  subscription: WebPushSubscription,
-  message: PushMessage,
-  staleEndpoints: Set<string>,
-) {
-  const client = getWebPush();
-  if (!client) return false;
-  const payload = JSON.stringify({
-    title: message.title,
-    body: message.body,
-    data: message.data || {},
-    url: buildAppUrl(message.data || {}),
-    icon: message.icon || DEFAULT_PUSH_ICON,
-  });
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      await sendNotification(subscription, payload, { TTL: 43200, urgency: "normal" });
-      return true;
-    } catch (error: any) {
-      const status = Number(error?.statusCode ?? error?.status);
-      if (status === 404 || status === 410) {
-        staleEndpoints.add(subscription.endpoint);
-        return false;
-      }
-      if (attempt === 0 && (status === 429 || status >= 500)) {
-        await new Promise((resolve) => setTimeout(resolve, 250));
-        continue;
-      }
-      console.error("[push] web push failed", status || "", error?.message || error);
-      return false;
-    }
-  }
-  return false;
 }
 
 export async function getUserWebPushSubscriptions(
@@ -276,56 +133,6 @@ export async function getWebPushSubscriptionsByUserIds(
   return byUser;
 }
 
-export async function sendWebPushToSubscriptions(
-  subscriptions: WebPushSubscription[],
-  title: string,
-  body: string,
-  data: Record<string, unknown> = {},
-  icon?: string,
-): Promise<number> {
-  if (!getWebPush()) return 0;
-  const unique = new Map<string, WebPushSubscription>();
-  for (const subscription of subscriptions) {
-    const normalized = toWebPushSubscription(subscription);
-    if (normalized) unique.set(normalized.endpoint, normalized);
-  }
-  if (!unique.size) return 0;
-  const staleEndpoints = new Set<string>();
-  const results = await Promise.all(
-    [...unique.values()].map((subscription) =>
-      deliverWebPush(
-        subscription,
-        { to: subscription.endpoint, title, body, data, icon },
-        staleEndpoints,
-      ),
-    ),
-  );
-  await removeStaleSubscriptions(staleEndpoints);
-  return results.filter(Boolean).length;
-}
-
-export async function sendWebPushMessages(messages: PushMessage[]) {
-  const targets = messages.filter((message) => isWebEndpoint(message.to));
-  if (!targets.length || !getWebPush()) return;
-  const endpoints = [...new Set(targets.map((message) => message.to))];
-  const rows = await fetchRecipients({ p_scope: "endpoints", p_endpoints: endpoints });
-  const subscriptions = new Map<string, WebPushSubscription>();
-  for (const row of rows) {
-    const subscription = rowSubscription(row);
-    if (subscription) subscriptions.set(subscription.endpoint, subscription);
-  }
-  const staleEndpoints = new Set<string>();
-  await Promise.all(
-    targets.map((message) => {
-      const subscription = subscriptions.get(message.to);
-      return subscription
-        ? deliverWebPush(subscription, message, staleEndpoints)
-        : Promise.resolve(false);
-    }),
-  );
-  await removeStaleSubscriptions(staleEndpoints);
-}
-
 /** Push tokens registered by a specific user (e.g. the owner of a request). */
 export async function getUserPushTokens(db: any, userId: string): Promise<string[]> {
   if (!userId) return [];
@@ -377,60 +184,147 @@ export type PushMessage = {
   icon?: string;
 };
 
-/**
- * Sends pre-built messages (different title/body per recipient) through the
- * Expo push API in chunks of 100. Must be awaited by the caller — on serverless
- * runtimes (Vercel) un-awaited promises are frozen once the response is flushed.
- */
-export async function sendPushMessages(messages: PushMessage[]) {
-  const valid = messages.filter((message) => message.to);
-  if (!valid.length) return;
-  const native = valid.filter((message) => !isWebEndpoint(message.to));
-  if (native.length) {
-    const payload = native.map((message) => ({
-      to: message.to,
-      title: message.title,
-      body: message.body,
-      sound: "default",
-      priority: "high",
-      channelId: message.channelId || DEFAULT_PUSH_CHANNEL_ID,
-      data: message.data || {},
-    }));
-    const CHUNK = 100;
-    const CONCURRENCY = 4;
-    const batches: (typeof payload)[] = [];
-    for (let i = 0; i < payload.length; i += CHUNK) {
-      batches.push(payload.slice(i, i + CHUNK));
-    }
-    let next = 0;
-    const worker = async () => {
-      while (next < batches.length) {
-        const batch = batches[next++];
-        const res = await fetch("https://exp.host/--/api/v2/push/send", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(batch),
-        });
-        if (!res.ok) {
-          const errorText = await res.text().catch(() => "");
-          console.error(`[push] Expo API ${res.status}: ${errorText.slice(0, 500)}`);
-        }
-      }
-    };
-    try {
-      await Promise.all(
-        Array.from({ length: Math.min(CONCURRENCY, batches.length) }, worker),
-      );
-    } catch (error) {
-      console.error("[push] Expo send failed", error);
-    }
+type SendPushResult = {
+  sent: number;
+  native: number;
+  web: number;
+  failed: number;
+};
+
+function edgePushConfig(): { url: string; key: string } | null {
+  const url = (
+    process.env.SUPABASE_URL ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    process.env.EXPO_PUBLIC_SUPABASE_URL ||
+    ""
+  )
+    .trim()
+    .replace(/\/+$/, "");
+  const key = (
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    ""
+  ).trim();
+  return url && key ? { url, key } : null;
+}
+
+async function invokeSendPush(messages: PushMessage[]): Promise<SendPushResult> {
+  const empty: SendPushResult = { sent: 0, native: 0, web: 0, failed: 0 };
+  if (!messages.length) return empty;
+  const config = edgePushConfig();
+  if (!config) {
+    console.error("[push] send-push edge function is not configured");
+    return empty;
   }
-  await sendWebPushMessages(valid);
+  try {
+    const res = await fetch(`${config.url}/functions/v1/send-push`, {
+      method: "POST",
+      headers: {
+        apikey: config.key,
+        Authorization: `Bearer ${config.key}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ messages }),
+      cache: "no-store",
+    });
+    const raw = await res.text();
+    let body: Record<string, unknown> = {};
+    try {
+      body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    } catch {
+      body = { message: raw.slice(0, 300) };
+    }
+    if (!res.ok) {
+      console.error(
+        `[push] send-push ${res.status}: ${String(body.message || body.error || raw).slice(0, 500)}`,
+      );
+      return empty;
+    }
+    const num = (value: unknown) => {
+      const n = Number(value);
+      return Number.isFinite(n) ? n : 0;
+    };
+    return {
+      sent: num(body.sent),
+      native: num(body.native),
+      web: num(body.web),
+      failed: num(body.failed),
+    };
+  } catch (error) {
+    console.error("[push] send-push invoke failed", error);
+    return empty;
+  }
 }
 
 /**
- * Delivery via the Expo push API. The API accepts at most 100 messages per
- * request, so large broadcasts (e.g. "notify all users") are sent in chunks.
+ * Sends pre-built messages (different title/body per recipient) through the
+ * Supabase `send-push` edge function, which splits Expo tokens from browser
+ * endpoints, resolves web subscriptions and prunes stale credentials. Must be
+ * awaited by the caller — on serverless runtimes (Vercel) un-awaited promises
+ * are frozen once the response is flushed.
+ */
+export async function sendPushMessages(messages: PushMessage[]) {
+  const valid = messages.filter((message) => text(message.to));
+  if (!valid.length) return;
+  await invokeSendPush(
+    valid.map((message) => ({
+      to: text(message.to),
+      title: message.title,
+      body: message.body,
+      data: message.data || {},
+      channelId: message.channelId || DEFAULT_PUSH_CHANNEL_ID,
+      ...(message.icon ? { icon: message.icon } : {}),
+    })),
+  );
+}
+
+/** Sends browser-endpoint messages through the same edge function. */
+export async function sendWebPushMessages(messages: PushMessage[]) {
+  const targets = messages
+    .filter((message) => text(message.to) && isWebEndpoint(text(message.to)))
+    .map((message) => ({
+      to: text(message.to),
+      title: message.title,
+      body: message.body,
+      data: message.data || {},
+      channelId: message.channelId || DEFAULT_PUSH_CHANNEL_ID,
+      ...(message.icon ? { icon: message.icon } : {}),
+    }));
+  if (!targets.length) return;
+  await invokeSendPush(targets);
+}
+
+export async function sendWebPushToSubscriptions(
+  subscriptions: WebPushSubscription[],
+  title: string,
+  body: string,
+  data: Record<string, unknown> = {},
+  icon?: string,
+): Promise<number> {
+  const unique = new Map<string, WebPushSubscription>();
+  for (const subscription of subscriptions) {
+    const normalized = toWebPushSubscription(subscription);
+    if (normalized) unique.set(normalized.endpoint, normalized);
+  }
+  if (!unique.size) return 0;
+  const result = await invokeSendPush(
+    [...unique.values()].map((subscription) => ({
+      to: subscription.endpoint,
+      title,
+      body,
+      data,
+      channelId: DEFAULT_PUSH_CHANNEL_ID,
+      ...(icon ? { icon } : {}),
+    })),
+  );
+  return result.web;
+}
+
+/**
+ * Delivery via the Supabase `send-push` edge function. The app keeps its Expo
+ * channel id on the payload so Android notifications keep their banner/sound.
  * Must be awaited by the caller — on serverless runtimes (Vercel) un-awaited
  * promises are frozen once the response is flushed.
  */
