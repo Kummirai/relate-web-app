@@ -6,7 +6,7 @@
       "short": "Safety",
       "blurb": "Personal details, first aid basics and the confidence to respond calmly in an emergency.",
       "color": "#ef4444",
-      "image": "https://images.unsplash.com/photo-1603398938378-e54eab446dde?w=480&h=360&fit=crop&q=70"
+      "image": "https://relateworld.org/images/honors/photo-1603398938378-e54eab446dde.jpg"
     },
     {
       "id": "finance",
@@ -14,7 +14,7 @@
       "short": "Money",
       "blurb": "Needs versus wants, saving toward a goal, and how money grows over time.",
       "color": "#f59e0b",
-      "image": "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=480&h=360&fit=crop&q=70"
+      "image": "https://relateworld.org/images/honors/photo-1579621970563-ebec7560ff3e.jpg"
     },
     {
       "id": "productivity",
@@ -22,7 +22,7 @@
       "short": "Digital",
       "blurb": "Digital literacy, then Word, Excel and PowerPoint used properly — reports, budgets and pitches.",
       "color": "#06b6d4",
-      "image": "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=480&h=360&fit=crop&q=70"
+      "image": "https://relateworld.org/images/honors/photo-1454165804606-c3d57bc86b40.jpg"
     },
     {
       "id": "code",
@@ -30,7 +30,7 @@
       "short": "Code",
       "blurb": "From step-by-step logic and block coding to real text-based programs and websites.",
       "color": "#8b5cf6",
-      "image": "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=480&h=360&fit=crop&q=70"
+      "image": "https://relateworld.org/images/honors/photo-1461749280684-dccba630e2f6.jpg"
     },
     {
       "id": "media",
@@ -38,7 +38,7 @@
       "short": "Media",
       "blurb": "Storytelling with a camera and a byline — with the ethics to match.",
       "color": "#ec4899",
-      "image": "https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=480&h=360&fit=crop&q=70",
+      "image": "https://relateworld.org/images/honors/photo-1492691527719-9d1e07e534b4.jpg",
       "teensOnly": true
     }
   ],

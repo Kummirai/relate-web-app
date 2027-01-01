@@ -89,7 +89,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Whole Bible",
     days: 365,
     gradient: ["#7fb069", "#26502b"],
-    image: "https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1504052434569-70ad5836ab65.jpg",
   },
   {
     slug: "old-testament-in-180-days",
@@ -100,7 +100,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Old Testament",
     days: 180,
     gradient: ["#5c8d4e", "#a3c585"],
-    image: "https://images.unsplash.com/photo-1533709752211-118fcaf03312?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1533709752211-118fcaf03312.jpg",
   },
   {
     slug: "new-testament-in-90-days",
@@ -111,7 +111,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "New Testament",
     days: 90,
     gradient: ["#ffc42e", "#c9971b"],
-    image: "https://images.unsplash.com/photo-1507692049790-de58290a4334?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1507692049790-de58290a4334.jpg",
   },
   {
     slug: "gospels-in-40-days",
@@ -122,7 +122,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "New Testament",
     days: 40,
     gradient: ["#ffc42e", "#5c8d4e"],
-    image: "https://images.unsplash.com/photo-1504214208698-ea1916a2195a?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1504214208698-ea1916a2195a.jpg",
   },
   {
     slug: "pentateuch-in-60-days",
@@ -133,7 +133,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Old Testament",
     days: 60,
     gradient: ["#4caf50", "#5c8d4e"],
-    image: "https://images.unsplash.com/photo-1473177104440-ffee2f376098?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1473177104440-ffee2f376098.jpg",
   },
   {
     slug: "psalms-and-proverbs-in-31-days",
@@ -144,7 +144,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Wisdom",
     days: 31,
     gradient: ["#c9971b", "#7fb069"],
-    image: "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1470071459604-3b5ec3a7fe05.jpg",
   },
 
   // ─── Marriage & Relationships ───────────────────
@@ -157,7 +157,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Marriage",
     days: 30,
     gradient: ["#e91e63", "#c2185b"],
-    image: "https://images.unsplash.com/photo-1519741497674-611481863552?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1519741497674-611481863552.jpg",
   },
   {
     slug: "love-and-conflict-in-21-days",
@@ -168,7 +168,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Conflict",
     days: 21,
     gradient: ["#ff7043", "#d84315"],
-    image: "https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1516589178581-6cd7833ae3b2.jpg",
   },
   {
     slug: "parenting-in-14-days",
@@ -179,7 +179,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Parenting",
     days: 14,
     gradient: ["#ab47bc", "#7b1fa2"],
-    image: "https://images.unsplash.com/photo-1476703993599-0035a21b17a9?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1476703993599-0035a21b17a9.jpg",
   },
 
   // ─── Emotional Wellness ─────────────────────────
@@ -192,7 +192,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Anxiety",
     days: 21,
     gradient: ["#26a69a", "#00695c"],
-    image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1507525428034-b723cf961d3e.jpg",
   },
   {
     slug: "hope-in-the-darkness",
@@ -203,7 +203,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Depression",
     days: 21,
     gradient: ["#fdd835", "#f9a825"],
-    image: "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1470252649378-9c29740c9fa8.jpg",
   },
   {
     slug: "casting-your-cares",
@@ -214,7 +214,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Worry",
     days: 21,
     gradient: ["#42a5f5", "#1565c0"],
-    image: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1469474968028-56623f02e42e.jpg",
   },
 
   // ─── Finance & Stewardship ──────────────────────
@@ -227,7 +227,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Budgeting",
     days: 21,
     gradient: ["#10b981", "#065f46"],
-    image: "https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1554224155-8d04cb21cd6c.jpg",
   },
   {
     slug: "getting-out-of-debt",
@@ -238,7 +238,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Debt Freedom",
     days: 21,
     gradient: ["#f43f5e", "#9f1239"],
-    image: "https://images.unsplash.com/photo-1579621970563-ebec7560ff3e?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1579621970563-ebec7560ff3e.jpg",
   },
   {
     slug: "building-wealth-wisely",
@@ -249,7 +249,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Wealth Building",
     days: 21,
     gradient: ["#8b5cf6", "#4c1d95"],
-    image: "https://images.unsplash.com/photo-1553729459-uj0gfqcewkfd?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1504052434569-70ad5836ab65.jpg",
   },
 
   // ─── Academic ───────────────────────────────────
@@ -262,7 +262,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Interpretation",
     days: 50,
     gradient: ["#6366f1", "#312e81"],
-    image: "https://images.unsplash.com/photo-1504052434569-70ad5836ab65?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1504052434569-70ad5836ab65.jpg",
   },
   {
     slug: "theology",
@@ -273,7 +273,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Doctrine",
     days: 210,
     gradient: ["#0ea5e9", "#0c4a6e"],
-    image: "https://images.unsplash.com/photo-1507692049790-de58290a4334?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1507692049790-de58290a4334.jpg",
   },
   {
     slug: "apologetics",
@@ -284,7 +284,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Defense",
     days: 147,
     gradient: ["#14b8a6", "#134e4a"],
-    image: "https://images.unsplash.com/photo-1457369804613-52c61a422e7f?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1533709752211-118fcaf03312.jpg",
   },
   {
     slug: "biblical-studies",
@@ -295,7 +295,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Survey",
     days: 98,
     gradient: ["#a78bfa", "#4c1d95"],
-    image: "https://images.unsplash.com/photo-1473177104440-ffee2f376098?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1473177104440-ffee2f376098.jpg",
   },
   {
     slug: "church-history",
@@ -306,7 +306,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "History",
     days: 140,
     gradient: ["#f59e0b", "#78350f"],
-    image: "https://images.unsplash.com/photo-1548407260-da850faa41e8?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1507692049790-de58290a4334.jpg",
   },
   {
     slug: "spiritual-disciplines",
@@ -317,7 +317,7 @@ export const READING_PLANS: RelateReadingPlan[] = [
     section: "Practice",
     days: 84,
     gradient: ["#22c55e", "#14532d"],
-    image: "https://images.unsplash.com/photo-1507692049790-de58290a4334?w=600&h=300&fit=crop",
+    image: "https://relateworld.org/images/reading/photo-1507692049790-de58290a4334.jpg",
   },
 ];
 
